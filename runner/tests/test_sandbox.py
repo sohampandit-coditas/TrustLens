@@ -192,7 +192,7 @@ def test_with_no_sandbox_there_is_nothing_to_scan_with() -> None:
             raise SandboxUnavailable("this host forbids it")
 
     with pytest.raises(SandboxUnavailable, match="broken: this host forbids it"):
-        choose((Broken, Broken))
+        choose((Broken, Broken))  # ty: ignore[invalid-argument-type]
 
 
 def test_a_sandbox_that_does_not_confine_is_rejected() -> None:

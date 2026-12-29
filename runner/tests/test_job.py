@@ -174,7 +174,7 @@ def test_a_job_leaves_no_files_behind_however_it_ends(
         scanner = client.Scanner(
             to_backend,
             github(httpx.Response(200, content=b"PK")),
-            Sandboxed(),
+            Sandboxed(),  # ty: ignore[invalid-argument-type]
             None,
             Tools(GITLEAKS, Path(sys.prefix)),
             tmp_path,
