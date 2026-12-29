@@ -17,6 +17,7 @@ import time
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -49,6 +50,15 @@ def check_environment(environ: Mapping[str, str]) -> None:
     held = [n for n in environ if n in FORBIDDEN or n.endswith(FORBIDDEN_SUFFIXES)]
     if held:
         raise SystemExit(f"The scanner must not hold {', '.join(sorted(held))}. Start it alone.")
+
+
+def check_backend_url(url: str) -> str:
+    parts = urlsplit(url)
+    if parts.scheme != "https" and not (
+        parts.scheme == "http" and parts.hostname in ("localhost", "127.0.0.1", "::1")
+    ):
+        raise SystemExit("BACKEND_URL must use https unless it is on this machine.")
+    return url
 
 
 def download_commit(client: httpx.Client, job: Job, target: Path) -> None:
@@ -218,7 +228,7 @@ def main() -> None:
     logging.getLogger("httpx").setLevel(logging.WARNING)
     check_environment(os.environ)
     token = os.environ.get("RUNNER_TOKEN")
-    backend_url = os.environ.get("BACKEND_URL", "http://localhost:8000")
+    backend_url = check_backend_url(os.environ.get("BACKEND_URL", "http://localhost:8000"))
     if not token:
         raise SystemExit("RUNNER_TOKEN is not set.")
 

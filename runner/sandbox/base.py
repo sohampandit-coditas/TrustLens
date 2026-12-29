@@ -1,7 +1,7 @@
 """What every sandbox offers: run one tool that can read what it is given and write one folder."""
 
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import astuple, dataclass
 from pathlib import Path
 from typing import Protocol
 
@@ -17,6 +17,11 @@ class Limits:
     seconds: int = 120
     tmp_mb: int = 256
     file_mb: int = 120
+
+    def __post_init__(self) -> None:
+        # To systemd and the kernel a zero often means "no limit".
+        if min(astuple(self)) <= 0:
+            raise ValueError("every sandbox limit must be a positive number")
 
 
 @dataclass(frozen=True)

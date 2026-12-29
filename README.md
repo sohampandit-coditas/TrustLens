@@ -2,7 +2,7 @@
 
 A multi-agent security analysis platform. You give it a public GitHub repository (or, on a private installation, a ZIP of a codebase or AI-agent system), specialised agents investigate and challenge each other's findings, and TrustLens reports what the evidence supports.
 
-**State: phase 1 (application skeleton).** You can sign in, invite colleagues and manage projects. Adding a GitHub repository and analysing it are not built yet. See [the roadmap](docs/roadmap.md).
+**State: phase 3 (code intake).** You can sign in, invite colleagues, manage projects and add code to them. A separate scanner process unpacks it in a sandbox, blanks secrets and lists languages, frameworks, functions and classes. Finding vulnerabilities is not built yet. See [the roadmap](docs/roadmap.md).
 
 ## Run it locally
 
@@ -40,7 +40,13 @@ The installer downloads Node, uv and the scanners at pinned versions into `~/.lo
 
 This installs locked dependencies, builds the frontend for production, creates the `trustlens` database if it is missing, and serves the whole app. Open **http://localhost:8000** in your Windows browser. Stop it with Ctrl+C.
 
-Use `PORT=8080 ./scripts/start.sh` if 8000 is taken.
+`start.sh` also starts the scanner in the background, with an empty environment and only the runner token. Uploads and snapshots go to `~/.local/share/trustlens/data`.
+
+Use `PORT=8080 ./scripts/start.sh` if 8000 is taken. `PROFILE=private ./scripts/start.sh` starts the installation that takes ZIP uploads instead of GitHub repositories.
+
+### Adding code
+
+Open **Projects**, create a project, choose **Add code**, type a repository such as `OWASP/NodeGoat` and choose **Add and read**. Only public repositories under an open-source licence are accepted. Nothing in the code is installed, built or run.
 
 ### Signing in locally
 
@@ -79,7 +85,7 @@ sudo apt install libnss3 libnspr4 libasound2t64 libatk1.0-0t64 libatk-bridge2.0-
 |---|---|
 | [backend/](backend/README.md) | FastAPI app. It also serves the built frontend |
 | [frontend/](frontend/README.md) | Angular app |
-| `runner/` | The scanner app. For now only its health endpoint |
+| `runner/` | The scanner app: sandbox, extractor, inventory and its client |
 | `rules/` | Our Opengrep rules (phase 4) |
 | `evals/` | Labelled corpus and model comparison (phase 5) |
 | [infra/wsl/](infra/wsl/README.md) | Pinned tool installer |

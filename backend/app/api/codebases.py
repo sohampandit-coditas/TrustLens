@@ -21,7 +21,7 @@ from app.api.deps import (
     SettingsDep,
 )
 from app.api.paging import Limit, Page, read_page
-from app.db.models import Codebase, Investigation, Runner
+from app.db.models import Codebase, Investigation, Project, Runner
 from app.domain.intake import BadName, Mode
 from app.services import audit, intake, jobs
 from app.services.github import github_client
@@ -189,7 +189,7 @@ async def add_codebase(
 
 
 async def _upload(
-    request: Request, session: SessionDep, storage: Storage, project, key: str | None
+    request: Request, session: SessionDep, storage: Storage, project: Project, key: str | None
 ) -> Codebase:
     # Refused on the declared size, before anything is read to disk.
     declared = request.headers.get("content-length", "")

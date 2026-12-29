@@ -3,7 +3,7 @@
 import hmac
 import time
 import uuid
-from typing import Annotated
+from typing import Annotated, BinaryIO
 
 import httpx
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
@@ -154,7 +154,7 @@ async def post_result(
 
 
 def _store(
-    session: Session, settings: Settings, job_id: uuid.UUID, data: bytes, snapshot
+    session: Session, settings: Settings, job_id: uuid.UUID, data: bytes, snapshot: BinaryIO | None
 ) -> Stored:
     try:
         report = results.Report.model_validate_json(data)

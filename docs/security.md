@@ -16,7 +16,7 @@ Uploaded code, scanner output, model output, and agent messages are all untruste
 
 - `public`: the scanner app downloads a public GitHub commit (see the open-source gate). `private`: the API checks size and ZIP signature, streams the file to storage and never opens it.
 - Extraction happens in the sandbox, in our own extractor. Limits: 50 MB compressed, 300 MB extracted, 20,000 files, 10 MB per file, ratio 100:1, path depth 30.
-- Rejected: absolute paths, `..`, drive letters, links, devices, duplicate or case-colliding names, encrypted entries. Nested archives are listed and not opened.
+- Rejected: absolute paths, `..`, drive letters, links, devices, duplicate or case-colliding names, encrypted entries. Nested archives are listed and not opened. One rejected entry refuses the whole archive, so a repository that holds a symbolic link cannot be added. The ratio limit applies to files over 1 MB and totals over 10 MB. `.gitleaks.toml` and `.gitleaksignore` are left out, so a repository cannot tell the scanner what to overlook.
 - No package install, build step or lifecycle script ever runs.
 
 ## Sandbox
@@ -33,6 +33,8 @@ bubblewrap with all namespaces unshared, uid 65534, read-only system and source,
 | Write 200 MB to a 64 MB `/tmp` | Stopped at 64 MB |
 | Run past a 2 s limit | Terminated |
 | Run OSV-Scanner and Trivy offline with read-only databases | Both completed and found advisories |
+
+Where the host does not allow namespaces, the scanner uses Landlock (ABI 6 or newer) with a seccomp filter that refuses sockets, and rlimits. It is weaker in two ways: memory, time and scratch space are enforced by a watchdog that looks every 50 ms, and the process limit counts all processes of the scanner's user. At start the scanner makes each sandbox prove itself by trying to break out. If neither passes, it scans nothing and the app shows why.
 
 This isolates **static scanners reading hostile files**. It shares the host kernel, so it is not used to run hostile code. TrustLens never runs the code it analyses.
 

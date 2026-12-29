@@ -103,13 +103,29 @@ texts for the code it bundles to `3rdpartylicenses.txt`.
 
 | Package | Version | Licence |
 |---|---|---|
+| annotated-types | 0.9.0 | MIT |
+| anyio | 4.16.0 | MIT |
+| certifi | 2026.11.20 | Mozilla Public License 2.0 (MPL 2.0) |
+| h11 | 0.16.0 | MIT License |
+| httpcore | 1.0.9 | BSD-3-Clause |
+| httpx | 0.29.0 | BSD-3-Clause |
+| idna | 3.22 | BSD-3-Clause |
 | iniconfig | 2.3.1 | MIT |
 | packaging | 26.4 | Apache-2.0 OR BSD-2-Clause |
 | pluggy | 1.7.0 | MIT License |
+| pydantic | 2.14.4 | MIT |
+| pydantic_core | 2.50.5 | MIT |
 | pygments | 2.21.1 | BSD-2-Clause |
 | pytest | 9.2.0 | MIT |
 | ruff | 0.17.8 | MIT |
+| tree-sitter | 0.27.0 | MIT License |
+| tree-sitter-c-sharp | 0.25.1 | MIT License |
+| tree-sitter-javascript | 0.25.0 | MIT |
+| tree-sitter-python | 0.25.0 | MIT |
+| tree-sitter-typescript | 0.23.2 | MIT License |
 | ty | 1.5.0 | MIT License |
+| typing-inspection | 0.4.5 | MIT |
+| typing_extensions | 4.16.0 | PSF-2.0 |
 
 ## Installed scanners written in Python (Python)
 

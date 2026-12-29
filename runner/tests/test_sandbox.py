@@ -245,3 +245,9 @@ def wait_until(check: Callable[[], bool]) -> None:
     while not check():
         assert time.monotonic() < deadline
         time.sleep(0.05)
+
+
+@pytest.mark.parametrize("name", ["memory_mb", "tasks", "seconds", "tmp_mb", "file_mb"])
+def test_a_limit_cannot_be_switched_off(name: str) -> None:
+    with pytest.raises(ValueError, match="positive"):
+        Limits(**{name: 0})

@@ -201,3 +201,11 @@ def test_a_scanner_clears_up_after_dead_ones_and_leaves_live_ones_alone(tmp_path
 
     assert not dead.exists()
     assert (live / "job-2").exists() and other != live
+
+
+def test_the_token_is_never_sent_in_the_clear() -> None:
+    for url in ("http://localhost:8000", "https://trustlens.coditas.net"):
+        assert client.check_backend_url(url) == url
+    for url in ("http://trustlens.coditas.net", "http://localhost.evil.example", "ftp://localhost"):
+        with pytest.raises(SystemExit, match="https"):
+            client.check_backend_url(url)

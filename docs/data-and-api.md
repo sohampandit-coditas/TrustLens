@@ -33,6 +33,7 @@ All tables have a UUID primary key, `created_at`, and `updated_at` where rows ch
 ### Status transitions
 
 - Investigation: `queued -> scanning -> investigating -> verifying -> reporting -> purging -> complete`. `paused` applies while waiting for the free model allowance. Any state can move to `failed` or `cancelled`. `complete_with_gaps` applies when a scanner failed or a budget ran out.
+- Codebase: `queued -> ready`, or `rejected`. `waiting` means GitHub's hourly limit is used up and the open-source checks have not run yet.
 - Scan job: `queued -> leased -> running -> succeeded | failed | timed_out`. An expired lease returns to `queued`. A lease lost because the worker went offline does not count as a failure; a tool that crashes is retried twice. Results are saved in one transaction keyed by job id, so a job that runs twice is stored once.
 
 ## Processes and events
@@ -49,7 +50,9 @@ All tables have a UUID primary key, `created_at`, and `updated_at` where rows ch
 | `GET, POST /projects`; `GET, PATCH, DELETE /projects/{id}` | Projects | Member |
 | `POST /projects/{id}/codebases` | `public`: JSON with `repository` and optional `ref`. `private`: ZIP upload. Returns 202. The other form is refused | Member |
 | `POST /codebases/{id}/investigations` | Start, with a mode | Member |
-| `GET /investigations/{id}` | Status, coverage, counts | Member |
+| `GET /projects/{id}/codebases` | Code in a project, each with what was found and its latest investigation | Member |
+| `GET /scanner` | Whether the scanner is running, and why it refuses to scan if it does | Member |
+| `GET /investigations/{id}` | Status and gaps | Member |
 | `POST /investigations/{id}/cancel` | Cancel | Member |
 | `GET /investigations/{id}/events?after=` | Event history | Same as investigation |
 | `GET /investigations/{id}/findings` | Filter by category, status, severity, agent; cursor paging | Same |
@@ -74,6 +77,6 @@ The server sends stored events in order: `{ "seq": 118, "type": "message.sent", 
 | `POST /jobs/claim` | Long poll up to 25 s; returns a job and a job-scoped token |
 | `GET /jobs/{id}/archive` | Download the ZIP (`private` only). On `public` the job carries owner, repository and commit |
 | `POST /jobs/{id}/heartbeat` | Extends the 60 s lease |
-| `POST /jobs/{id}/result` | Normalised results, tool versions, exit codes, redacted snapshot |
+| `POST /jobs/{id}/result` | Multipart: a JSON report (file list, symbols, secret locations, or the reason for refusal) and the redacted snapshot |
 
 The runner only makes outbound HTTPS calls, so it works behind NAT. Results are validated against Pydantic models with size limits and are treated as untrusted.

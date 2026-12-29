@@ -178,23 +178,17 @@ def finish(
 def sweep(session: Session, storage: Storage) -> None:
     """Delete code that nothing needs: failed or cancelled a day ago, or left behind."""
     cutoff = datetime.now(UTC) - STALE_AFTER
+    stale = Investigation.status.in_(
+        (InvestigationStatus.FAILED, InvestigationStatus.CANCELLED)
+    ) & (Investigation.updated_at <= cutoff)
     wanted = set(
         session.scalars(
             select(Codebase.id)
             .outerjoin(Investigation, Investigation.codebase_id == Codebase.id)
-            .where(
-                (Codebase.status.in_((CodebaseStatus.QUEUED, CodebaseStatus.READY,
-                                      CodebaseStatus.WAITING)))
-                & (
-                    Investigation.id.is_(None)
-                    | Investigation.status.not_in(
-                        (InvestigationStatus.FAILED, InvestigationStatus.CANCELLED)
-                    )
-                    | (Investigation.updated_at > cutoff)
-                )
-            )
+            .where(Codebase.status != CodebaseStatus.REJECTED)
+            .where(Investigation.id.is_(None) | ~stale)
         )
-    )  # fmt: skip
+    )
     stored = storage.stored()
     if not stored:
         return
