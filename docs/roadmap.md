@@ -14,6 +14,20 @@ Phases follow dependencies. The full vision is in scope and nothing is cut for a
 
 Tested on 2026-12-29: a page served from WSL opens from Windows at `localhost`.
 
+**Batches.** Phase 0 runs on its own. The owner then sends the remaining phases to the implementer in seven groups. Scope and acceptance criteria per phase do not change.
+
+| Batch | Phases | Needed from the owner first | Ends with |
+|---|---|---|---|
+| 1 | 1, 2 | Phase 0 report reviewed | Approval of the look |
+| 2 | 3, 4 | Decision on the Lab test | A working scanners-only product |
+| 3 | 5, 6 | Free Cloudflare and Groq accounts | Model comparison, four agents collaborating |
+| 4 | 7, 8, 9 | Approval of batch 3 | Full team, Theatre, Attack Path Explorer |
+| 5 | 10, 11, 12 | Sarvam key for voice | Analyser, recordings, voice |
+| 6 | 13 | `kvm` group membership, a successful microVM start | One flaw reproduced in isolation |
+| 7 | 14 | Switch to Opus for the review part | Ready for public use |
+
+Inside a batch, phases run in order. Each one ends with its tests, evidence, commits and a short report. If a phase misses its acceptance criteria, work stops there and the next phase does not start. The full report and the owner's local check come at the end of the batch.
+
 **Skills by default:** backend work uses `fastapi` and `astral`; LangGraph work uses `langchain-build-agent`; frontend work uses `angular-developer`; UI uses `frontend-design`, `ui-ux-pro-max`, then `impeccable`, then `unslop`. Extra skills are named per phase.
 
 ## 0. Foundations
