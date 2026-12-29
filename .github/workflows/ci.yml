@@ -39,6 +39,9 @@ jobs:
           node-version: "22.24.0"
       - if: matrix.part == 'e2e'
         run: npx --yes playwright@1.66.1 install-deps chromium
+      # The rule tests run Opengrep, at the version and checksum in tools.lock.
+      - if: matrix.part == 'runner'
+        run: ./infra/wsl/install-tools.sh opengrep
       - run: ./scripts/check.sh ${{ matrix.part }}
 
   publish:
