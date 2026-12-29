@@ -18,6 +18,8 @@ import { Label, linesFor, spreadLabels } from './labels';
 import { Mount } from './mounts';
 import type { Anchors, BenchScene, FrameReport, SceneModel } from './scene';
 
+type Placed = Mount & Label & { lines: number; stem: number };
+
 /** The bench in 3D. It fills its box and frames itself inside the `frame` element. */
 @Component({
   selector: 'app-bench-3d',
@@ -37,17 +39,34 @@ export class Bench3d {
   protected readonly anchors = signal<Anchors | null>(null);
   protected readonly labels = computed(() => {
     const anchors = this.anchors();
-    const wanted = this.model().mounts.flatMap((mount): (Mount & Label & { lines: number })[] => {
+    const wanted = this.model().mounts.flatMap((mount): Placed[] => {
       const at = anchors?.mounts[mount.id];
       if (!at) {
         return [];
       }
       const lines = linesFor(mount.label, mount.state);
-      // Back-row labels stand on their lens; front-row labels hang below the rail.
+      // Back-row labels stand over their lens; front-row labels hang below the rail.
       return mount.row === 'back'
-        ? [{ ...mount, x: at.x, y: at.y - lines * 17, lines, push: 'up' }]
-        : [{ ...mount, x: at.x, y: at.y + 4, lines, push: 'down' }];
+        ? [{ ...mount, x: at.x, y: at.y - lines * 17, lines, push: 'up', stem: at.stem }]
+        : [{ ...mount, x: at.x, y: at.y + 4, lines, push: 'down', stem: at.stem }];
     });
+    // The lamp's label takes part too, so no name lands on it.
+    const finding = this.model().finding;
+    if (anchors && finding) {
+      const state = finding.source.what;
+      const lines = linesFor('Source', state);
+      wanted.push({
+        id: 'lamp',
+        label: 'Source',
+        state,
+        row: 'front',
+        x: anchors.lamp.x,
+        y: anchors.lamp.y + 4,
+        lines,
+        push: 'down',
+        stem: anchors.source.y + 14,
+      });
+    }
     return spreadLabels(wanted);
   });
 

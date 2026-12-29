@@ -40,7 +40,10 @@ export interface Point {
 
 /** Where the scene's parts are on screen, in CSS pixels from the canvas corner. */
 export interface Anchors {
-  mounts: Record<string, Point>;
+  /** For each mount: straight under or over its lens, and where its stem meets the metal. */
+  mounts: Record<string, Point & { stem: number }>;
+  /** Centre of the lamp, for the label under it. */
+  lamp: Point;
   source: Point;
   sink: Point;
 }
@@ -260,13 +263,14 @@ export class BenchScene {
     const { top, right, bottom, left } = this.insets;
     const nx = (x: number) => (x / width) * 2 - 1;
     const ny = (y: number) => 1 - (y / height) * 2;
+    const back = this.model?.mounts.some((item) => item.row === 'back');
+    // Names stand above the back row and hang below the front one; keep room for them.
     const box = {
       left: nx(left),
       right: nx(width - right),
-      top: ny(top),
-      bottom: ny(height - bottom),
+      top: ny(top + (back ? 56 : 0)),
+      bottom: ny(height - bottom - 24),
     };
-    const back = this.model?.mounts.some((item) => item.row === 'back');
     const points = [
       [-7.4, 2.4, 0],
       [-7, -0.5, 1.2],
@@ -280,7 +284,8 @@ export class BenchScene {
         : [[0, 3.3, 0]]),
     ].map(([x, y, z]) => new THREE.Vector3(x, y, z));
     // A squarer frame gets a more diagonal view, which puts the mounts further apart.
-    const squat = (width - left - right) / Math.max(1, height - top - bottom) > 1.9;
+    const across = width - left - right;
+    const squat = across > 800 && across / Math.max(1, height - top - bottom) > 1.9;
     const direction = new THREE.Vector3(
       ...(squat ? [-0.6, 0.5, 0.95] : [-1.15, 0.85, 0.8]),
     ).normalize();
@@ -324,12 +329,19 @@ export class BenchScene {
       };
     };
     this.onAnchors({
+      // Across comes from the lens itself, so a label never drifts off its own mount.
       mounts: Object.fromEntries(
-        this.placed(this.model?.mounts ?? []).map(({ item, x, z }) => [
-          item.id,
-          z ? at(x, 3.05, z) : at(x, -0.05, 0.95),
-        ]),
+        this.placed(this.model?.mounts ?? []).map(({ item, x, z }) => {
+          const lens = at(x, BEAM_HEIGHT, z);
+          return [
+            item.id,
+            z
+              ? { x: lens.x, y: at(x, 3.05, z).y, stem: at(x, 2.45, z).y }
+              : { x: lens.x, y: at(x, -0.05, 0.95).y, stem: at(x, 0.2, 0).y },
+          ];
+        }),
       ),
+      lamp: { x: at(SOURCE_X - 0.5, BEAM_HEIGHT, 0).x, y: at(SOURCE_X - 0.5, -0.05, 0.95).y },
       source: at(SOURCE_X - 1, BEAM_HEIGHT, 0),
       sink: at(SINK_X + 0.5, BEAM_HEIGHT, 0),
     });

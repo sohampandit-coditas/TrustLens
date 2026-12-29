@@ -1,5 +1,19 @@
 <canvas #canvas class="block h-full w-full" aria-hidden="true"></canvas>
 
+<!-- A hairline from each name to its own mount. -->
+<svg class="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
+  @for (label of labels(); track label.id) {
+    <line
+      [attr.x1]="label.x"
+      [attr.x2]="label.x"
+      [attr.y1]="label.stem"
+      [attr.y2]="label.push === 'up' ? label.y + label.lines * 17 : label.y"
+      stroke="#fff"
+      stroke-opacity="0.3"
+    />
+  }
+</svg>
+
 <ul aria-label="On the bench">
   @for (label of labels(); track label.id) {
     <li class="bench-label w-26" [style.left.px]="label.x" [style.top.px]="label.y">
@@ -13,10 +27,6 @@
 
 @if (anchors(); as at) {
   @if (model().finding; as finding) {
-    <p class="bench-label" [style.left.px]="at.source.x" [style.top.px]="at.source.y + 40">
-      <span class="block font-medium text-glass-text">Source</span>
-      <span class="block text-sm">{{ finding.source.what }}</span>
-    </p>
     <span
       class="absolute h-px w-px"
       data-fibre="source"

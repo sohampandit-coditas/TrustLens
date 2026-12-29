@@ -1,5 +1,5 @@
 <section
-  class="relative grid gap-4 lg:grid-rows-[auto_minmax(420px,1fr)_auto] min-[90rem]:h-[calc(100dvh-9rem)] min-[90rem]:min-h-[900px] min-[90rem]:grid-cols-[minmax(0,1fr)_384px]"
+  class="relative grid gap-4 lg:grid-rows-[auto_minmax(660px,1fr)_auto] min-[90rem]:grid-rows-[auto_minmax(420px,1fr)_auto] min-[90rem]:h-[calc(100dvh-9rem)] min-[90rem]:min-h-[900px] min-[90rem]:grid-cols-[minmax(0,1fr)_384px]"
   aria-labelledby="bench-heading"
 >
   @if (view() === '3d') {
@@ -18,7 +18,7 @@
         {{ text }}
       </p>
     }
-    <div class="ml-auto hidden h-5 items-end gap-1 min-[100rem]:flex" aria-hidden="true">
+    <div class="hidden h-5 items-end gap-1 min-[100rem]:flex" aria-hidden="true">
       @for (done of ticks(); track $index) {
         <i
           class="w-0.5 rounded-full"
@@ -32,26 +32,28 @@
       }
       <span>Step {{ count() }} of {{ events().length }}</span>
     </p>
-    <button type="button" class="btn min-w-24 justify-center" (click)="play()">
-      {{ playing() ? 'Pause' : 'Replay' }}
-    </button>
-    <app-still-light class="lg:hidden" />
-    <fieldset class="flex">
-      <legend class="sr-only">View</legend>
-      @for (option of views(); track option.id) {
-        <label class="segment">
-          <input
-            type="radio"
-            name="bench-view"
-            class="sr-only"
-            [value]="option.id"
-            [checked]="view() === option.id"
-            (change)="show(option.id)"
-          />
-          {{ option.label }}
-        </label>
-      }
-    </fieldset>
+    <div class="ml-auto flex flex-wrap items-center justify-end gap-3">
+      <button type="button" class="btn min-w-24 justify-center" (click)="play()">
+        {{ playing() ? 'Pause' : 'Replay' }}
+      </button>
+      <app-still-light class="lg:hidden" />
+      <fieldset class="flex">
+        <legend class="sr-only">View</legend>
+        @for (option of views(); track option.id) {
+          <label class="segment">
+            <input
+              type="radio"
+              name="bench-view"
+              class="sr-only"
+              [value]="option.id"
+              [checked]="view() === option.id"
+              (change)="show(option.id)"
+            />
+            {{ option.label }}
+          </label>
+        }
+      </fieldset>
+    </div>
   </header>
 
   <div
@@ -158,13 +160,11 @@
       <h3 class="text-lg font-medium">Where it happens</h3>
       @for (item of places(); track item.role) {
         <div class="well mt-3 py-2 font-mono text-sm" [attr.data-fibre]="item.sink ? 'code' : null">
-          <p class="px-3 text-fg-muted">
-            {{ item.role }}: {{ item.place.what }} in
-            <span class="break-all">{{ item.place.file }}</span>
-          </p>
-          <p class="flex gap-3 px-3" [class.bg-beam-trace/20]="item.sink">
-            <span class="text-fg-muted">{{ item.place.line }}</span>
-            <code class="min-w-0 break-all whitespace-pre-wrap">{{ item.place.code }}</code>
+          <p class="px-3 text-fg-muted">{{ item.role }}: {{ item.place.what }}</p>
+          <p class="px-3 wrap-anywhere text-fg-muted">{{ item.place.file }}</p>
+          <p class="mt-1 flex gap-3 px-3" [class.bg-beam-trace/20]="item.sink">
+            <span class="w-5 shrink-0 text-right text-fg-muted">{{ item.place.line }}</span>
+            <code class="min-w-0 wrap-anywhere whitespace-pre-wrap">{{ item.place.code }}</code>
           </p>
         </div>
       }
@@ -184,7 +184,7 @@
       [finding]="selected()?.id ?? null"
       (seek)="seek($event)"
     />
-    <div class="flex flex-wrap items-center gap-2 px-4 pt-2">
+    <div class="flex flex-wrap items-center gap-2 px-6 pt-2">
       <button
         type="button"
         class="btn-quiet"
