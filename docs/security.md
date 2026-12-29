@@ -10,7 +10,7 @@
 | Scanner app (separate Lab container) | Runner token | Database credentials, model or voice keys |
 | Sandbox | One read-only codebase, one tool, one output folder | Network, credentials, home folder |
 
-Uploaded code, scanner output, model output, agent messages and imported traces are all untrusted input.
+Uploaded code, scanner output, model output, and agent messages are all untrusted input.
 
 ## Intake and extraction
 
@@ -34,7 +34,7 @@ bubblewrap with all namespaces unshared, uid 65534, read-only system and source,
 | Run past a 2 s limit | Terminated |
 | Run OSV-Scanner and Trivy offline with read-only databases | Both completed and found advisories |
 
-This isolates **static scanners reading hostile files**. It shares the host kernel, so it is not used to run hostile code. Reproduction (roadmap phase 13) uses a disposable microVM with KVM.
+This isolates **static scanners reading hostile files**. It shares the host kernel, so it is not used to run hostile code. TrustLens never runs the code it analyses.
 
 ## Scan integrity
 
@@ -66,7 +66,7 @@ Redaction removes secrets. It does not make proprietary code safe to send. The `
 2. The GitHub API, called without credentials, confirms the repository is public and has an approved open-source licence, and returns the exact commit.
 3. The scanner downloads that commit from `codeload.github.com`, also without credentials.
 
-The code is therefore public by construction. The database allows hosted mode only for a codebase with that origin, and every model call checks it again. Anything derived from a codebase (finding text, messages, summaries) follows the same rule. Each transmission is logged with provider, model, file hashes and token count, and shown to the user.
+The code is therefore public by construction. The database allows hosted mode only for a codebase with that origin, and every model call checks it again. Anything derived from a codebase (finding text, messages, summaries) follows the same rule. Each transmission is logged with provider, model, file hashes and token count, and shown to the user. Gemini's free tier may use what we send for training and human review, so redaction of secrets and personal data must succeed before a call; if it fails, the call is not made.
 
 Rules for fetching:
 
@@ -80,7 +80,7 @@ Limits: this shows the code is public and licensed. It cannot show that whoever 
 
 - Session cookies: HttpOnly, Secure, SameSite=Lax. CSRF token on state changes. Strict Content Security Policy.
 - Ownership is checked in one dependency for every project, investigation and file route, with a test per route.
-- Rate limits: 10 new codebases per user per day, 3 running investigations per user, 1 per project. Public routes are limited by IP.
+- Rate limits: 10 new codebases per user per day, 3 running investigations per user, 1 per project. Sign-in routes are limited by IP. Every other route except `/health` needs a session.
 - Secrets are redacted in the runner, before anything is uploaded. Redaction runs again before each model call.
 - Source snippets are always rendered as text.
 - Retention: see below.
@@ -99,5 +99,4 @@ Limits: this shows the code is public and licensed. It cannot show that whoever 
 - A failed, cancelled or stuck investigation is cleared after 24 hours. One paused for the free model allowance is kept for up to 7 days.
 - Excerpts are at most 20 lines each. After deletion the Code Inspector shows excerpts and says the full source was removed.
 - Deletion is recorded in the audit log. An hourly job removes anything that was missed, and uploads are refused below 1 GB of free disk.
-- Phase 13 needs the code again, so reproduction happens before deletion or after the code is fetched or uploaded again.
 - Lab backups are not documented. Until we know, we do not promise that deleted code is also gone from backups.

@@ -1,6 +1,8 @@
 # Implementation roadmap
 
-Phases follow dependencies. The full vision is in scope and nothing is cut for a deadline.
+**Scope, narrowed by the owner on 2026-12-29:** find vulnerabilities, suggest optimisations, answer questions by voice, and show the investigation in the Theatre. Phases 9, 10, 11 and 13 move to [Later](#later). Phase numbers do not change. The earlier plan is in `archive/roadmap-full-scope-2026-12-29.md`.
+
+Phases follow dependencies. Quality is not cut for a deadline.
 
 **Definition of done, every phase:** acceptance criteria shown working, tests pass, `code-unslop` applied to the change, UI reviewed in a real browser with the DESIGN.md loop, docs updated, THIRD-PARTY-NOTICES updated for new dependencies, phase report delivered, commit made.
 
@@ -14,17 +16,15 @@ Phases follow dependencies. The full vision is in scope and nothing is cut for a
 
 Tested on 2026-12-29: a page served from WSL opens from Windows at `localhost`.
 
-**Batches.** Phase 0 runs on its own. The owner then sends the remaining phases to the implementer in seven groups. Scope and acceptance criteria per phase do not change.
+**Batches.** Phase 0 runs on its own. The owner then sends the remaining phases to the implementer in five groups.
 
 | Batch | Phases | Needed from the owner first | Ends with |
 |---|---|---|---|
 | 1 | 1, 2 | Phase 0 report reviewed | Approval of the look |
-| 2 | 3, 4 | Decision on the Lab test | A working scanners-only product |
-| 3 | 5, 6 | Free Cloudflare and Groq accounts | Model comparison, four agents collaborating |
-| 4 | 7, 8, 9 | Approval of batch 3 | Full team, Theatre, Attack Path Explorer |
-| 5 | 10, 11, 12 | Sarvam key for voice | Analyser, recordings, voice |
-| 6 | 13 | `kvm` group membership, a successful microVM start | One flaw reproduced in isolation |
-| 7 | 14 | Switch to Opus for the review part | Ready for public use |
+| 2 | 3, 4 | The look approved | A working scanners-only product: vulnerabilities, optimisation suggestions, report |
+| 3 | 5, 6 | A free Gemini API key with no billing, and its limits from AI Studio | Model comparison, four agents collaborating |
+| 4 | 7, 8 | Approval of batch 3 | Full team, live Theatre |
+| 5 | 12, 14 | Sarvam key for voice; switch to Opus for the review part | Voice, then ready for use |
 
 Inside a batch, phases run in order. Each one ends with its tests, evidence, commits and a short report. If a phase misses its acceptance criteria, work stops there and the next phase does not start. The full report and the owner's local check come at the end of the batch.
 
@@ -69,19 +69,19 @@ Inside a batch, phases run in order. Each one ends with its tests, evidence, com
 - **Accept when:** every attack archive is refused with a clear reason, and a killed runner's job is picked up again.
 
 ## 4. Scanners, findings and scanners-only mode
-- **Objective:** a complete, useful product with no AI.
+- **Objective:** a complete, useful product with no AI, covering vulnerabilities and optimisation.
 - **Modules:** `runner/scanners/*`, `rules/`, `backend/app/domain/findings`, Command Centre, Code Inspector, Investigation Workspace.
 - **Depends on:** 2, 3.
-- **Steps:** adapters for Opengrep, Bandit, Ruff security rules, Gitleaks, OSV-Scanner, Trivy, Syft; our own taint rules for Python, JavaScript, TypeScript and C#; OSV API client with cache; local OSV files for the `private` profile; normalising, fingerprints, de-duplication, status rules; event log and live stream; Markdown report, then deletion of the code; three screens.
+- **Steps:** adapters for Opengrep, Bandit, Ruff security rules, Gitleaks, OSV-Scanner, Trivy, Syft; our own taint rules for Python, JavaScript, TypeScript and C#; optimisation checks ([list](agents.md#optimisation-suggestions)); OSV API client with cache; local OSV files for the `private` profile; normalising, fingerprints, de-duplication, status rules; event log and live stream; Markdown report, then deletion of the code; three screens.
 - **Skills:** fp-check, security-review.
-- **Tests:** golden results on PyGoat and NodeGoat; a scanner failure must show as a gap; stream reconnect; after a report no uploaded file remains on disk or in the database, and a failed report deletes nothing.
-- **Accept when:** both sample apps complete with traceable findings, and making the OSV API unreachable gives "complete with gaps" and never "no issues".
+- **Tests:** golden results on PyGoat and NodeGoat; one positive and one negative case per optimisation rule; a scanner failure must show as a gap; stream reconnect; after a report no uploaded file remains on disk or in the database, and a failed report deletes nothing.
+- **Accept when:** both sample apps complete with traceable findings, optimisation suggestions are listed apart from vulnerabilities and never carry a severity, and making the OSV API unreachable gives "complete with gaps" and never "no issues".
 
 ## 5. Model providers and evaluation
 - **Objective:** choose models on evidence.
 - **Modules:** `backend/app/models/{base,openai_compatible,ollama}`, `evals/`.
 - **Depends on:** 4.
-- **Steps:** provider interface, strict schemas, free-limit accounting per provider, retries, failover from Cloudflare to Groq, compact profile; labelled corpus with true and false findings; compare at least three free hosted models and two local ones. Needs free Cloudflare and Groq accounts, created by the owner.
+- **Steps:** provider interface, strict schemas, free-limit accounting per provider, retries, Gemini adapter first, then Cloudflare and Groq as optional backups, compact profile, notice shown before a hosted run; labelled corpus with true and false findings; compare at least two Gemini models and two local ones, plus the backups if the owner has created those accounts. Needs a free Gemini key, created by the owner.
 - **Tests:** recorded-response contract tests; rate-limit simulation; schema validity rate.
 - **Accept when:** the report gives precision, recall, cost and time per model, switching provider changes configuration only, and a test proves no request can go beyond a free limit or carry an unmatched file.
 
@@ -95,7 +95,7 @@ Inside a batch, phases run in order. Each one ends with its tests, evidence, com
 - **Accept when:** a stored investigation shows a challenge that changed a finding's status, and the ablation tests pass.
 
 ## 7. Full specialist team
-- **Objective:** add Secrets and Data, Architecture, Exploitability, AI Agent Security, and correlation.
+- **Objective:** add Secrets and Data, Architecture, Exploitability and Optimisation, and link related findings.
 - **Depends on:** 6.
 - **Tests:** one labelled case set per agent; correlation test needing two agents.
 - **Accept when:** each agent contributes at least one correct finding or refutation that no other agent produced on the corpus.
@@ -103,17 +103,34 @@ Inside a batch, phases run in order. Each one ends with its tests, evidence, com
 ## 8. Agent Operations Theatre
 - **Objective:** the signature experience, driven only by stored events.
 - **Depends on:** 2, 6 (7 for the full cast).
-- **Steps:** connect the bench to the live stream; thread, evidence and task panels; timeline scrubber.
+- **Steps:** connect the bench to the live stream; thread, evidence and task panels; timeline scrubber; replay of a finished investigation from its stored events, for signed-in users.
 - **Tests:** event-to-visual mapping; 2,000-event performance; end-to-end run.
 - **Accept when:** every movement opens its event, and closing the stream stops all motion.
 
-## 9. Attack Path Explorer
+## 12. Voice Analyst
+- **Objective:** ask about what is on screen.
+- **Depends on:** 8.
+- **Steps:** push-to-talk; Sarvam adapter; context from the active screen; grounded answers that link to findings; text fallback.
+- **Tests:** no source code or secrets in any Sarvam request; behaviour with the key missing and with the service down.
+- **Accept when:** four example questions (the worst finding, why it was accepted, how to fix it, the best optimisation) get correct, linked answers on a real investigation.
+
+## 14. Hardening, then Phase C review with Opus
+- **Objective:** ready for public use.
+- **Depends on:** all.
+- **Steps:** load and memory tests on the Lab, dependency and licence audit, accessibility pass, backup and deletion checks, TrustLens scanning itself.
+- **Skills:** code-review, security-review, fp-check, impeccable, unslop.
+
+## Later
+
+Not being built now. Do not create tables, routes, menu items, screens or empty modules for these.
+
+### 9. Attack Path Explorer
 - **Objective:** follow how findings connect.
 - **Depends on:** 7.
 - **Tests:** graph queries; list-view parity; 500-node performance.
 - **Accept when:** a multi-step path on a sample app can be followed from entry point to impact with evidence at each step.
 
-## 10. Orchestration security analyser
+### 10. Orchestration security analyser
 - **Objective:** inspect other people's agent systems.
 - **Modules:** `backend/app/workflows/{adapters,rules}`, Agent Architecture Inspector with the Signal Box view.
 - **Depends on:** 7.
@@ -122,33 +139,20 @@ Inside a batch, phases run in order. Each one ends with its tests, evidence, com
 - **Tests:** one vulnerable and one safe fixture per rule and adapter.
 - **Accept when:** TrustLens analyses its own agent definition, and no static result is worded as observed behaviour.
 
-## 11. Reports and recordings
+### 11. Reports and recordings
 - **Objective:** shareable results and a public site.
 - **Depends on:** 8, 9.
 - **Steps:** HTML, JSON and SARIF versions of the report, with coverage and gaps; publish flow; public gallery; onboarding.
 - **Tests:** SARIF schema; anonymous access tests on every route.
 - **Accept when:** a signed-out visitor can explore a labelled recording and nothing else.
 
-## 12. Voice Analyst
-- **Objective:** ask about what is on screen.
-- **Depends on:** 8, 9.
-- **Steps:** push-to-talk; Sarvam adapter; context from the active screen; grounded answers that link to findings; text fallback.
-- **Tests:** no source code or secrets in any Sarvam request; behaviour with the key missing and with the service down.
-- **Accept when:** the four example questions in the brief get correct, linked answers on a real investigation.
-
-## 13. Threat Laboratory and reproduction
+### 13. Threat Laboratory and reproduction
 - **Objective:** make "Reproduced" real.
 - **Depends on:** 7, and a runner host with KVM. The Lab is not expected to offer it. This laptop has it inside WSL (`/dev/kvm`, nested virtualisation on), but your user must join the `kvm` group and no VM has been started yet. Many cloud VMs do not offer it, so check before choosing one.
 - **First step:** start a minimal microVM and measure its memory and start time. Stop and report if that fails.
 - **Steps:** disposable microVM; validation recipes for injection, traversal and deserialisation; evidence capture; laboratory screen.
 - **Tests:** VM destroyed after each run; no network; timeout.
 - **Accept when:** one known flaw in a sample app is reproduced with stored evidence, and a patched copy is not.
-
-## 14. Hardening, then Phase C review with Opus
-- **Objective:** ready for public use.
-- **Depends on:** all.
-- **Steps:** load and memory tests on the Lab, dependency and licence audit, accessibility pass, backup and deletion checks, TrustLens scanning itself.
-- **Skills:** code-review, security-review, fp-check, impeccable, unslop.
 
 ## Testing approach
 

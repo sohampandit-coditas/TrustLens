@@ -18,14 +18,14 @@ TrustLens is an instrument for bringing a claim into focus. A vulnerability is a
 | Teal | Deterministic scanner evidence |
 | Blue | Traced data flow |
 | Violet | AI interpretation |
-| White | Reproduced: the colours recombine |
+| White | Reserved for Reproduced, which is not in the current scope |
 
 | Finding status | Path | Marker |
 |---|---|---|
 | Detected | Wide, diffuse | Open ring |
 | Needs Investigation | Diffuse, broken where evidence is missing | Half ring |
 | Validated | Narrow and sharp | Filled disc |
-| Reproduced | Narrow, white | Disc with crosshair |
+| Reproduced (later) | Narrow, white | Disc with crosshair |
 | False Positive | Scatters and stops at the element that refuted it | Struck ring |
 
 The status word always appears beside the marker. Text is never blurred. Severity has its own scale and never uses beam colours.
@@ -79,7 +79,6 @@ The background is a still image of the bench table, out of focus, rendered once.
 
 - One curve: `cubic-bezier(0.22, 1, 0.36, 1)`. Press 140 ms, menus 180 ms, layout 320 ms, focus change 600 ms.
 - **Drift:** light flows slowly along the beam and the fibre while a screen is open. It shows direction, source to sink.
-- **Reach:** light goes only as far as stored events have looked. A detected claim stops at the last element that added evidence; a verdict covers the whole path. The mount acting at the current step is bright, ones that already contributed are faint, the rest are dark.
 - **Pulses:** bright pulses travel only while an investigation is running. A finished or paused one has drift alone.
 - **Change:** a beam changes width, colour or path only when a stored event says so. Drift never suggests new activity.
 - A "Still light" control on every screen with moving light stops it and is remembered. It is separate from pausing the investigation.
@@ -90,14 +89,11 @@ The background is a still image of the bench table, out of focus, rendered once.
 
 | Screen | Main job | Key content | Empty or failed state |
 |---|---|---|---|
-| Security Command Centre | Decide what to look at next | Findings that need a decision, running investigations, coverage gaps, severity over time | Add a GitHub repository or open a recording |
+| Security Command Centre | Decide what to look at next | Findings that need a decision, best optimisations, running investigations, coverage gaps | Add a GitHub repository |
 | Agent Operations Theatre | Watch the investigation | Bench scene, message thread, selected agent's task and evidence, timeline scrubber | Scanners-only: pipeline stages, no agents |
 | Code Inspector | Read the evidence in place | Source with the path drawn through its lines, step-by-step trace, evidence rail | File too large, or language with limited coverage |
-| Agent Architecture Inspector | See what each agent may do | Signal Box diagram, permissions, static and observed findings | Import a definition, with an example |
-| Attack Path Explorer | Follow how issues connect | Cytoscape graph, filters, search, evidence drawer, list view | No linked findings |
 | Investigation Workspace | Work a finding to a decision | Finding list, claim, evidence for and against, disagreement, status history | Nothing left to decide |
-| Threat Laboratory | Test a claim | Validation attempts, method, isolation level, result, logs | Validator offline |
-| Security Reports | Hand over results | Summary, findings, coverage and gaps, export to HTML, JSON, SARIF | No completed investigation |
+| Report | Hand over results | Summary, vulnerabilities, optimisations, coverage and gaps, Markdown download | No completed investigation |
 | Voice Analyst | Ask about what is on screen | Push-to-talk dock on every screen, transcript, linked answers | Text input when voice is unavailable |
 
 ### Agent Operations Theatre
@@ -124,16 +120,17 @@ The diagram shows regions. The look is `design/theatre-live.html`: the bench fil
 - **Exchange** is a violet beam down the messages: wide at a claim, blocked at a challenge, sharp once accepted.
 - **Timeline** is an engraved scale. The beam on it is as wide as the finding was uncertain at that time.
 
-Agents are lens mounts on a rail. A delegation sends light along the rail, evidence adds its colour, a challenge inserts a filter, and a verdict sharpens or scatters the beam. Every movement maps to a stored event, and clicking it opens that event. Recordings show a permanent "Recording, date" label beside the title.
+Agents are lens mounts on a rail. A delegation sends light along the rail, evidence adds its colour, a challenge inserts a filter, and a verdict sharpens or scatters the beam. Every movement maps to a stored event, and clicking it opens that event. A replay shows a permanent "Replay, date" label beside the title.
 
-### Signal Box view (permissions and delegation only)
+### Vulnerabilities and optimisations
 
-Trust zones are track sections. An agent holds a route before it can use a tool. States: clear, held, refused. A refused route shows which rule refused it. A delegation chain draws each hand-over with the permissions that were dropped.
+They are separate groups in every list, vulnerabilities first. An optimisation shows "Optimisation" and its expected effect in plain text, with "Not measured". It never uses the severity colours. It uses the same beams and status markers, because the evidence rules are the same.
+
+The mock-up predates the narrower scope. Leave out its "Agent architectures" and "Threat Laboratory" menu items, its "Try to reproduce it" button and its AI Agent Security lens. The Optimisation agent takes that lens.
 
 ## Technical rules
 
 - The bench is Three.js, loaded only on its route, with an equivalent 2D SVG view. Targets on Intel Iris Xe: 60 fps at 1080p, under 200 draw calls including the glow passes (the mock-up uses about 280). Resolution drops in steps to hold the frame rate, never below 70%. Text is HTML and stays sharp. Rendering stops when the light is still and nothing changes.
-- Cytoscape graphs always have a keyboard-accessible list view.
 - Breakpoints: 640, 1024, 1440. Below 1024 the theatre becomes the 2D bench above the message thread.
 - WCAG 2.2 AA. Every action works from the keyboard. New messages are announced politely, in batches.
 

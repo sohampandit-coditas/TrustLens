@@ -4,18 +4,18 @@ Status: approved by the owner on 2026-12-29, with two later conditions: free mod
 
 ## Product scope
 
-TrustLens analyses a codebase or AI-agent system, has specialised agents investigate and challenge each other's findings, and reports what is supported by evidence.
+TrustLens analyses a codebase for vulnerabilities and optimisation opportunities, has specialised agents investigate and challenge each other's findings, reports what is supported by evidence, and answers questions about it by voice. The owner narrowed the scope to this on 2026-12-29; what was set aside is in the [roadmap](roadmap.md#later).
 
 | Who | Can do |
 |---|---|
-| Visitor | Explore published recordings, clearly labelled |
+| Visitor | See the sign-in page |
 | Coditas employee (`@coditas.com`) | Sign in and view what is shared with them |
 | Invited employee | Add a codebase, investigate, review, report, use voice |
-| Owner | All of that, plus invite people and publish recordings |
+| Owner | All of that, plus invite people |
 
 | Mode | Where models run | Code leaves the installation |
 |---|---|---|
-| Hosted | Free tiers of Cloudflare Workers AI, then Groq | Only files proven to match a public, open-source commit |
+| Hosted | Google Gemini free tier; Cloudflare Workers AI and Groq as optional backups | Only files proven to match a public, open-source commit |
 | Local | Ollama beside a self-hosted TrustLens | No |
 | Scanners only | Nowhere | No |
 
@@ -136,33 +136,42 @@ The scanner app runs one tool at a time, so its largest measured peak is 236 MB 
 
 Rule: no paid plan, no payment card and no prepaid credit. A provider that reaches its free limit stops; it never bills.
 
-From the providers' own pages, 2026-12-29:
+**Gemini is the main hosted model** (owner's decision, 2026-12-29). Cloudflare and Groq are optional backups: the product must work with only a Gemini key.
 
-| | Cloudflare Workers AI, free plan | Groq, free plan | Ollama |
-|---|---|---|---|
-| Open-weight models | `gpt-oss-120b`, `gpt-oss-20b`, `glm-4.7-flash`, `qwen3-30b-a3b` | `gpt-oss-120b`, `gpt-oss-20b` | Any that fits in memory |
-| Free limit | 10,000 neurons a day, then requests fail | 10 requests/min, 100 requests/day, 8K tokens/min, 200K tokens/day | None |
-| Retention and training | Not retained, not used for training | Not retained by default; logs up to 30 days for abuse or faults, with an opt-out | Stays on the machine |
-| JSON schema | Accepted, not guaranteed | Guaranteed (`strict`) | Supported |
+| | Google Gemini API, free tier | Cloudflare Workers AI, free plan | Groq, free plan | Ollama |
+|---|---|---|---|---|
+| Role | Main | Optional backup | Optional backup | `private` installations |
+| Models | Flash-Lite for most steps; Flash for a few important ones | `gpt-oss-120b`, `gpt-oss-20b`, `glm-4.7-flash`, `qwen3-30b-a3b` | `gpt-oss-120b`, `gpt-oss-20b` | Any that fits in memory |
+| Free limit | Shown only in the owner's AI Studio account | 10,000 neurons a day, then requests fail | 10 requests/min, 100 requests/day, 8K tokens/min, 200K tokens/day | None |
+| Retention and training | **Used to improve Google's products, and people may read it** | Not retained, not used for training | Not retained by default; logs up to 30 days for abuse or faults, with an opt-out | Stays on the machine |
+| JSON schema | To confirm in phase 5 | Accepted, not guaranteed | Guaranteed (`strict`) | Supported |
 
-Rejected: Cerebras (a one-time $5 credit), OpenRouter free models (50 requests a day, and some free providers may train on prompts).
+Read on the providers' own pages on 2026-12-29. Rejected: Z.ai's free GLM-4.7-Flash (the owner chose Gemini), Cerebras (a one-time $5 credit), OpenRouter free models (50 requests a day), Hugging Face (free accounts have no hosted credit) and Mistral (its pages disagree on whether free API use exists).
+
+### Rules for Gemini's free tier
+
+- **Public open-source code only.** Google's terms say not to send sensitive, confidential or personal information. The open-source gate and secret redaction both run before every call.
+- **The project must have no billing account.** With billing on, calls can cost money. The app also stops at its own daily limit.
+- **The interface says so** before a hosted run: "Google may use this code to improve its products, and people may read it."
+- **Not for users in the EEA, Switzerland or the UK.** Google requires a paid plan to offer an app there. Hosted runs stay limited to invited Coditas staff elsewhere. Replaying a finished investigation makes no model calls.
 
 ### What free hosting can do
 
-Calculated from published limits and our unmeasured estimate of a full investigation (120 steps, about 709,000 tokens in and 107,000 out). The **compact profile** is 35 steps of about 2,500 tokens in and 500 out, covering the eight most important findings.
+Estimated size of a full investigation: 120 steps, about 709,000 tokens in and 107,000 out. The **compact profile** is 35 steps covering the eight most important findings. Neither has been measured.
 
-| Model on Cloudflare | Full investigations | Compact investigations a day |
-|---|---|---|
-| `gpt-oss-120b` | 1 every 3 days | 2 |
-| `gpt-oss-20b` | 1 every 2 days | 4 |
-| `glm-4.7-flash` | 1 a day, using 78% of the allowance | 8 |
-| `qwen3-30b-a3b` | 1 a day, using 65% of the allowance | 10 |
+| Model | Limit used here | Full investigations a day | Compact a day |
+|---|---|---|---|
+| Gemini Flash-Lite | 500 requests a day, 15 a minute | 4, at least 8 minutes each | 14, at least 3 minutes each |
+| Gemini Flash | 20 requests a day | None | None; use it for the hardest verdicts |
+| `glm-4.7-flash` on Cloudflare | Published | 1 | 8 |
 
-Groq adds one compact run a day and takes at least 13 minutes, because its 8K tokens a minute forces agents to take turns. Cloudflare publishes no token-per-minute limit, so agents can work in parallel there.
+The Gemini limits are what developers reported for their own accounts in autumn 2026. Google does not publish them. **Replace them with the numbers in the owner's account before phase 5**; they are settings, not constants.
+
+Requests are the scarce resource on Gemini, not tokens. So one step may ask for several files or searches at once, and our code returns them together. Agents share one queue that respects the per-minute limit.
 
 How the product stays convincing within that:
 
-1. **Recordings** use full investigations of open-source projects. An investigation can pause when the allowance runs out and resume the next day from its checkpoint. Replaying one costs nothing.
+1. **Demo investigations** are full runs on open-source projects, kept for signed-in users to replay. An investigation can pause when the allowance runs out and resume the next day from its checkpoint. Replaying one costs nothing.
 2. **Live hosted runs** use the compact profile. The remaining allowance is shown before a run starts.
 3. **Findings the agents did not reach** keep their scanner result and are labelled "Not examined by agents".
 4. When the allowance is gone, scanners-only mode still works.
@@ -178,14 +187,14 @@ Browser records up to 30 s, `web` sends it to Sarvam `saaras:v4`, the answer is 
 ## Code layout
 
 ```
-backend/app/   api  core  db  domain  services  agents  models  voice  workflows  reports
+backend/app/   api  core  db  domain  services  agents  models  voice  reports
 runner/        client  sandbox  extract  inventory  scanners
 rules/         our Opengrep rules, with test cases
 frontend/src/app/   core  layout  ui  bench  features/<screen>
 evals/         labelled corpus and model comparison
 ```
 
-`domain` holds plain types and rules and imports nothing from the web, database or model layers. Interfaces exist only where there are two real implementations: model providers, voice, scanners, workflow adapters.
+`domain` holds plain types and rules and imports nothing from the web, database or model layers. Interfaces exist only where there are two real implementations: model providers, voice, scanners.
 
 ## Decisions
 
@@ -198,14 +207,15 @@ evals/         labelled corpus and model comparison
 | 5 | One JSON action per step | Same behaviour on every provider | Provider-native tool calling |
 | 6 | LangGraph directly | Explicit control of state and authority | Deep Agents and its filesystem tools |
 | 7 | Frontend built in CI | Measured memory | Building on the Lab |
-| 8 | Recordings replay stored events | Nothing can be faked | Scripted demo data |
-| 9 | Free models only | Owner's decision | Groq and Cerebras paid plans |
+| 8 | Replay uses stored events | Nothing can be faked | Scripted demo data |
+| 9 | Free models only, Gemini first | Owner's decision | Paid plans; Z.ai's free GLM-4.7-Flash |
 | 10 | Hosted AI only for code fetched from a public, openly licensed GitHub commit | Redaction is not permission to send proprietary code | A consent checkbox alone |
 | 11 | Separate `public` and `private` installations | Company code never reaches an installation that can call a hosted model | One installation with a per-project switch |
 | 12 | Repository in WSL at `~/projects/TrustLens`, planning originals on the Desktop | 3,000 small files took 0.13 s on the WSL disk and 15.9 s on the Windows disk | Developing on the Desktop |
 | 13 | Code is deleted after the report | Owner's decision; the Lab's storage is limited | Keeping snapshots for 30 days |
 | 14 | OSV API in place of local databases on `public` | Saves 2.2 GB with identical results in our test | Keeping Trivy's and OSV's databases on the Lab |
 | 15 | `public` takes a GitHub repository name, not a ZIP | Owner's decision; simpler, and company code cannot be uploaded to the Lab by mistake | ZIP upload matched file by file against a commit |
+| 16 | Scope narrowed to vulnerabilities, optimisation, voice and the Theatre | Owner's decision | Agent-system analysis, Threat Laboratory, Attack Path Explorer and public recordings for now |
 
 Opengrep is LGPL-2.1 and runs as a separate, unmodified program.
 
@@ -217,7 +227,7 @@ Opengrep is LGPL-2.1 and runs as a separate, unmodified program.
 | The Lab blocks both kinds of sandbox, or lacks about 1 GB of disk | Known before the scanner is built, from the test deployment. Development continues in WSL meanwhile |
 | The scanner app restarts or loses its connection | Jobs wait without using up retries and resume later |
 | Code is gone after the report, so an investigation cannot be reopened | Said before the investigation starts. The repository name and commit are kept, so on `public` it can be fetched again with one action |
-| Free limits change or shrink | Limits are configuration; recordings and scanners-only mode do not depend on them |
+| Free limits change or shrink | Limits are configuration; replays and scanners-only mode do not depend on them |
 | The model misses or invents issues | Evaluation corpus, citation checks, evidence rules |
 | Taint rules are ours to maintain | Start with injection classes, each rule with positive and negative tests |
 | The OSV API is down, slow or starts limiting requests | Retry, then mark dependency results as a gap, never as clean. Answers are cached in PostgreSQL for 24 hours. The local OSV files remain a configuration option |
