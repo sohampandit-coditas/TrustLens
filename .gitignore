@@ -1,0 +1,20 @@
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Node and Angular
+node_modules/
+dist/
+.angular/
+coverage/
+
+# Local data
+/data/
+*.log
