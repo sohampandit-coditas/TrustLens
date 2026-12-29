@@ -41,3 +41,11 @@ export type { ReadInvestigation$Params as ReadInvestigation$Params } from './fn/
 export { readInvestigation as readInvestigation } from './fn/codebases/read-investigation';
 export type { CancelInvestigation$Params as CancelInvestigation$Params } from './fn/codebases/cancel-investigation';
 export { cancelInvestigation as cancelInvestigation } from './fn/codebases/cancel-investigation';
+export type { ListChecks$Params as ListChecks$Params } from './fn/checks/list-checks';
+export { listChecks as listChecks } from './fn/checks/list-checks';
+export type { StartCheck$Params as StartCheck$Params } from './fn/checks/start-check';
+export { startCheck as startCheck } from './fn/checks/start-check';
+export type { ReadCheck$Params as ReadCheck$Params } from './fn/checks/read-check';
+export { readCheck as readCheck } from './fn/checks/read-check';
+export type { ReadReport$Params as ReadReport$Params } from './fn/checks/read-report';
+export { readReport as readReport } from './fn/checks/read-report';

@@ -861,6 +861,7 @@
           "codebases"
         ],
         "summary": "Cancel Investigation",
+        "description": "Stop it. Nothing of the run is kept and the code is deleted at once.",
         "operationId": "cancel_investigation",
         "parameters": [
           {
@@ -897,10 +898,302 @@
           }
         }
       }
+    },
+    "/api/v1/checks": {
+      "post": {
+        "tags": [
+          "checks"
+        ],
+        "summary": "Start Check",
+        "description": "One press: the project, the code and the run. A running check is returned, not doubled.",
+        "operationId": "start_check",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "checks"
+        ],
+        "summary": "List Checks",
+        "operationId": "list_checks",
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_CheckOut_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/checks/{investigation_id}": {
+      "get": {
+        "tags": [
+          "checks"
+        ],
+        "summary": "Read Check",
+        "operationId": "read_check",
+        "parameters": [
+          {
+            "name": "investigation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Investigation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/investigations/{investigation_id}/report": {
+      "get": {
+        "tags": [
+          "checks"
+        ],
+        "summary": "Read Report",
+        "operationId": "read_report",
+        "parameters": [
+          {
+            "name": "investigation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Investigation Id"
+            }
+          },
+          {
+            "name": "download",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Download"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/markdown": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "CheckInput": {
+        "properties": {
+          "repository": {
+            "type": "string",
+            "maxLength": 140,
+            "minLength": 3,
+            "title": "Repository"
+          }
+        },
+        "type": "object",
+        "required": [
+          "repository"
+        ],
+        "title": "CheckInput"
+      },
+      "CheckOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "repository": {
+            "type": "string",
+            "title": "Repository"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "stages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Stages"
+          },
+          "counts": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Counts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "gaps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Gaps"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "last_seq": {
+            "type": "integer",
+            "title": "Last Seq"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "repository",
+          "status",
+          "reason",
+          "stages",
+          "counts",
+          "gaps",
+          "created_at",
+          "updated_at",
+          "last_seq"
+        ],
+        "title": "CheckOut"
+      },
       "CodebaseOut": {
         "properties": {
           "id": {
@@ -1025,6 +1318,34 @@
           "investigation"
         ],
         "title": "CodebaseOut"
+      },
+      "Counts": {
+        "properties": {
+          "problems": {
+            "type": "integer",
+            "title": "Problems"
+          },
+          "faster": {
+            "type": "integer",
+            "title": "Faster"
+          },
+          "worth_a_look": {
+            "type": "integer",
+            "title": "Worth A Look"
+          },
+          "false_alarms": {
+            "type": "integer",
+            "title": "False Alarms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "problems",
+          "faster",
+          "worth_a_look",
+          "false_alarms"
+        ],
+        "title": "Counts"
       },
       "CreatedInvite": {
         "properties": {
@@ -1295,6 +1616,33 @@
           "scanners_only"
         ],
         "title": "Mode"
+      },
+      "Page_CheckOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CheckOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "Page[CheckOut]"
       },
       "Page_CodebaseOut_": {
         "properties": {
