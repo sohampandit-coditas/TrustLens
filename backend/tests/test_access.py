@@ -1,5 +1,6 @@
 """Every route, against every kind of caller."""
 
+import re
 import uuid
 from collections.abc import Callable
 
@@ -27,6 +28,12 @@ ACCESS = {
     ("get", "/api/v1/projects/{project_id}"): "member",
     ("patch", "/api/v1/projects/{project_id}"): "member",
     ("delete", "/api/v1/projects/{project_id}"): "member",
+    ("get", "/api/v1/scanner"): "member",
+    ("get", "/api/v1/projects/{project_id}/codebases"): "member",
+    ("post", "/api/v1/projects/{project_id}/codebases"): "member",
+    ("post", "/api/v1/codebases/{codebase_id}/investigations"): "member",
+    ("get", "/api/v1/investigations/{investigation_id}"): "member",
+    ("post", "/api/v1/investigations/{investigation_id}/cancel"): "member",
     ("get", "/api/v1/invites"): "owner",
     ("post", "/api/v1/invites"): "owner",
 }
@@ -37,7 +44,7 @@ UNSAFE = [route for route in PROTECTED if route[0] != "get"]
 
 def call(client: TestClient, method: str, path: str, **kwargs):
     body = {"name": "x", "email": "new@coditas.com"} if method in ("post", "patch") else None
-    url = path.replace("{project_id}", SOME_ID)
+    url = re.sub(r"\{\w+_id\}", SOME_ID, path)
     return client.request(method.upper(), url, json=body, **kwargs)
 
 
@@ -89,7 +96,8 @@ def test_cross_origin_writes_are_refused(owner: TestClient, method: str, path: s
 def test_the_viewer_can_read_their_own_account(viewer: TestClient) -> None:
     body = viewer.get("/api/v1/me").json()
 
-    assert (body["role"], body["features"]) == ("viewer", {"add_codebase": False, "invite": False})
+    features = {"add_codebase": False, "invite": False, "intake": "github"}
+    assert (body["role"], body["features"]) == ("viewer", features)
 
 
 @pytest.mark.parametrize("method", ["get", "patch", "delete"])

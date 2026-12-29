@@ -2,7 +2,7 @@ import os
 import secrets
 from functools import lru_cache
 from pathlib import Path
-from typing import Annotated, Self
+from typing import Annotated, Literal, Self
 from urllib.parse import urlsplit
 
 from pydantic import Field, SecretStr, field_validator, model_validator
@@ -34,6 +34,13 @@ class Settings(BaseSettings):
     potato_client_id: str | None = None
     potato_client_secret: SecretStr | None = None
 
+    # public: open-source GitHub repositories only. private: ZIP uploads only.
+    profile: Literal["public", "private"] = "public"
+    # Shared with the scanner process, which holds nothing else. Without it no scanner can connect.
+    runner_token: SecretStr | None = None
+    # Snapshots and uploads. /srv/app/data on the Lab.
+    data_dir: Path = Path.home() / ".local/share/trustlens/data"
+
     # Sign in as any company address without a password. Local machines only.
     test_sign_in: bool = False
 
@@ -56,6 +63,8 @@ class Settings(BaseSettings):
                 raise ValueError("TEST_SIGN_IN needs a local PUBLIC_URL such as http://localhost")
             if any(name in os.environ for name in LAB_VARIABLES):
                 raise ValueError("TEST_SIGN_IN cannot be enabled on Coditas Lab")
+        if self.runner_token and len(self.runner_token.get_secret_value()) < 32:
+            raise ValueError("RUNNER_TOKEN must be at least 32 characters")
         issuer = urlsplit(self.potato_issuer)
         if issuer.scheme != "https" and not is_loopback_url(self.potato_issuer):
             raise ValueError("POTATO_ISSUER must use https")

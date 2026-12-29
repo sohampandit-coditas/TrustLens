@@ -17,6 +17,16 @@
     <p class="mt-1">{{ createForm.name().errors()[0].message }}</p>
   }
 
+  @if (scanner(); as state) {
+    @if (!state.online) {
+      <p class="glass mt-4 px-4 py-3">
+        The scanner is not running. Code you add waits until it starts.
+      </p>
+    } @else if (state.refusal) {
+      <p class="glass mt-4 px-4 py-3">The scanner will not scan. {{ state.refusal }}</p>
+    }
+  }
+
   <div role="alert">
     @if (error(); as text) {
       <p class="glass mt-4 px-4 py-3">{{ text }}</p>
@@ -72,6 +82,13 @@
               </div>
             }
           </div>
+        }
+        @if (me(); as user) {
+          <app-project-code
+            [projectId]="project.id"
+            [projectName]="project.name"
+            [intake]="user.features.intake"
+          />
         }
       </li>
     } @empty {

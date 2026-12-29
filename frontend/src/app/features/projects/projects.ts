@@ -3,20 +3,26 @@ import { FormField, form, maxLength, required, submit } from '@angular/forms/sig
 import { DatePipe } from '@angular/common';
 
 import { Api } from '../../core/api/api';
+import { readScanner } from '../../core/api/fn/codebases/read-scanner';
 import { createProject } from '../../core/api/fn/projects/create-project';
 import { deleteProject } from '../../core/api/fn/projects/delete-project';
 import { listProjects } from '../../core/api/fn/projects/list-projects';
 import { renameProject } from '../../core/api/fn/projects/rename-project';
 import { ProjectOut } from '../../core/api/models/project-out';
+import { ScannerState } from '../../core/api/models/scanner-state';
+import { SessionStore } from '../../core/auth/session';
 import { problemText } from '../../core/problem';
+import { ProjectCode } from './project-code';
 
 @Component({
   selector: 'app-projects',
-  imports: [DatePipe, FormField],
+  imports: [DatePipe, FormField, ProjectCode],
   templateUrl: './projects.html',
 })
 export class Projects {
   private readonly api = inject(Api);
+  protected readonly me = inject(SessionStore).me;
+  protected readonly scanner = signal<ScannerState | null>(null);
 
   protected readonly projects = signal<ProjectOut[]>([]);
   protected readonly nextCursor = signal<string | null>(null);
@@ -33,6 +39,7 @@ export class Projects {
 
   constructor() {
     void this.load();
+    void this.attempt(async () => this.scanner.set(await this.api.invoke(readScanner)));
   }
 
   protected async load(cursor: string | null = null): Promise<void> {

@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.api.middleware import SAFE_METHODS
 from app.core.config import Settings, get_settings
 from app.core.security import CSRF_HEADER, SESSION_COOKIE, digest, keyed_digest
-from app.db.models import Project, User, UserSession
+from app.db.models import Codebase, Investigation, Project, User, UserSession
 from app.db.session import get_session
 from app.domain.access import Role, can_add_codebase
 from app.services.accounts import find_session
@@ -25,6 +25,9 @@ def client_ip_hash(request: Request, settings: SettingsDep) -> str:
         request.client.host if request.client else "unknown"
     )
     return keyed_digest(address, settings.session_secret.get_secret_value())
+
+
+IpHashDep = Annotated[str, Depends(client_ip_hash)]
 
 
 def current_login(request: Request, session: SessionDep) -> UserSession:
@@ -75,3 +78,25 @@ def owned_project(project_id: uuid.UUID, user: MemberDep, session: SessionDep) -
 
 
 ProjectDep = Annotated[Project, Depends(owned_project)]
+
+
+def owned_codebase(codebase_id: uuid.UUID, user: MemberDep, session: SessionDep) -> Codebase:
+    codebase = session.get(Codebase, codebase_id)
+    if codebase is None or codebase.project.owner_id != user.id:
+        raise HTTPException(404, "No such codebase.")
+    return codebase
+
+
+CodebaseDep = Annotated[Codebase, Depends(owned_codebase)]
+
+
+def owned_investigation(
+    investigation_id: uuid.UUID, user: MemberDep, session: SessionDep
+) -> Investigation:
+    investigation = session.get(Investigation, investigation_id)
+    if investigation is None or investigation.codebase.project.owner_id != user.id:
+        raise HTTPException(404, "No such investigation.")
+    return investigation
+
+
+InvestigationDep = Annotated[Investigation, Depends(owned_investigation)]

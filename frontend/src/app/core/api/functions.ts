@@ -29,3 +29,15 @@ export type { DeleteProject$Params as DeleteProject$Params } from './fn/projects
 export { deleteProject as deleteProject } from './fn/projects/delete-project';
 export type { RenameProject$Params as RenameProject$Params } from './fn/projects/rename-project';
 export { renameProject as renameProject } from './fn/projects/rename-project';
+export type { ReadScanner$Params as ReadScanner$Params } from './fn/codebases/read-scanner';
+export { readScanner as readScanner } from './fn/codebases/read-scanner';
+export type { ListCodebases$Params as ListCodebases$Params } from './fn/codebases/list-codebases';
+export { listCodebases as listCodebases } from './fn/codebases/list-codebases';
+export type { AddCodebase$Params as AddCodebase$Params } from './fn/codebases/add-codebase';
+export { addCodebase as addCodebase } from './fn/codebases/add-codebase';
+export type { StartInvestigation$Params as StartInvestigation$Params } from './fn/codebases/start-investigation';
+export { startInvestigation as startInvestigation } from './fn/codebases/start-investigation';
+export type { ReadInvestigation$Params as ReadInvestigation$Params } from './fn/codebases/read-investigation';
+export { readInvestigation as readInvestigation } from './fn/codebases/read-investigation';
+export type { CancelInvestigation$Params as CancelInvestigation$Params } from './fn/codebases/cancel-investigation';
+export { cancelInvestigation as cancelInvestigation } from './fn/codebases/cancel-investigation';

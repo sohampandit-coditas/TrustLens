@@ -4,11 +4,11 @@ import hmac
 import logging
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from fastapi import APIRouter, HTTPException, Query, Request, Response
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 
-from app.api.deps import LoginDep, SessionDep, SettingsDep, client_ip_hash
+from app.api.deps import IpHashDep, LoginDep, SessionDep, SettingsDep
 from app.api.me import Me, describe
 from app.core.config import LOOPBACK_HOSTS, Settings
 from app.core.security import (
@@ -29,7 +29,6 @@ from app.services.identity.provider import Identity, SignInFailed
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/auth", tags=["auth"])
 
-IpHashDep = Annotated[str, Depends(client_ip_hash)]
 Token = Annotated[str | None, Query(max_length=100)]
 
 
@@ -194,7 +193,7 @@ def test_login(
     except accounts.AccessRefused as refusal:
         raise HTTPException(403, refusal.code) from refusal
     open_session(response, session, user, settings)
-    return describe(user)
+    return describe(user, settings.profile)
 
 
 @router.post("/logout", status_code=204)

@@ -34,7 +34,11 @@ async function open(role: Role) {
     email: 'someone@coditas.com',
     display_name: 'Someone',
     role,
-    features: { add_codebase: role !== 'viewer', invite: role === 'owner' },
+    features: {
+      add_codebase: role !== 'viewer',
+      invite: role === 'owner',
+      intake: 'github',
+    },
   });
   const harness = await RouterTestingHarness.create('/');
   // Focus only moves between elements that are in the document.

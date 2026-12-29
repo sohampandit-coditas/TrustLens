@@ -3,5 +3,6 @@
 
 export interface Features {
   add_codebase: boolean;
+  intake: 'github' | 'zip';
   invite: boolean;
 }

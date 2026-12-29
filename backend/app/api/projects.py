@@ -2,19 +2,19 @@ import uuid
 from datetime import datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict, StringConstraints
 from sqlalchemy import select
 
-from app.api.deps import MemberDep, ProjectDep, SessionDep, client_ip_hash
+from app.api.deps import IpHashDep, MemberDep, ProjectDep, SessionDep, SettingsDep
 from app.api.paging import Limit, Page, read_page
-from app.db.models import Project
+from app.db.models import Codebase, Project
 from app.services import audit
+from app.services.storage import Storage
 
 router = APIRouter(prefix="/projects", tags=["projects"])
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
-IpHashDep = Annotated[str, Depends(client_ip_hash)]
 
 
 class ProjectInput(BaseModel):
@@ -62,8 +62,16 @@ def rename_project(body: ProjectInput, project: ProjectDep, session: SessionDep)
 
 @router.delete("/{project_id}", status_code=204)
 def delete_project(
-    project: ProjectDep, user: MemberDep, session: SessionDep, ip_hash: IpHashDep
+    project: ProjectDep,
+    user: MemberDep,
+    session: SessionDep,
+    ip_hash: IpHashDep,
+    settings: SettingsDep,
 ) -> None:
     audit.record(session, "project_deleted", str(project.id), ip_hash, user.id)
+    stored = session.scalars(select(Codebase.id).where(Codebase.project_id == project.id)).all()
     session.delete(project)
     session.commit()
+    storage = Storage(settings.data_dir)
+    for codebase_id in stored:
+        storage.remove(codebase_id)

@@ -1,0 +1,122 @@
+<div class="mt-3">
+  @if (codebases().length) {
+    <ul class="space-y-3" [attr.aria-label]="'Code in ' + projectName()">
+      @for (code of codebases(); track code.id) {
+        @let state = stateOf(code);
+        <li class="well p-3">
+          <p class="font-mono text-sm break-all">
+            {{ code.repository ?? 'Uploaded ZIP' }}
+            @if (code.commit) {
+              <span class="text-fg-secondary">at {{ code.commit.slice(0, 7) }}</span>
+            }
+          </p>
+          @if (code.licence) {
+            <p class="text-fg-secondary">{{ code.licence }} licence</p>
+          }
+          <p class="mt-2" aria-live="polite">
+            {{ state.text }}
+            @if (code.status === 'waiting' && code.retry_at) {
+              <span>Try after {{ code.retry_at | date: 'HH:mm' }}.</span>
+            }
+          </p>
+
+          @if (code.summary; as found) {
+            <dl class="mt-2 grid grid-cols-[auto_1fr] gap-x-4">
+              <dt class="text-fg-secondary">Files</dt>
+              <dd>{{ found.file_count | number }} ({{ found.line_count | number }} lines)</dd>
+              <dt class="text-fg-secondary">Languages</dt>
+              <dd>{{ languages(found.languages) || 'none recognised' }}</dd>
+              <dt class="text-fg-secondary">Frameworks</dt>
+              <dd>{{ found.frameworks.join(', ') || 'none recognised' }}</dd>
+              <dt class="text-fg-secondary">Functions and classes</dt>
+              <dd>{{ found.symbol_count | number }}</dd>
+              <dt class="text-fg-secondary">Secrets</dt>
+              <dd>
+                {{
+                  found.secret_count
+                    ? found.secret_count + ' found and blanked out of the stored copy'
+                    : 'none found'
+                }}
+              </dd>
+            </dl>
+          }
+
+          @if (code.investigation?.gaps?.length) {
+            <p class="mt-3 font-medium">Not checked</p>
+            <ul class="list-disc pl-5 text-fg-secondary">
+              @for (gap of code.investigation?.gaps; track gap) {
+                <li>{{ gap }}</li>
+              }
+            </ul>
+          }
+
+          @if (state.canStart) {
+            <button type="button" class="btn mt-3" (click)="start(code)">Read the code</button>
+          }
+          @if (state.canCancel) {
+            <button type="button" class="btn-quiet mt-3" (click)="cancel(code)">Cancel</button>
+          }
+        </li>
+      }
+    </ul>
+  }
+
+  <div role="alert">
+    @if (error(); as text) {
+      <p class="mt-3">{{ text }}</p>
+    }
+  </div>
+
+  @if (!adding()) {
+    <button
+      type="button"
+      class="btn-quiet mt-3"
+      [attr.aria-label]="'Add code to ' + projectName()"
+      (click)="adding.set(true)"
+    >
+      Add code
+    </button>
+  } @else if (intake() === 'github') {
+    <form
+      class="mt-3 flex flex-wrap items-end gap-3"
+      (submit)="addRepository($event, repository.value, ref.value)"
+      novalidate
+    >
+      <label class="min-w-0 grow basis-56">
+        <span class="block">GitHub repository</span>
+        <input
+          #repository
+          class="field mt-1 w-full"
+          placeholder="owner/repository"
+          autocomplete="off"
+          maxlength="140"
+        />
+      </label>
+      <label class="min-w-0 basis-40">
+        <span class="block">Branch or commit (optional)</span>
+        <input #ref class="field mt-1 w-full" autocomplete="off" maxlength="200" />
+      </label>
+      <button type="submit" class="btn" [disabled]="sending()">
+        {{ sending() ? 'Checking with GitHub' : 'Add and read' }}
+      </button>
+      <button type="button" class="btn-quiet" (click)="adding.set(false)">Close</button>
+      <p class="w-full text-fg-secondary">
+        Only public repositories with an open-source licence. Nothing in the code is run.
+      </p>
+    </form>
+  } @else {
+    <form class="mt-3 flex flex-wrap items-end gap-3" (submit)="addArchive($event, archive.files)">
+      <label class="min-w-0 grow">
+        <span class="block">ZIP of the code, up to 50 MB</span>
+        <input #archive type="file" accept=".zip,application/zip" class="field mt-1 w-full py-2" />
+      </label>
+      <button type="submit" class="btn" [disabled]="sending()">
+        {{ sending() ? 'Uploading' : 'Upload and read' }}
+      </button>
+      <button type="button" class="btn-quiet" (click)="adding.set(false)">Close</button>
+      <p class="w-full text-fg-secondary">
+        The ZIP is deleted once it has been read. Nothing in it is run.
+      </p>
+    </form>
+  }
+</div>
