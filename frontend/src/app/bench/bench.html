@@ -26,7 +26,12 @@
         ></i>
       }
     </div>
-    <p class="text-fg-secondary min-[90rem]:ml-0">Step {{ count() }} of {{ events().length }}</p>
+    <p class="flex gap-3 text-fg-secondary">
+      @if (stage(); as name) {
+        <span class="font-medium text-fg" data-testid="stage">{{ name }}</span>
+      }
+      <span>Step {{ count() }} of {{ events().length }}</span>
+    </p>
     <button type="button" class="btn min-w-24 justify-center" (click)="play()">
       {{ playing() ? 'Pause' : 'Replay' }}
     </button>
@@ -86,6 +91,9 @@
       #frame
       class="min-h-0 grow"
       [class.overflow-auto]="view() !== '3d'"
+      [attr.tabindex]="view() === 'text' ? 0 : null"
+      [attr.role]="view() === 'text' ? 'region' : null"
+      [attr.aria-label]="view() === 'text' ? 'Findings in text' : null"
       [class.my-9]="view() === '3d'"
     >
       @switch (view()) {

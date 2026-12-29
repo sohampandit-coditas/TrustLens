@@ -90,6 +90,36 @@ describe('Theatre', () => {
     expect(menu.list()).toBeNull();
   });
 
+  it('says the stage, statuses and lens lines as they were at the step shown', async () => {
+    const fixture = TestBed.createComponent(Bench);
+    fixture.componentRef.setInput('events', AGENT_SAMPLE_EVENTS);
+    document.body.append(fixture.nativeElement);
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+    const stage = () => element.querySelector('[data-testid="stage"]')!.textContent;
+    const scrub = async (count: number) => {
+      const range = element.querySelector<HTMLInputElement>('input[type="range"]')!;
+      range.value = String(count);
+      range.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+    };
+    const challenge = AGENT_SAMPLE_EVENTS.findIndex((event) => event.kind === 'challenged');
+
+    expect(stage()).toBe('Complete');
+
+    await scrub(challenge);
+    expect(stage()).toBe('Investigating');
+    expect(
+      TestBed.inject(FindingMenu)
+        .list()!
+        .findings.map((item) => item.status),
+    ).toEqual(Array(5).fill('detected'));
+    expect(element.textContent).toContain(`Step ${challenge} of ${AGENT_SAMPLE_EVENTS.length}`);
+
+    await scrub(challenge + 2);
+    expect(stage()).toBe('Verifying');
+  });
+
   it('keeps the agents on the rail when replay starts from the beginning', async () => {
     vi.useFakeTimers();
     const fixture = TestBed.createComponent(Bench);

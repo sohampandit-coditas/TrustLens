@@ -24,7 +24,7 @@ import { InvestigationEvent } from './events';
 import { Exchange } from './exchange';
 import { challengedAt, lastExchange, mountsFrom } from './mounts';
 import type { FrameReport, SceneModel } from './scene';
-import { describe, findingsFrom } from './state';
+import { STAGES, describe, findingsFrom, stageAt } from './state';
 import { Timeline } from './timeline';
 
 type BenchView = '3d' | '2d' | 'text';
@@ -95,6 +95,10 @@ export class Bench {
   protected readonly past = computed(() => this.events().slice(0, this.count()));
   protected readonly findings = computed(() => findingsFrom(this.past()));
   protected readonly latest = computed(() => this.past().at(-1));
+  protected readonly stage = computed(() => {
+    const stage = stageAt(this.past());
+    return stage && STAGES[stage];
+  });
   protected readonly ticks = computed(() => {
     const done = Math.round((this.count() / this.events().length) * TICKS);
     return Array.from({ length: TICKS }, (_, index) => index < done);

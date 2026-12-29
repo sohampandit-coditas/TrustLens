@@ -49,7 +49,21 @@ export type BenchEvent = Timed &
       }
   );
 
-/** What the agents and tools did, apart from any one finding. */
+/** Where the investigation itself has got to. */
+export type Stage =
+  | 'queued'
+  | 'scanning'
+  | 'investigating'
+  | 'verifying'
+  | 'reporting'
+  | 'purging'
+  | 'complete'
+  | 'complete_with_gaps'
+  | 'paused'
+  | 'failed'
+  | 'cancelled';
+
+/** What the investigation, its agents and tools did, apart from any one finding. */
 export type CrewEvent = Timed &
   (
     | {
@@ -62,6 +76,7 @@ export type CrewEvent = Timed &
       }
     | { kind: 'agent_state'; agent: string; state: string }
     | { kind: 'scan_ran'; tool: string; until: number }
+    | { kind: 'stage_changed'; stage: Stage }
   );
 
 export type InvestigationEvent = BenchEvent | CrewEvent;

@@ -1,5 +1,5 @@
 import { STATUS, FindingStatus, Severity } from '../ui/finding-status';
-import { BenchEvent, CodePlace, ElementId, InvestigationEvent } from './events';
+import { BenchEvent, CodePlace, ElementId, InvestigationEvent, Stage } from './events';
 
 export const ELEMENTS: { id: ElementId; label: string }[] = [
   { id: 'scanner', label: 'Scanner' },
@@ -7,6 +7,26 @@ export const ELEMENTS: { id: ElementId; label: string }[] = [
   { id: 'ai', label: 'AI review' },
   { id: 'verify', label: 'Verification' },
 ];
+
+export const STAGES: Record<Stage, string> = {
+  queued: 'Queued',
+  scanning: 'Scanning',
+  investigating: 'Investigating',
+  verifying: 'Verifying',
+  reporting: 'Writing the report',
+  purging: 'Removing the code',
+  complete: 'Complete',
+  complete_with_gaps: 'Complete with gaps',
+  paused: 'Paused',
+  failed: 'Failed',
+  cancelled: 'Cancelled',
+};
+
+/** The stage the investigation was in after these events, if any of them say. */
+export function stageAt(events: readonly InvestigationEvent[]): Stage | null {
+  const last = events.findLast((event) => event.kind === 'stage_changed');
+  return last?.kind === 'stage_changed' ? last.stage : null;
+}
 
 export interface Finding {
   id: string;
@@ -87,6 +107,8 @@ export function describe(
       return `${event.label} joined the investigation.`;
     case 'agent_state':
       return `${name(event.agent)}: ${event.state}.`;
+    case 'stage_changed':
+      return `The investigation is now: ${STAGES[event.stage].toLowerCase()}.`;
     case 'scan_ran':
       return `${event.tool} scanned the code.`;
     case 'agent_message':

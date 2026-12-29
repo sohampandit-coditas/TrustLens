@@ -27,10 +27,12 @@ const joined: InvestigationEvent[] = CREW.map(([agent, label, row, station]) => 
 }));
 
 const before: InvestigationEvent[] = [
+  { kind: 'stage_changed', stage: 'scanning', at: 2 },
   { kind: 'scan_ran', tool: 'Opengrep', at: 4, until: 41 },
   { kind: 'scan_ran', tool: 'Secrets scan', at: 12, until: 58 },
   { kind: 'scan_ran', tool: 'Dependency scan', at: 20, until: 83 },
   { kind: 'agent_state', agent: 'opengrep', state: 'Finished scanning', at: 85 },
+  { kind: 'stage_changed', stage: 'investigating', at: 88 },
   { kind: 'agent_state', agent: 'orchestrator', state: 'Sharing out findings', at: 90 },
 ];
 
@@ -48,6 +50,7 @@ const AFTER: Record<string, InvestigationEvent[]> = {
     { kind: 'agent_state', agent: 'injection', state: 'Proposed a finding' },
   ],
   'challenged path verify': [
+    { kind: 'stage_changed', stage: 'verifying' },
     {
       kind: 'agent_message',
       finding: 'path',
@@ -93,7 +96,9 @@ const AFTER: Record<string, InvestigationEvent[]> = {
   ],
   'status_changed sql verify': [
     { kind: 'agent_state', agent: 'verification', state: 'Reproduced a finding' },
+    { kind: 'stage_changed', stage: 'reporting' },
     { kind: 'agent_state', agent: 'orchestrator', state: 'Finished' },
+    { kind: 'stage_changed', stage: 'complete' },
   ],
 };
 

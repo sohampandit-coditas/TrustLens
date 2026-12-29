@@ -2,7 +2,7 @@ import { Component, computed, signal } from '@angular/core';
 
 import { AGENT_SAMPLE_EVENTS } from '../../bench/agent-sample-events';
 import { Bench } from '../../bench/bench';
-import { SAMPLE_EVENTS } from '../../bench/sample-events';
+import { SCANNER_SAMPLE_EVENTS } from '../../bench/scanner-sample-events';
 import { MiniBeam } from '../../ui/mini-beam';
 import { FindingStatus, STATUS, Severity } from '../../ui/finding-status';
 import { SeverityTag } from '../../ui/severity-tag';
@@ -15,7 +15,9 @@ import { StatusMarker } from '../../ui/status-marker';
 })
 export class Gallery {
   protected readonly agents = signal(true);
-  protected readonly events = computed(() => (this.agents() ? AGENT_SAMPLE_EVENTS : SAMPLE_EVENTS));
+  protected readonly events = computed(() =>
+    this.agents() ? AGENT_SAMPLE_EVENTS : SCANNER_SAMPLE_EVENTS,
+  );
   protected readonly crews = [
     { label: 'Agents', agents: true },
     { label: 'Scanners only', agents: false },
