@@ -30,7 +30,7 @@ cd TrustLens
 ./infra/wsl/install-tools.sh
 ```
 
-The installer downloads Node, uv and the scanners at pinned versions into `~/.local/share/trustlens/tools`, about 600 MB, and refuses any file whose SHA-256 differs from the one in [tools.lock](infra/wsl/tools.lock). It needs no root and leaves your own tools alone. Details are in [infra/wsl](infra/wsl/README.md).
+The installer downloads Node, uv and the scanners at pinned versions into `~/.local/share/trustlens/tools`, about 800 MB, and refuses any file whose SHA-256 differs from the one in [tools.lock](infra/wsl/tools.lock). It needs no root and leaves your own tools alone. Details are in [infra/wsl](infra/wsl/README.md).
 
 ### 3. Start
 
