@@ -27,8 +27,7 @@ for branch in trustlens trustlens-scanner; do
   esac
 
   cp -r "$trees/$branch/." "$dir/"
-  # --force: the built frontend is inside a folder that .gitignore would skip.
-  git -C "$dir" add --all --force
+  git -C "$dir" add --all
   if git -C "$dir" diff --cached --quiet; then
     echo "$branch: unchanged"
     continue
