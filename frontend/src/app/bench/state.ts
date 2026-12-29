@@ -24,8 +24,13 @@ export const STAGES: Record<Stage, string> = {
 
 /** The stage the investigation was in after these events, if any of them say. */
 export function stageAt(events: readonly InvestigationEvent[]): Stage | null {
-  const last = events.findLast((event) => event.kind === 'stage_changed');
-  return last?.kind === 'stage_changed' ? last.stage : null;
+  let stage: Stage | null = null;
+  for (const event of events) {
+    if (event.kind === 'stage_changed') {
+      stage = event.stage;
+    }
+  }
+  return stage;
 }
 
 export interface Finding {
