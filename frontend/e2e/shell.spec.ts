@@ -71,7 +71,7 @@ test('screens pass the automated accessibility checks', async ({ page }) => {
   await expectNoAccessibilityViolations(page);
 
   await signIn(page, 'owner@coditas.com');
-  for (const path of ['/', '/projects', '/people', '/status']) {
+  for (const path of ['/', '/projects', '/people', '/gallery', '/status']) {
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expectNoAccessibilityViolations(page);

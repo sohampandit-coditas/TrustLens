@@ -41,6 +41,7 @@ export class Shell {
       { path: '/', label: 'Command Centre', shown: true },
       { path: '/projects', label: 'Projects', shown: !!features?.add_codebase },
       { path: '/people', label: 'People', shown: !!features?.invite },
+      { path: '/gallery', label: 'Design gallery', shown: true },
       { path: '/status', label: 'System status', shown: true },
     ].filter((link) => link.shown);
   });

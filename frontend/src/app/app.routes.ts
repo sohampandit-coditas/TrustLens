@@ -24,6 +24,11 @@ export const routes: Routes = [
         title: 'Projects · TrustLens',
       },
       { path: 'people', component: People, canActivate: [canInvite], title: 'People · TrustLens' },
+      {
+        path: 'gallery',
+        loadComponent: () => import('./features/gallery/gallery').then((m) => m.Gallery),
+        title: 'Design gallery · TrustLens',
+      },
     ],
   },
   { path: '**', redirectTo: '' },

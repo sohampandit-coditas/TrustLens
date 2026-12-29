@@ -4,11 +4,15 @@ Angular 22 (standalone, zoneless, signals) with Tailwind CSS 4 and Vitest.
 
 ## What exists
 
-Sign-in, the shell, the Command Centre (empty until there are investigations), projects, people and a system status screen. `src/app/core/api` is generated from `openapi.json` by [scripts/generate-api.sh](../scripts/generate-api.sh); do not edit it.
+Sign-in, the shell, the design gallery at `/gallery` (tokens, core components and the optical bench driven by labelled sample events), the Command Centre (empty until there are investigations), projects, people and a system status screen. `src/app/core/api` is generated from `openapi.json` by [scripts/generate-api.sh](../scripts/generate-api.sh); do not edit it.
 
 ## Layout
 
 `src/app/features/<screen>` screens, `src/app/core` app-wide services, `src/app/layout` shell, `src/app/ui` shared components, `src/app/bench` the optical bench.
+
+## The bench
+
+`src/app/bench` draws a list of typed events (`events.ts`). `state.ts` turns them into findings and `beam.ts` into path shapes; the 2D (SVG), 3D (three.js) and text views all read those, so they cannot disagree. three.js is downloaded only when the 3D view opens, and renders only when something changes. `sample-events.ts` is invented data for the gallery and must always be shown with its label.
 
 ## Develop
 

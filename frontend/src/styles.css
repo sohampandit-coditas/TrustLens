@@ -1,6 +1,10 @@
+@import '@fontsource-variable/sofia-sans';
+@import '@fontsource/sofia-sans-semi-condensed/400.css';
+@import '@fontsource/sofia-sans-semi-condensed/600.css';
+@import '@fontsource/commit-mono/400.css';
 @import 'tailwindcss';
 
-/* Surface and text tokens from DESIGN.md. */
+/* Tokens from DESIGN.md. Beam colours are for evidence only. */
 @theme {
   --color-bench: #1c1f23;
   --color-plate: #24282d;
@@ -9,7 +13,36 @@
   --color-line-strong: #6b737d;
   --color-fg: #eceef0;
   --color-fg-secondary: #b6bcc3;
+  --color-fg-muted: #959ca5;
+  --color-beam-scanner: #45c4b0;
   --color-beam-trace: #6aa5ff;
+  --color-beam-ai: #a890ff;
+  --color-beam-white: #ffffff;
+  --color-sev-critical: #ff6b6b;
+  --color-sev-high: #f59a4a;
+  --color-sev-medium: #e6c04c;
+  --color-sev-low: #93a9bd;
+
+  --font-sans: 'Sofia Sans Variable', system-ui, sans-serif;
+  --font-dense: 'Sofia Sans Semi Condensed', 'Sofia Sans Variable', sans-serif;
+  --font-mono: 'Commit Mono', ui-monospace, monospace;
+
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 13px;
+  --text-sm--line-height: 20px;
+  --text-base: 15px;
+  --text-base--line-height: 22px;
+  --text-lg: 18px;
+  --text-lg--line-height: 26px;
+  --text-xl: 24px;
+  --text-xl--line-height: 30px;
+  --text-2xl: 32px;
+  --text-2xl--line-height: 36px;
+  --text-3xl: 48px;
+  --text-3xl--line-height: 50px;
+
+  --ease-focus: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @layer base {
@@ -20,9 +53,28 @@
   body {
     background: var(--color-bench);
     color: var(--color-fg);
-    font:
-      15px/22px system-ui,
-      sans-serif;
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 22px;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background: var(--color-beam-trace);
+    color: var(--color-bench);
+  }
+
+  input {
+    caret-color: var(--color-beam-trace);
+  }
+
+  table {
+    font-variant-numeric: tabular-nums;
   }
 
   button:enabled {
@@ -79,5 +131,90 @@
     color: var(--color-beam-trace);
     text-decoration: underline;
     text-underline-offset: 3px;
+  }
+
+  .segment {
+    display: inline-flex;
+    min-width: 56px;
+    min-height: 44px;
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--color-line-strong);
+    padding: 0 12px;
+    font-weight: 500;
+  }
+
+  .segment + .segment {
+    border-left-width: 0;
+  }
+
+  .segment:first-of-type {
+    border-radius: 3px 0 0 3px;
+  }
+
+  .segment:last-of-type {
+    border-radius: 0 3px 3px 0;
+  }
+
+  .segment:has(:checked) {
+    background: var(--color-fg);
+    color: var(--color-bench);
+  }
+
+  .segment:has(:focus-visible) {
+    outline: 2px solid var(--color-beam-trace);
+    outline-offset: 2px;
+  }
+
+  .timeline {
+    min-height: 44px;
+    accent-color: var(--color-fg);
+  }
+
+  .bench-row {
+    display: grid;
+    gap: 4px 16px;
+    padding-inline: 8px;
+    grid-template:
+      'name status' auto
+      'beam beam' auto / 1fr auto;
+  }
+
+  @media (min-width: 768px) {
+    .bench-row {
+      grid-template: 'name beam status' auto / 15rem 1fr 11rem;
+    }
+  }
+
+  .lens {
+    fill: rgb(207 224 240 / 6%);
+    stroke: var(--color-line-strong);
+    stroke-width: 1;
+  }
+
+  .bench-label {
+    position: absolute;
+    translate: -50% -50%;
+    white-space: nowrap;
+  }
+
+  .bench-lane {
+    min-width: 28px;
+    min-height: 28px;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 3px;
+    background: var(--color-plate);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bench-lane-on {
+    background: var(--color-fg);
+    color: var(--color-bench);
+  }
+
+  code {
+    font-family: var(--font-mono);
+    font-size: 13px;
   }
 }

@@ -55,13 +55,19 @@ describe('Shell', () => {
   it('offers only the screens the role can use', async () => {
     const { element } = await open('viewer');
 
-    expect(linkTexts(element)).toEqual(['Command Centre', 'System status']);
+    expect(linkTexts(element)).toEqual(['Command Centre', 'Design gallery', 'System status']);
   });
 
   it('shows the owner every screen', async () => {
     const { element } = await open('owner');
 
-    expect(linkTexts(element)).toEqual(['Command Centre', 'Projects', 'People', 'System status']);
+    expect(linkTexts(element)).toEqual([
+      'Command Centre',
+      'Projects',
+      'People',
+      'Design gallery',
+      'System status',
+    ]);
   });
 
   it('lets a keyboard user skip the navigation', async () => {

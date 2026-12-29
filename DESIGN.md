@@ -1,6 +1,6 @@
 # TrustLens design system: the optical bench
 
-Status: proposed. Nothing has been rendered yet.
+Status: built in phase 2 and shown at `/gallery`; the look awaits the owner's approval.
 
 ## Idea
 
