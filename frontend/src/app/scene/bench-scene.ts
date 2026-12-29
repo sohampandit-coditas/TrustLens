@@ -25,6 +25,14 @@ const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 
 const OFF = new THREE.Color('#59636f');
 const ON = new THREE.Color('#a9ccff').multiplyScalar(1.25);
 
+/** True without a usable graphics card, as on many remote desktops. Drawing is then slow. */
+function drawnByProcessor(renderer: THREE.WebGLRenderer): boolean {
+  const context = renderer.getContext();
+  const info = context.getExtension('WEBGL_debug_renderer_info');
+  const name = info ? String(context.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
+  return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
+}
+
 export class BenchScene {
   /** The glass panel the light ends at. */
   panel: HTMLElement | null = null;
@@ -52,6 +60,12 @@ export class BenchScene {
   private frames = 0;
   private since = 0;
   private quality = 1;
+  /** False until the graphics code is compiled, which happens without holding up the page. */
+  private ready = false;
+  private gone = false;
+  /** No graphics card: draw less, and leave the page time to answer between frames. */
+  private readonly weak: boolean;
+  private rest = 0;
 
   constructor(
     host: HTMLElement,
@@ -61,15 +75,23 @@ export class BenchScene {
       antialias: false,
       powerPreference: 'high-performance',
     });
+    this.weak = drawnByProcessor(this.renderer);
+    this.quality = this.weak ? 0.5 : 1;
     this.renderer.shadowMap.enabled = true;
+    // Nothing that casts a shadow moves, so the shadows are drawn once.
+    this.renderer.shadowMap.autoUpdate = false;
+    this.renderer.shadowMap.needsUpdate = true;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.12;
     this.renderer.transmissionResolutionScale = 0.6;
     this.renderer.domElement.setAttribute('aria-hidden', 'true');
     host.append(this.renderer.domElement);
-    this.build();
+    this.build(this.weak ? 512 : 2048);
 
-    const target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 2 });
+    const target = new THREE.WebGLRenderTarget(4, 4, {
+      type: THREE.HalfFloatType,
+      samples: this.weak ? 0 : 2,
+    });
     this.composer = new EffectComposer(this.renderer, target);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
     const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.36, 0.55, 0.82);
@@ -79,10 +101,23 @@ export class BenchScene {
     this.composer.addPass(bloom);
     this.composer.addPass(new OutputPass());
     this.resize();
+    void this.prepare();
+  }
+
+  /** Compiles for the target the scene is drawn into, or it would be compiled twice. */
+  private async prepare(): Promise<void> {
+    this.renderer.setRenderTarget(this.composer.renderTarget1);
+    const compiled = this.renderer.compileAsync(this.scene, this.camera);
+    this.renderer.setRenderTarget(null);
+    await compiled;
+    this.ready = true;
+    this.request();
   }
 
   /** A change of stage moves the light. The first view after opening is shown as it stands. */
-  show(view: BenchView, settled: boolean): void {
+  show(asked: BenchView, settled: boolean): void {
+    // The entrance is only for show, so a slow computer gets it finished.
+    const view = this.weak && asked.entrance ? { ...asked, moving: false } : asked;
     const moved =
       view.done !== this.view.done ||
       view.mode !== this.view.mode ||
@@ -112,6 +147,8 @@ export class BenchScene {
   }
 
   dispose(): void {
+    this.gone = true;
+    clearTimeout(this.rest);
     cancelAnimationFrame(this.frame);
     this.frame = 0;
     this.composer.dispose();
@@ -125,7 +162,17 @@ export class BenchScene {
   }
 
   private request(): void {
-    this.frame ||= requestAnimationFrame(this.tick);
+    if (!this.ready || this.gone || this.frame || this.rest) {
+      return;
+    }
+    if (this.weak && this.last) {
+      this.rest = window.setTimeout(() => {
+        this.rest = 0;
+        this.frame = requestAnimationFrame(this.tick);
+      }, 150);
+    } else {
+      this.frame = requestAnimationFrame(this.tick);
+    }
   }
 
   /** True while something is moving: a lens being worked on, or light on its way. */
@@ -136,7 +183,7 @@ export class BenchScene {
 
   private readonly tick = (now: number): void => {
     this.frame = 0;
-    const step = this.last ? Math.min((now - this.last) / 1000, 0.05) : 0;
+    const step = this.last ? Math.min((now - this.last) / 1000, this.weak ? 0.4 : 0.05) : 0;
     this.last = now;
     if (this.busy) {
       this.light.time.value += step;
@@ -278,7 +325,7 @@ export class BenchScene {
     panel.style.setProperty('--ly', `${y - box.top}px`);
   }
 
-  private build(): void {
+  private build(shadows: number): void {
     const scene = this.scene;
     scene.background = new THREE.Color('#171a1f');
     scene.fog = new THREE.Fog('#171a1f', 26, 50);
@@ -288,7 +335,7 @@ export class BenchScene {
     const key = new THREE.DirectionalLight('#fff3e4', 2.2);
     key.position.set(-7, 12, 6);
     key.castShadow = true;
-    key.shadow.mapSize.set(2048, 2048);
+    key.shadow.mapSize.set(shadows, shadows);
     Object.assign(key.shadow.camera, { left: -12, right: 12, top: 9, bottom: -9 });
     key.shadow.radius = 6;
     key.shadow.normalBias = 0.03;

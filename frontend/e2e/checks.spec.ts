@@ -167,7 +167,8 @@ test('a result leads to a download and to a report that stays plain text', async
   );
   await page.getByRole('link', { name: 'Read it here' }).press('Enter');
 
-  await page.getByText('<img src=https://outside.example/a.png>').press('Enter');
+  const finding = page.locator('summary', { hasText: '<img src=https://outside.example/a.png>' });
+  await finding.press('Enter');
   await expect(page.getByText('<script>alert(1)</script>')).toBeVisible();
   await expect(page.locator('article img, article script')).toHaveCount(0);
   expect(outside).toEqual([]);

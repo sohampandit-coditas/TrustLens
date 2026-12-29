@@ -173,6 +173,12 @@
       linear-gradient(#000 0 0);
   }
 
+  /* The beam ends at these two, so they are darker, or their text would be hard to read. */
+  .live-result.glass,
+  .signin-panel.glass {
+    background-color: rgb(18 21 26 / 50%);
+  }
+
   @supports not (backdrop-filter: blur(1px)) {
     .glass {
       background: var(--color-plate);
