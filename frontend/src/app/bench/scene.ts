@@ -517,9 +517,9 @@ export class BenchScene {
     ]) {
       const tip = origin.clone().add(new THREE.Vector3(dx, dy, dz).multiplyScalar(1.35));
       this.light.add(
-        beam(this.flow, origin, tip, [0.04, 0.004], {
+        beam(this.flow, origin, tip, [0.07, 0.006], {
           color: '#aebfd6',
-          strength: 1.1,
+          strength: 2.2,
           falloff: 0.8,
           smoke: 0.2,
         }),
