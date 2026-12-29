@@ -1,377 +1,627 @@
-import {
-  AmbientLight,
-  BoxGeometry,
-  BufferGeometry,
-  CylinderGeometry,
-  DirectionalLight,
-  DoubleSide,
-  EdgesGeometry,
-  Group,
-  LineBasicMaterial,
-  LineSegments,
-  Material,
-  Mesh,
-  MeshBasicMaterial,
-  MeshStandardMaterial,
-  Object3D,
-  PerspectiveCamera,
-  Scene,
-  Vector3,
-  WebGLRenderer,
-} from 'three';
+import * as THREE from 'three';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 
-import { LIGHT_COLOR, STATIONS, Segment, beamFor } from './beam';
+import { LIGHT_COLOR, Light, STATIONS, beamFor } from './beam';
+import { ElementId } from './events';
+import { Mount } from './mounts';
+import { Flow, beam, dust, spill } from './scene-light';
+import {
+  BACK_ROW,
+  BEAM_HEIGHT,
+  Materials,
+  Parts,
+  canvasTexture,
+  ends,
+  lensGeometry,
+  materials,
+  mount,
+  rail,
+  scaleMaterial,
+  studio,
+} from './scene-parts';
 import { ELEMENTS, Finding } from './state';
 
-const LENGTH = 12;
-const LANE_GAP = 1.1;
-const HEIGHT = 0.7;
-const FOCUS_MS = 600;
-/** Below this canvas width there is no room for the status words. */
-export const NARROW = 560;
+export interface SceneModel {
+  mounts: Mount[];
+  finding: Finding | null;
+  challengedAt: ElementId | null;
+  exchange: { from: string; to: string } | null;
+  /** True while the investigation is playing. */
+  running: boolean;
+}
 
-/** A point on screen, as percentages of the canvas, for HTML labels. */
-export interface Anchor {
+export interface Point {
   x: number;
   y: number;
 }
 
+/** Where the scene's parts are on screen, in CSS pixels from the canvas corner. */
 export interface Anchors {
-  elements: Anchor[];
-  sources: Anchor[];
-  sinks: Anchor[];
+  mounts: Record<string, Point>;
+  source: Point;
+  sink: Point;
+}
+
+/** Room taken by the plates that float over the canvas. */
+export interface Insets {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
 }
 
 export interface FrameReport {
   framesPerSecond: number;
   drawCalls: number;
-  renderer: string;
   pixels: string;
+  /** Share of full 3D resolution in use. */
+  resolution: number;
+  renderer: string;
 }
 
-const xOf = (position: number) => (position - 0.5) * LENGTH;
-const easeOut = (t: number) => 1 - Math.pow(1 - t, 4);
+const SOURCE_X = -6.35;
+const SINK_X = 6.35;
+const FOCUS_MS = 600;
+const LOWEST_RESOLUTION = 0.7;
+const MOUNT_LIGHT: Record<ElementId, string> = {
+  scanner: LIGHT_COLOR.scanner,
+  trace: LIGHT_COLOR.trace,
+  ai: LIGHT_COLOR.ai,
+  // White means reproduced only, so verification gets a neutral rim.
+  verify: '#9fb0c4',
+};
 
-/** The bench in 3D. It renders only when something changes. */
+/** Position along the bench of a place on the beam, from 0 to 1. */
+const xOf = (at: number) =>
+  SOURCE_X +
+  ((at - STATIONS[0]) / (STATIONS[STATIONS.length - 1] - STATIONS[0])) * (SINK_X - SOURCE_X);
+const stationX = (station: ElementId) =>
+  xOf(STATIONS[ELEMENTS.findIndex((element) => element.id === station) + 1]);
+
 export class BenchScene {
-  private readonly renderer: WebGLRenderer;
-  private readonly scene = new Scene();
-  private readonly camera = new PerspectiveCamera(30, 2, 0.1, 100);
-  private readonly fixtures = new Group();
-  private readonly beams = new Group();
-  private lanes = 0;
-  private width = 1;
-  private selected: string | null = null;
-  private findings: Finding[] = [];
-  private fading: { material: MeshBasicMaterial; opacity: number }[] = [];
+  private readonly renderer: THREE.WebGLRenderer;
+  private readonly scene = new THREE.Scene();
+  private readonly camera = new THREE.PerspectiveCamera(24, 2, 0.1, 90);
+  private readonly composer: EffectComposer;
+  private readonly surfaces: Materials = materials();
+  private readonly lit = new Map<string, THREE.MeshBasicMaterial>();
+  private readonly scaleSurface = scaleMaterial();
+  private readonly flow: Flow = { time: { value: 2 }, pulse: { value: 0 }, focus: { value: 1 } };
+  private readonly hardware = new THREE.Group();
+  private readonly light = new THREE.Group();
+  private model: SceneModel | null = null;
+  private hardwareKey = '';
+  private lightKey = '';
+  private size = { width: 1, height: 1 };
+  private insets: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
+  private resolution = 1;
+  private moving = false;
   private frame = 0;
+  private last = 0;
+  private focusStart = 0;
+  private counted = { frames: 0, since: 0 };
+  private measuring: { frames: number; since: number; done: () => void; until: number } | null =
+    null;
 
   constructor(
     canvas: HTMLCanvasElement,
-    private readonly moved: (anchors: Anchors) => void,
+    private readonly onAnchors: (anchors: Anchors) => void,
   ) {
-    this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    const key = new DirectionalLight('#ffffff', 2.2);
-    // One light, upper left, as everywhere else in the interface.
-    key.position.set(-6, 8, 4);
-    this.scene.add(new AmbientLight('#aab4c0', 0.9), key, this.fixtures, this.beams);
+    const renderer = new THREE.WebGLRenderer({ canvas, powerPreference: 'high-performance' });
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+    renderer.transmissionResolutionScale = 0.5;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.autoUpdate = false;
+    renderer.info.autoReset = false;
+    this.renderer = renderer;
+
+    this.scene.background = new THREE.Color('#171a1f');
+    this.scene.fog = new THREE.Fog('#171a1f', 30, 52);
+    this.scene.environment = studio(renderer);
+    this.scene.environmentIntensity = 1.15;
+    this.scene.add(this.hardware, this.light, this.table(), this.keyLight());
+
+    const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 2 });
+    this.composer = new EffectComposer(renderer, target);
+    this.composer.addPass(new RenderPass(this.scene, this.camera));
+    // The glow is the largest cost, so it runs well under half resolution.
+    const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.34, 0.55, 0.82);
+    const full = bloom.setSize.bind(bloom);
+    bloom.setSize = (width, height) => full(width * 0.45, height * 0.45);
+    this.composer.addPass(bloom);
+    this.composer.addPass(new OutputPass());
   }
 
-  resize(width: number, height: number): void {
-    this.width = Math.max(width, 1);
-    this.renderer.setSize(width, height, false);
-    this.camera.aspect = width / height;
-    this.aim();
-    this.draw();
+  show(model: SceneModel): void {
+    this.model = model;
+    this.flow.pulse.value = model.running && this.moving ? 0.9 : 0;
+    this.buildHardware(model);
+    this.buildLight(model);
+    this.requestFrame();
   }
 
-  show(findings: Finding[], selected: string | null, animate: boolean): void {
-    const previous = new Map(this.findings.map((finding) => [finding.id, shapeOf(finding)]));
-    this.findings = findings;
-    this.selected = selected;
-    if (findings.length !== this.lanes) {
-      this.lanes = findings.length;
-      this.buildFixtures();
-      this.aim();
+  setMoving(moving: boolean): void {
+    this.moving = moving;
+    this.flow.pulse.value = this.model?.running && moving ? 0.9 : 0;
+    if (!moving) {
+      this.flow.focus.value = 1;
     }
-    this.clear(this.beams);
-    this.fading = [];
-    findings.forEach((finding, index) => {
-      const changed =
-        animate && previous.has(finding.id) && previous.get(finding.id) !== shapeOf(finding);
-      this.buildBeam(finding, this.zOf(index), changed);
-    });
-    cancelAnimationFrame(this.frame);
-    if (this.fading.length) {
-      this.fadeIn();
-    } else {
-      this.draw();
-    }
+    this.last = 0;
+    this.counted = { frames: 0, since: 0 };
+    this.requestFrame();
   }
 
-  /** Renders continuously for a few seconds, moving the camera, and counts frames. */
+  resize(width: number, height: number, insets: Insets): void {
+    if (!width || !height) {
+      return;
+    }
+    this.size = { width, height };
+    this.insets = insets;
+    this.applySize();
+    this.fit();
+    this.requestFrame();
+  }
+
+  /** Renders for a while and reports what this machine managed. */
   measure(seconds: number): Promise<FrameReport> {
-    cancelAnimationFrame(this.frame);
-    return new Promise((done) => {
-      let frames = 0;
-      let start = 0;
-      const tick = (now: number) => {
-        start ||= now;
-        const elapsed = (now - start) / 1000;
-        this.aim(Math.sin(elapsed * 1.5) * 0.12);
-        this.renderer.render(this.scene, this.camera);
-        frames++;
-        if (elapsed < seconds) {
-          this.frame = requestAnimationFrame(tick);
-          return;
-        }
-        const gl = this.renderer.getContext();
-        const info = gl.getExtension('WEBGL_debug_renderer_info');
-        const report = {
-          framesPerSecond: Math.round(((frames - 1) / elapsed) * 10) / 10,
-          drawCalls: this.renderer.info.render.calls,
-          renderer: String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)),
-          pixels: `${gl.drawingBufferWidth} × ${gl.drawingBufferHeight}`,
-        };
-        this.aim();
-        this.draw();
-        done(report);
+    return new Promise((resolve) => {
+      const now = performance.now();
+      this.measuring = {
+        frames: 0,
+        since: now,
+        until: now + seconds * 1000,
+        done: () => {
+          const { frames, since } = this.measuring!;
+          const context = this.renderer.getContext();
+          const debug = context.getExtension('WEBGL_debug_renderer_info');
+          resolve({
+            framesPerSecond: Math.round((frames / ((performance.now() - since) / 1000)) * 10) / 10,
+            drawCalls: this.renderer.info.render.calls,
+            pixels: `${context.drawingBufferWidth} by ${context.drawingBufferHeight}`,
+            resolution: Math.round(this.resolution * 100),
+            renderer: String(
+              context.getParameter(debug?.UNMASKED_RENDERER_WEBGL ?? context.RENDERER),
+            ),
+          });
+        },
       };
-      this.frame = requestAnimationFrame(tick);
+      this.requestFrame();
     });
   }
 
   dispose(): void {
     cancelAnimationFrame(this.frame);
-    this.clear(this.fixtures);
-    this.clear(this.beams);
+    this.clear(this.hardware);
+    this.clear(this.light);
+    this.composer.dispose();
     this.renderer.dispose();
   }
 
-  private zOf(index: number): number {
-    return (index - (this.lanes - 1) / 2) * LANE_GAP;
+  private requestFrame(): void {
+    this.frame ||= requestAnimationFrame((time) => this.draw(time));
   }
 
-  private aim(yaw = 0): void {
-    const depth = (Math.max(this.lanes, 1) - 1) * LANE_GAP;
-    const elevation = 0.7;
-    const angle = -0.13 + yaw;
-    const away = new Vector3(
-      Math.sin(angle) * Math.cos(elevation),
-      Math.sin(elevation),
-      Math.cos(angle) * Math.cos(elevation),
-    );
-    // Everything that must stay in frame: both ends of the outer lanes and the lens tops.
-    const corners = [-1, 1].flatMap((side) => [
-      new Vector3(xOf(STATIONS[0]), HEIGHT, (side * depth) / 2),
-      new Vector3(xOf(STATIONS[STATIONS.length - 1]), HEIGHT, (side * depth) / 2),
-      new Vector3(xOf(STATIONS[1]), HEIGHT + 0.7, (side * (depth + 0.9)) / 2),
-      new Vector3((side * LENGTH) / 2, 0, depth / 2 + 0.8),
-    ]);
-    // Room on the left for lane numbers and on the right for the status words.
-    const wide = this.width >= NARROW;
-    const left = -1 + (wide ? 90 : 80) / this.width;
-    const right = 1 - (wide ? 340 : 80) / this.width;
-    const top = 0.84;
+  private draw(time: number): void {
+    this.frame = 0;
+    const elapsed = this.last ? Math.min((time - this.last) / 1000, 0.05) : 0;
+    this.last = time;
+    if (this.moving) {
+      this.flow.time.value += elapsed;
+      this.flow.focus.value = Math.min(1, (performance.now() - this.focusStart) / FOCUS_MS);
+      this.holdFrameRate(time);
+    }
+    this.renderer.info.reset();
+    this.composer.render();
 
-    let distance = 4;
-    const target = new Vector3(0, 0.3, 0);
-    for (let step = 0; step < 24; step++) {
-      this.camera.position.copy(away).multiplyScalar(distance).add(target);
-      this.camera.lookAt(target);
-      this.camera.updateProjectionMatrix();
-      this.camera.updateMatrixWorld();
-      const points = corners.map((corner) => corner.clone().project(this.camera));
-      const xs = points.map((point) => point.x);
-      const ys = points.map((point) => point.y);
-      const fill = Math.max(
-        (Math.max(...xs) - Math.min(...xs)) / (right - left),
-        (Math.max(...ys) - Math.min(...ys)) / (2 * top),
+    if (this.measuring) {
+      this.measuring.frames++;
+      if (performance.now() >= this.measuring.until) {
+        this.measuring.done();
+        this.measuring = null;
+      }
+    }
+    if (this.moving || this.measuring) {
+      this.requestFrame();
+    }
+  }
+
+  /** Drops the 3D resolution in steps when frames are slow. Text is HTML and stays sharp. */
+  private holdFrameRate(time: number): void {
+    this.counted.since ||= time;
+    this.counted.frames++;
+    const elapsed = time - this.counted.since;
+    if (elapsed < 1500) {
+      return;
+    }
+    const rate = this.counted.frames / (elapsed / 1000);
+    this.counted = { frames: 0, since: time };
+    if (rate < 55 && this.resolution > LOWEST_RESOLUTION) {
+      this.resolution = Math.max(LOWEST_RESOLUTION, this.resolution * 0.85);
+      this.applySize();
+    }
+  }
+
+  private applySize(): void {
+    const ratio = Math.min(window.devicePixelRatio, 1.5) * this.resolution;
+    const { width, height } = this.size;
+    this.renderer.setPixelRatio(ratio);
+    this.renderer.setSize(width, height, false);
+    this.composer.setPixelRatio(ratio);
+    this.composer.setSize(width, height);
+  }
+
+  /** Frames the bench in the part of the canvas that no plate covers. */
+  private fit(): void {
+    const { width, height } = this.size;
+    const { top, right, bottom, left } = this.insets;
+    const nx = (x: number) => (x / width) * 2 - 1;
+    const ny = (y: number) => 1 - (y / height) * 2;
+    const box = {
+      left: nx(left),
+      right: nx(width - right),
+      top: ny(top),
+      bottom: ny(height - bottom),
+    };
+    const back = this.model?.mounts.some((item) => item.row === 'back');
+    const points = [
+      [-7.4, 2.4, 0],
+      [-7, -0.5, 1.2],
+      [7, -0.4, 0.8],
+      [7, 2.6, 0],
+      ...(back
+        ? [
+            [-6.4, 3.4, BACK_ROW],
+            [6, 3.4, BACK_ROW],
+          ]
+        : [[0, 3.3, 0]]),
+    ].map(([x, y, z]) => new THREE.Vector3(x, y, z));
+    const direction = new THREE.Vector3(-0.6, 0.5, 0.95).normalize();
+    const distance = 26;
+    const look = new THREE.Vector3(0.2, 1, back ? -1.2 : 0);
+    const camera = this.camera;
+    camera.aspect = width / height;
+    camera.fov = 24;
+    for (let pass = 0; pass < 60; pass++) {
+      camera.position.copy(look).addScaledVector(direction, distance);
+      camera.lookAt(look);
+      camera.updateMatrixWorld();
+      camera.updateProjectionMatrix();
+      const seen = points.map((point) => point.clone().project(camera));
+      const xs = seen.map((point) => point.x);
+      const ys = seen.map((point) => point.y);
+      const [l, r] = [Math.min(...xs), Math.max(...xs)];
+      const [b, t] = [Math.min(...ys), Math.max(...ys)];
+      const scale = distance * Math.tan((camera.fov * Math.PI) / 360);
+      const across = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+      const up = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
+      look.addScaledVector(
+        across,
+        ((l + r) / 2 - (box.left + box.right) / 2) * scale * camera.aspect * 0.6,
       );
-      // Slide the view so the bench sits in the middle of the room left for it.
-      const offX = (Math.max(...xs) + Math.min(...xs)) / 2 - (left + right) / 2;
-      const offY = (Math.max(...ys) + Math.min(...ys)) / 2;
-      const half = Math.tan((this.camera.fov * Math.PI) / 360) * distance;
-      const across = new Vector3().setFromMatrixColumn(this.camera.matrixWorld, 0);
-      const up = new Vector3().setFromMatrixColumn(this.camera.matrixWorld, 1);
-      target.addScaledVector(across, offX * half * this.camera.aspect);
-      target.addScaledVector(up, offY * half);
-      distance *= 1 + (fill - 1) * 0.8;
+      look.addScaledVector(up, ((b + t) / 2 - (box.top + box.bottom) / 2) * scale * 0.6);
+      const excess = Math.max((r - l) / (box.right - box.left), (t - b) / (box.top - box.bottom));
+      camera.fov *= 1 + (excess - 1) * 0.5;
     }
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    this.publishAnchors();
   }
 
-  private buildFixtures(): void {
-    this.clear(this.fixtures);
-    const depth = (this.lanes - 1) * LANE_GAP + 0.9;
-    const metal = new MeshStandardMaterial({ color: '#7d8590', metalness: 0.75, roughness: 0.4 });
-    const dark = new MeshStandardMaterial({ color: '#2b3036', metalness: 0.6, roughness: 0.6 });
-    const glass = new MeshStandardMaterial({
-      color: '#cfe0f0',
-      metalness: 0.1,
-      roughness: 0.08,
-      transparent: true,
-      opacity: 0.13,
-      depthWrite: false,
-      side: DoubleSide,
-    });
-
-    const scale: Vector3[] = [];
-    for (const z of [-depth / 2 - 0.25, depth / 2 + 0.25]) {
-      const rail = new Mesh(new BoxGeometry(LENGTH + 0.4, 0.14, 0.2), dark);
-      rail.position.set(0, -0.07, z);
-      this.fixtures.add(rail);
-    }
-    // The engraved scale along the front rail.
-    for (let tick = 0; tick <= 120; tick++) {
-      const x = xOf(tick / 120);
-      const length = tick % 10 === 0 ? 0.16 : 0.07;
-      const z = depth / 2 + 0.33;
-      scale.push(new Vector3(x, 0.002, z), new Vector3(x, 0.002, z - length));
-    }
-    this.fixtures.add(
-      new LineSegments(
-        new BufferGeometry().setFromPoints(scale),
-        new LineBasicMaterial({ color: '#8b939c' }),
+  private publishAnchors(): void {
+    const at = (x: number, y: number, z: number): Point => {
+      const point = new THREE.Vector3(x, y, z).project(this.camera);
+      return {
+        x: ((point.x + 1) / 2) * this.size.width,
+        y: ((1 - point.y) / 2) * this.size.height,
+      };
+    };
+    this.onAnchors({
+      mounts: Object.fromEntries(
+        this.placed(this.model?.mounts ?? []).map(({ item, x, z }) => [
+          item.id,
+          z ? at(x, 3.05, z) : at(x, -0.05, 0.95),
+        ]),
       ),
+      source: at(SOURCE_X - 1, BEAM_HEIGHT, 0),
+      sink: at(SINK_X + 0.5, BEAM_HEIGHT, 0),
+    });
+  }
+
+  private placed(mounts: Mount[]): { item: Mount; x: number; z: number }[] {
+    const back = mounts.filter((item) => item.row === 'back');
+    return mounts.map((item) => {
+      if (item.row === 'front') {
+        return { item, x: stationX(item.station!), z: 0 };
+      }
+      const share = back.length > 1 ? back.indexOf(item) / (back.length - 1) : 0.5;
+      return { item, x: -4.75 + share * 9.75, z: BACK_ROW };
+    });
+  }
+
+  private buildHardware(model: SceneModel): void {
+    const tints = model.mounts.map((item) =>
+      item.station && model.finding?.evidence.has(item.station) ? MOUNT_LIGHT[item.station] : null,
     );
+    const key = JSON.stringify(
+      model.mounts.map((item, index) => [item.id, item.row, tints[index]]),
+    );
+    if (key === this.hardwareKey) {
+      return;
+    }
+    this.hardwareKey = key;
+    this.clear(this.hardware);
 
-    const rim = new LineBasicMaterial({ color: '#aab6c4', transparent: true, opacity: 0.5 });
-    ELEMENTS.forEach((_, index) => {
-      const x = xOf(STATIONS[index + 1]);
-      // A cylindrical lens lying across the lanes, held at both ends.
-      const shape = new CylinderGeometry(0.42, 0.42, depth, 48, 1, false);
-      shape.rotateX(Math.PI / 2);
-      shape.scale(0.24, 1, 1);
-      const lens = new Mesh(shape, glass);
-      const edges = new LineSegments(new EdgesGeometry(shape, 20), rim.clone());
-      lens.position.set(x, HEIGHT, 0);
-      edges.position.copy(lens.position);
-      this.fixtures.add(lens, edges);
-      for (const z of [-depth / 2, depth / 2]) {
-        const post = new Mesh(new BoxGeometry(0.07, HEIGHT - 0.3, 0.1), metal);
-        post.position.set(x, (HEIGHT - 0.3) / 2, z);
-        const clamp = new Mesh(new BoxGeometry(0.28, 0.12, 0.16), metal);
-        clamp.position.set(x, HEIGHT - 0.36, z);
-        this.fixtures.add(post, clamp);
+    const parts = new Parts();
+    const placed = this.placed(model.mounts);
+    rail(parts, this.surfaces, this.scaleSurface, 0);
+    if (placed.some(({ z }) => z)) {
+      rail(parts, this.surfaces, this.scaleSurface, BACK_ROW);
+    }
+    ends(parts, this.surfaces, SOURCE_X, SINK_X);
+    placed.forEach(({ x, z }, index) => mount(parts, this.surfaces, x, z, this.rim(tints[index])));
+    this.hardware.add(...parts.build(), this.lenses(placed, tints));
+    this.renderer.shadowMap.needsUpdate = true;
+    this.fit();
+  }
+
+  /** All the lenses in one draw, each tinted by the light it added. */
+  private lenses(
+    placed: { x: number; z: number }[],
+    tints: (string | null)[],
+  ): THREE.InstancedMesh {
+    const glass = new THREE.MeshPhysicalMaterial({
+      transmission: 1,
+      thickness: 0.55,
+      ior: 1.52,
+      roughness: 0,
+      dispersion: 3,
+      iridescence: 0.7,
+      iridescenceIOR: 1.8,
+      envMapIntensity: 1.5,
+      clearcoat: 1,
+    });
+    const mesh = new THREE.InstancedMesh(lensGeometry(), glass, placed.length);
+    const turn = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, Math.PI / 2));
+    placed.forEach(({ x, z }, index) => {
+      const scale = z ? 0.86 : 1;
+      mesh.setMatrixAt(
+        index,
+        new THREE.Matrix4().compose(
+          new THREE.Vector3(x, BEAM_HEIGHT, z),
+          turn,
+          new THREE.Vector3(scale, scale, scale),
+        ),
+      );
+      const tint = tints[index];
+      mesh.setColorAt(
+        index,
+        new THREE.Color('#eef4fa').lerp(new THREE.Color(tint ?? '#eef4fa'), 0.25),
+      );
+    });
+    return mesh;
+  }
+
+  private rim(color: string | null): THREE.MeshBasicMaterial | null {
+    if (!color) {
+      return null;
+    }
+    let material = this.lit.get(color);
+    if (!material) {
+      material = new THREE.MeshBasicMaterial({
+        color: new THREE.Color(color).multiplyScalar(1.15),
+      });
+      this.lit.set(color, material);
+    }
+    return material;
+  }
+
+  /** The finding's path, exactly as beamFor describes it, plus what the agents did. */
+  private buildLight(model: SceneModel): void {
+    const key = JSON.stringify([
+      model.finding && beamFor(model.finding),
+      model.challengedAt,
+      model.exchange,
+      model.mounts.map((item) => item.id),
+    ]);
+    if (key === this.lightKey) {
+      return;
+    }
+    this.lightKey = key;
+    this.clear(this.light);
+    this.focusStart = performance.now();
+    this.flow.focus.value = this.moving ? 0 : 1;
+    if (!model.finding) {
+      return;
+    }
+
+    const shape = beamFor(model.finding);
+    for (const segment of shape.segments) {
+      const [a, b] = segment.spread.map((offset) => offset * 0.42);
+      const from = new THREE.Vector3(xOf(segment.from), BEAM_HEIGHT + a * 0.5, a);
+      const to = new THREE.Vector3(xOf(segment.to), BEAM_HEIGHT + b * 0.5, b);
+      this.addPath(from, to, segment.light, segment.texture === 'diffuse');
+    }
+    const end = shape.scatterAt === null ? SINK_X : xOf(shape.scatterAt);
+    if (shape.scatterAt !== null) {
+      this.addScatter(end);
+    }
+    const first = shape.segments[0];
+    const diffuse = first.texture === 'diffuse';
+    this.light.add(
+      spill(this.flow, SOURCE_X, end, LIGHT_COLOR[first.light], diffuse ? 1.5 : 0.8),
+      dust(this.flow, SOURCE_X, end, diffuse ? 0.5 : 0.12),
+    );
+    if (model.challengedAt) {
+      this.addFilter(stationX(model.challengedAt) - 1.1);
+    }
+    if (model.exchange) {
+      this.addThread(model.mounts, model.exchange);
+    }
+  }
+
+  private addPath(from: THREE.Vector3, to: THREE.Vector3, light: Light, diffuse: boolean): void {
+    const color = LIGHT_COLOR[light];
+    const layers: [number, number, number][] = diffuse
+      ? [
+          // radius, strength, falloff
+          [0.46, 0.3, 2.2],
+          [0.18, 0.32, 1.4],
+        ]
+      : [
+          [0.17, 0.42, 2],
+          [0.045, light === 'white' ? 2 : 1.5, 0.9],
+        ];
+    for (const [radius, strength, falloff] of layers) {
+      this.light.add(
+        beam(this.flow, from, to, [radius, radius], {
+          color,
+          strength,
+          falloff,
+          smoke: diffuse ? 0.85 : 0.35,
+        }),
+      );
+    }
+  }
+
+  /** Rays thrown off where the claim is refuted. */
+  private addScatter(x: number): void {
+    const origin = new THREE.Vector3(x, BEAM_HEIGHT, 0);
+    for (const [dx, dy, dz] of [
+      [0.5, 1, 0.3],
+      [1.1, 0.5, -0.6],
+      [1.2, -0.1, 0.7],
+      [0.7, -0.7, -0.2],
+      [-0.2, 0.9, -0.8],
+      [0.3, 0.2, 1.1],
+    ]) {
+      const tip = origin.clone().add(new THREE.Vector3(dx, dy, dz));
+      this.light.add(
+        beam(this.flow, origin, tip, [0.04, 0.004], {
+          color: '#aebfd6',
+          strength: 1.1,
+          falloff: 0.8,
+          smoke: 0.2,
+        }),
+      );
+    }
+  }
+
+  /** A challenge puts a filter in the path. */
+  private addFilter(x: number): void {
+    const parts = new Parts();
+    parts.add(
+      new THREE.TorusGeometry(0.34, 0.04, 10, 48),
+      this.surfaces.rim,
+      [x, BEAM_HEIGHT, 0],
+      [0, Math.PI / 2, 0],
+    );
+    parts.add(
+      new THREE.CylinderGeometry(0.32, 0.32, 0.04, 48),
+      this.surfaces.black,
+      [x, BEAM_HEIGHT, 0],
+      [0, 0, Math.PI / 2],
+    );
+    parts.add(new THREE.CylinderGeometry(0.05, 0.05, BEAM_HEIGHT - 0.6, 16), this.surfaces.steel, [
+      x,
+      (BEAM_HEIGHT - 0.1) / 2,
+      0,
+    ]);
+    this.light.add(...parts.build());
+    this.renderer.shadowMap.needsUpdate = true;
+  }
+
+  private addThread(mounts: Mount[], exchange: { from: string; to: string }): void {
+    const placed = this.placed(mounts);
+    const find = (id: string) => placed.find(({ item }) => item.id === id);
+    const from = find(exchange.from);
+    const to = find(exchange.to);
+    if (!from || !to) {
+      return;
+    }
+    // An arc above the beam, so the two never read as one path.
+    const start = new THREE.Vector3(from.x, BEAM_HEIGHT + 0.7, from.z);
+    const finish = new THREE.Vector3(to.x, BEAM_HEIGHT + 0.7, to.z);
+    const middle = start
+      .clone()
+      .lerp(finish, 0.5)
+      .add(new THREE.Vector3(0, 0.8, 0));
+    for (const [a, b] of [
+      [start, middle],
+      [middle, finish],
+    ]) {
+      this.light.add(
+        beam(this.flow, a, b, [0.03, 0.03], {
+          color: LIGHT_COLOR.ai,
+          strength: 1.3,
+          falloff: 0.8,
+          smoke: 0.2,
+        }),
+      );
+    }
+  }
+
+  private table(): THREE.Mesh {
+    const map = canvasTexture(128, 128, (context) => {
+      context.fillStyle = '#fff';
+      context.fillRect(0, 0, 128, 128);
+      context.fillStyle = '#8d959e';
+      context.beginPath();
+      context.arc(64, 66, 12, 0, 7);
+      context.fill();
+      context.fillStyle = '#050608';
+      context.beginPath();
+      context.arc(64, 64, 10, 0, 7);
+      context.fill();
+    });
+    map.wrapS = map.wrapT = THREE.RepeatWrapping;
+    map.repeat.set(140, 112);
+    const table = new THREE.Mesh(
+      new THREE.PlaneGeometry(112, 90),
+      new THREE.MeshPhysicalMaterial({
+        color: '#2b313a',
+        metalness: 0.45,
+        roughness: 0.42,
+        map,
+        envMapIntensity: 0.32,
+      }),
+    );
+    table.rotation.x = -Math.PI / 2;
+    table.position.z = -6;
+    table.receiveShadow = true;
+    return table;
+  }
+
+  private keyLight(): THREE.DirectionalLight {
+    const light = new THREE.DirectionalLight('#fff3e4', 2.4);
+    light.position.set(-7, 12, 5);
+    light.castShadow = true;
+    light.shadow.mapSize.set(1024, 1024);
+    Object.assign(light.shadow.camera, { left: -11, right: 11, top: 9, bottom: -9 });
+    light.shadow.radius = 6;
+    light.shadow.normalBias = 0.03;
+    return light;
+  }
+
+  /** Frees a group's geometry and the materials made for it; shared surfaces are kept. */
+  private clear(group: THREE.Group): void {
+    const shared = new Set<THREE.Material>([
+      ...Object.values(this.surfaces),
+      ...this.lit.values(),
+      this.scaleSurface,
+    ]);
+    group.traverse((object) => {
+      if (object instanceof THREE.Mesh || object instanceof THREE.Points) {
+        object.geometry.dispose();
+        const material = object.material as THREE.Material;
+        if (!shared.has(material)) {
+          material.dispose();
+        }
       }
     });
+    group.clear();
   }
-
-  private buildBeam(finding: Finding, z: number, changed: boolean): void {
-    const beam = beamFor(finding);
-    const emphasis = this.selected === null || this.selected === finding.id ? 1 : 0.55;
-    const add = (object: Object3D, material: MeshBasicMaterial) => {
-      material.opacity *= emphasis;
-      if (changed) {
-        this.fading.push({ material, opacity: material.opacity });
-        material.opacity = 0;
-      }
-      this.beams.add(object);
-    };
-    for (const segment of beam.segments) {
-      const layers: [number, number][] =
-        segment.texture === 'diffuse'
-          ? [
-              [0.2, 0.06],
-              [0.125, 0.11],
-              [0.06, 0.45],
-            ]
-          : [[0.034, 1]];
-      for (const [radius, opacity] of layers) {
-        const material = new MeshBasicMaterial({
-          color: LIGHT_COLOR[segment.light],
-          transparent: true,
-          opacity,
-          depthWrite: false,
-        });
-        add(rod(...ends(segment, z), radius, material), material);
-      }
-    }
-    for (const x of [STATIONS[0], STATIONS[STATIONS.length - 1]]) {
-      const post = new MeshBasicMaterial({ color: '#8b939c', transparent: true, opacity: 1 });
-      const base = new Vector3(xOf(x), 0, z);
-      add(rod(base, base.clone().setY(HEIGHT + 0.18), 0.035, post), post);
-    }
-    if (beam.scatterAt !== null) {
-      const from = new Vector3(xOf(beam.scatterAt), HEIGHT, z);
-      for (const [dx, dy, dz] of [
-        [0.55, 0.5, -0.2],
-        [0.75, 0.15, 0.3],
-        [0.6, -0.3, -0.35],
-        [0.4, 0.3, 0.4],
-      ]) {
-        const material = new MeshBasicMaterial({
-          color: '#b6bcc3',
-          transparent: true,
-          opacity: 0.85,
-        });
-        add(rod(from, from.clone().add(new Vector3(dx, dy, dz)), 0.014, material), material);
-      }
-    }
-  }
-
-  private fadeIn(): void {
-    let start = 0;
-    const tick = (now: number) => {
-      start ||= now;
-      const progress = Math.min((now - start) / FOCUS_MS, 1);
-      for (const { material, opacity } of this.fading) {
-        material.opacity = opacity * easeOut(progress);
-      }
-      this.draw();
-      if (progress < 1) {
-        this.frame = requestAnimationFrame(tick);
-      }
-    };
-    this.frame = requestAnimationFrame(tick);
-  }
-
-  private draw(): void {
-    this.renderer.render(this.scene, this.camera);
-    const project = (position: number, y: number, z: number): Anchor => {
-      const point = new Vector3(xOf(position), y, z).project(this.camera);
-      return { x: (point.x + 1) * 50, y: (1 - point.y) * 50 };
-    };
-    const back = this.zOf(0) - 0.45;
-    this.moved({
-      elements: ELEMENTS.map((_, i) => project(STATIONS[i + 1], HEIGHT + 0.55, back)),
-      sources: this.findings.map((_, i) => project(STATIONS[0], HEIGHT, this.zOf(i))),
-      sinks: this.findings.map((_, i) =>
-        project(STATIONS[STATIONS.length - 1], HEIGHT, this.zOf(i)),
-      ),
-    });
-  }
-
-  private clear(group: Group): void {
-    for (const child of [...group.children] as Mesh[]) {
-      child.geometry.dispose();
-      (child.material as Material).dispose();
-      group.remove(child);
-    }
-  }
-}
-
-function shapeOf(finding: Finding): string {
-  return `${finding.status}:${[...finding.evidence].join()}:${finding.missing}`;
-}
-
-function ends(segment: Segment, z: number): [Vector3, Vector3] {
-  const spread = 0.27;
-  return [
-    new Vector3(xOf(segment.from), HEIGHT, z + segment.spread[0] * spread),
-    new Vector3(xOf(segment.to), HEIGHT, z + segment.spread[1] * spread),
-  ];
-}
-
-/** A cylinder from one point to another. */
-function rod(from: Vector3, to: Vector3, radius: number, material: Material): Mesh {
-  const direction = to.clone().sub(from);
-  const mesh = new Mesh(
-    new CylinderGeometry(radius, radius, direction.length(), 12, 1, true),
-    material,
-  );
-  mesh.position.copy(from).add(to).multiplyScalar(0.5);
-  mesh.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), direction.normalize());
-  return mesh;
 }

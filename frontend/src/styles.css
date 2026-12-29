@@ -268,7 +268,7 @@
       'beam beam' auto / 1fr auto;
   }
 
-  @media (min-width: 768px) {
+  @media (min-width: 1536px) {
     .bench-row {
       grid-template: 'name beam status' auto / 15rem 1fr 11rem;
     }
@@ -280,24 +280,33 @@
     stroke-width: 1;
   }
 
+  /* Text on the live scene. It is HTML, with a dark halo so it holds over lit parts. */
   .bench-label {
     position: absolute;
-    translate: -50% -50%;
+    translate: -50% 0;
+    text-align: center;
     white-space: nowrap;
+    color: var(--color-glass-text-secondary);
+    pointer-events: none;
+    text-shadow:
+      0 0 2px #101317,
+      0 0 8px #101317,
+      0 1px 12px #101317;
   }
 
-  .bench-lane {
-    min-width: 28px;
-    min-height: 28px;
-    border: 1px solid var(--color-line-strong);
-    border-radius: var(--radius-control);
-    background: var(--color-plate);
-    font-variant-numeric: tabular-nums;
+  .bench-caption {
+    --color-fg-secondary: var(--color-glass-text-secondary);
+    text-shadow:
+      0 0 3px #101317,
+      0 1px 14px #101317;
   }
 
-  .bench-lane-on {
-    background: var(--color-fg);
-    color: var(--color-bench);
+  /* The scene melts into the backdrop where the theatre ends. */
+  .bench-stage-3d canvas {
+    mask-image:
+      linear-gradient(transparent, #000 9%, #000 90%, transparent),
+      linear-gradient(90deg, transparent, #000 3%);
+    mask-composite: intersect;
   }
 
   code {

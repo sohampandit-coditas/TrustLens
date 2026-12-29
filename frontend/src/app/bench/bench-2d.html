@@ -1,4 +1,4 @@
-<div class="bench-row hidden items-end pb-2 text-sm text-fg-secondary md:grid" aria-hidden="true">
+<div class="bench-row hidden items-end pb-2 text-sm text-fg-secondary 2xl:grid" aria-hidden="true">
   <span>Finding</span>
   <div class="relative h-5">
     @for (element of elements; track element.id) {
@@ -17,8 +17,8 @@
     <li class="border-b border-line">
       <button
         type="button"
-        class="bench-row grid w-full items-center py-2 text-left hover:bg-raised"
-        [class.bg-raised]="selected() === lane.finding.id"
+        class="bench-row grid w-full items-center py-2 text-left hover:bg-white/5"
+        [class.bg-white/10]="selected() === lane.finding.id"
         [attr.aria-pressed]="selected() === lane.finding.id"
         (click)="picked.emit(lane.finding.id)"
       >
@@ -28,6 +28,7 @@
         </span>
 
         <svg
+          [attr.data-fibre]="selected() === lane.finding.id ? 'source' : null"
           class="block w-full [grid-area:beam]"
           [attr.viewBox]="'0 0 ' + width + ' 56'"
           aria-hidden="true"
@@ -66,7 +67,11 @@
           }
         </svg>
 
-        <app-status-marker class="[grid-area:status]" [status]="lane.finding.status" />
+        <app-status-marker
+          class="[grid-area:status]"
+          [attr.data-fibre]="selected() === lane.finding.id ? 'sink' : null"
+          [status]="lane.finding.status"
+        />
       </button>
     </li>
   }

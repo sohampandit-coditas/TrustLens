@@ -3,6 +3,7 @@ import {
   DestroyRef,
   ElementRef,
   afterNextRender,
+  computed,
   effect,
   inject,
   input,
@@ -12,31 +13,36 @@ import {
   viewChild,
 } from '@angular/core';
 
-import { StatusMarker } from '../ui/status-marker';
-import type { Anchors, BenchScene, FrameReport } from './scene';
-import { ELEMENTS, Finding } from './state';
+import { Motion } from '../core/motion';
+import type { Anchors, BenchScene, FrameReport, SceneModel } from './scene';
 
+/** The bench in 3D. It fills its box and frames itself inside the `frame` element. */
 @Component({
   selector: 'app-bench-3d',
-  imports: [StatusMarker],
   templateUrl: './bench-3d.html',
-  host: { class: '@container block' },
+  host: { class: 'block' },
 })
 export class Bench3d {
-  readonly findings = input.required<Finding[]>();
-  readonly selected = input<string | null>(null);
-  readonly animate = input(true);
-  readonly picked = output<string>();
+  readonly model = input.required<SceneModel>();
+  /** The part of the canvas that no plate covers. */
+  readonly frame = input.required<HTMLElement>();
+  /** WebGL could not start; the caller shows the 2D bench. */
+  readonly unavailable = output();
 
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   private readonly scene = signal<BenchScene | null>(null);
 
-  protected readonly elements = ELEMENTS;
   protected readonly anchors = signal<Anchors | null>(null);
-  protected readonly unavailable = signal(false);
-  protected readonly narrow = signal(false);
+  protected readonly labels = computed(() => {
+    const anchors = this.anchors();
+    return this.model().mounts.flatMap((mount) => {
+      const at = anchors?.mounts[mount.id];
+      return at ? [{ ...mount, ...at }] : [];
+    });
+  });
 
   constructor() {
+    const motion = inject(Motion);
     let observer: ResizeObserver | null = null;
     let destroyed = false;
     inject(DestroyRef).onDestroy(() => {
@@ -47,7 +53,7 @@ export class Bench3d {
 
     afterNextRender(async () => {
       // three.js is only downloaded when this view is first opened.
-      const { BenchScene, NARROW } = await import('./scene');
+      const { BenchScene } = await import('./scene');
       if (destroyed) {
         return;
       }
@@ -55,22 +61,32 @@ export class Bench3d {
       try {
         const scene = new BenchScene(canvas, (anchors) => this.anchors.set(anchors));
         observer = new ResizeObserver(() => {
-          this.narrow.set(canvas.clientWidth < NARROW);
-          scene.resize(canvas.clientWidth, canvas.clientHeight);
+          const outer = canvas.getBoundingClientRect();
+          const inner = this.frame().getBoundingClientRect();
+          scene.resize(canvas.clientWidth, canvas.clientHeight, {
+            top: inner.top - outer.top,
+            right: outer.right - inner.right,
+            bottom: outer.bottom - inner.bottom,
+            left: inner.left - outer.left,
+          });
         });
         observer.observe(canvas);
+        observer.observe(this.frame());
         this.scene.set(scene);
       } catch {
-        // No WebGL: the 2D view shows the same information.
-        this.unavailable.set(true);
+        this.unavailable.emit();
       }
     });
 
     effect(() => {
       const scene = this.scene();
-      const findings = this.findings();
-      const selected = this.selected();
-      untracked(() => scene?.show(findings, selected, this.animate()));
+      const moving = motion.moving();
+      untracked(() => scene?.setMoving(moving));
+    });
+    effect(() => {
+      const scene = this.scene();
+      const model = this.model();
+      untracked(() => scene?.show(model));
     });
   }
 

@@ -1,0 +1,95 @@
+<div
+  class="relative cursor-pointer rounded-control px-6 pt-2 has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-beam-trace"
+>
+  <div
+    #scale
+    aria-hidden="true"
+    (pointerdown)="point($event, scale)"
+    (pointermove)="drag($event, scale)"
+  >
+    <svg class="block h-4 w-full overflow-visible text-xs">
+      @for (mark of marks(); track $index) {
+        <text [attr.x]="mark.x + '%'" y="12" text-anchor="middle" class="fill-fg">
+          {{ mark.label }}
+        </text>
+      }
+    </svg>
+    <div class="relative h-[60px]">
+      <svg class="absolute inset-0 h-full w-full" viewBox="0 0 1000 60" preserveAspectRatio="none">
+        @for (stretch of stretches(); track $index) {
+          <path
+            [attr.d]="stretch.d"
+            [class]="stretch.white ? 'fill-beam-white' : 'fill-beam-trace'"
+            [attr.opacity]="stretch.faint ? 0.25 : 0.65"
+          />
+        }
+      </svg>
+      <svg class="absolute inset-0 h-full w-full overflow-visible">
+        @for (scan of scans(); track scan.tool) {
+          <rect
+            [attr.x]="scan.x + '%'"
+            [attr.y]="scan.y"
+            [attr.width]="scan.width + '%'"
+            height="3"
+            class="fill-beam-scanner"
+          />
+        }
+        @for (mark of marks(); track $index) {
+          <line
+            [attr.x1]="mark.x + '%'"
+            [attr.x2]="mark.x + '%'"
+            y1="0"
+            y2="60"
+            stroke="#fff"
+            stroke-opacity="0.3"
+          />
+        }
+        <line
+          [attr.x1]="now() + '%'"
+          [attr.x2]="now() + '%'"
+          y1="0"
+          y2="60"
+          stroke="#fff"
+          stroke-width="2"
+        />
+        <circle
+          [attr.cx]="now() + '%'"
+          [attr.cy]="middle"
+          r="8"
+          fill="#ffffff30"
+          stroke="#fff"
+          stroke-width="1.5"
+        />
+      </svg>
+    </div>
+    <svg class="block h-7 w-full overflow-visible text-xs">
+      @for (tick of ticks(); track $index) {
+        <line
+          [attr.x1]="tick.x + '%'"
+          [attr.x2]="tick.x + '%'"
+          [attr.y1]="14 - tick.height"
+          y2="14"
+          stroke="#fff"
+          [attr.stroke-opacity]="tick.label ? 0.75 : 0.3"
+        />
+        @if (tick.label) {
+          <text [attr.x]="tick.x + '%'" y="27" text-anchor="middle" class="fill-fg-muted">
+            {{ tick.label }}
+          </text>
+        }
+      }
+    </svg>
+  </div>
+  <label class="sr-only">
+    Timeline
+    <input
+      #range
+      type="range"
+      [min]="min()"
+      [max]="events().length"
+      [value]="count()"
+      [attr.aria-valuetext]="'Event ' + count() + ' of ' + events().length"
+      (input)="seek.emit(+range.value)"
+    />
+  </label>
+</div>

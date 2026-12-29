@@ -1,38 +1,69 @@
-<div class="max-w-[1200px]">
-  <h1 class="text-2xl font-semibold">Design gallery</h1>
-  <p class="mt-2 max-w-[65ch] text-fg-secondary">
-    A claim is a beam from source to sink. It comes into focus as evidence arrives, and focus means
-    verification.
-  </p>
-
-  <app-bench class="mt-6" [events]="events" label="Sample events, not real findings" />
-
-  <h2 class="mt-12 text-xl font-semibold">Finding states</h2>
-  <table class="mt-4 w-full border-t border-line text-left">
-    <caption class="sr-only">
-      The five finding states
-    </caption>
-    <thead class="sr-only">
-      <tr>
-        <th>State</th>
-        <th>Meaning</th>
-        <th>On the bench</th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (state of states; track state.id) {
-        <tr class="flex flex-col border-b border-line py-3 sm:table-row">
-          <th scope="row" class="pr-6 font-semibold sm:py-3">
-            <app-status-marker [status]="state.id" />
-          </th>
-          <td class="pr-6 sm:py-3">{{ state.meaning }}</td>
-          <td class="text-fg-secondary sm:py-3">{{ state.path }}</td>
-        </tr>
+<div>
+  <div class="mb-4 flex flex-wrap items-end justify-between gap-4 px-2">
+    <div>
+      <h1 class="text-2xl font-semibold">Design gallery</h1>
+      <p class="mt-1 max-w-[65ch] text-fg-secondary">
+        A claim is a beam from source to sink. It comes into focus as evidence arrives, and focus
+        means verification.
+      </p>
+    </div>
+    <fieldset class="flex">
+      <legend class="sr-only">Sample investigation</legend>
+      @for (crew of crews; track crew.label) {
+        <label class="segment">
+          <input
+            type="radio"
+            name="crew"
+            class="sr-only"
+            [checked]="agents() === crew.agents"
+            (change)="agents.set(crew.agents)"
+          />
+          {{ crew.label }}
+        </label>
       }
-    </tbody>
-  </table>
+    </fieldset>
+  </div>
 
-  <div class="mt-12 grid gap-12 lg:grid-cols-2">
+  <app-bench
+    heading="Sample project"
+    label="Sample events, not real findings"
+    [events]="events()"
+  />
+
+  <section class="glass mt-8 max-w-[1200px] p-6" aria-labelledby="states-heading">
+    <h2 id="states-heading" class="text-xl font-semibold">Finding states</h2>
+
+    <table class="mt-4 w-full border-t border-line text-left">
+      <caption class="sr-only">
+        The five finding states
+      </caption>
+      <thead class="sr-only">
+        <tr>
+          <th>State</th>
+          <th>Meaning</th>
+          <th>On the bench</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (state of states; track state.id) {
+          <tr class="flex flex-col border-b border-line py-3 sm:table-row">
+            <th scope="row" class="pr-6 font-semibold sm:py-3">
+              <app-status-marker [status]="state.id" />
+            </th>
+            <td class="pr-6 sm:py-3">{{ state.meaning }}</td>
+            <td class="text-fg-secondary sm:py-3">
+              <span class="flex items-center gap-3">
+                <app-mini-beam [status]="state.id" />
+                {{ state.path }}
+              </span>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </section>
+
+  <div class="glass mt-4 grid max-w-[1200px] gap-12 p-6 lg:grid-cols-2">
     <section aria-labelledby="light-heading">
       <h2 id="light-heading" class="text-xl font-semibold">Light has a meaning</h2>
       <ul class="mt-4 space-y-3">
@@ -54,7 +85,7 @@
       </ul>
 
       <h2 class="mt-12 text-xl font-semibold">Surfaces</h2>
-      <ul class="panel mt-4 grid overflow-hidden sm:grid-cols-3">
+      <ul class="mt-4 grid overflow-hidden rounded-well border border-line sm:grid-cols-3">
         @for (surface of surfaces; track surface.name) {
           <li class="p-4" [class]="surface.tone">
             <p class="font-semibold">{{ surface.name }}</p>

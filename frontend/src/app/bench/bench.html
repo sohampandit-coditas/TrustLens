@@ -1,12 +1,39 @@
-<section class="panel overflow-hidden" aria-labelledby="bench-heading">
-  <header class="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line px-4 py-3">
-    <h2 id="bench-heading" class="text-lg font-semibold">Optical bench</h2>
+<section
+  class="relative grid gap-4 lg:grid-rows-[auto_minmax(420px,1fr)_auto] min-[90rem]:h-[calc(100dvh-9rem)] min-[90rem]:min-h-[760px] min-[90rem]:grid-cols-[minmax(0,1fr)_384px]"
+  aria-labelledby="bench-heading"
+>
+  @if (view() === '3d') {
+    <app-bench-3d
+      class="bench-stage-3d absolute -top-4 -right-4 bottom-0 -left-[296px] min-[90rem]:-bottom-4 2xl:-left-[320px]"
+      [model]="model()"
+      [frame]="frame"
+      (unavailable)="noWebgl.set(true)"
+    />
+  }
+
+  <header class="glass z-10 flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2">
+    <h2 id="bench-heading" class="text-lg font-semibold">{{ heading() }}</h2>
     @if (label(); as text) {
-      <p class="border border-line-strong px-2 text-sm" data-testid="bench-label">{{ text }}</p>
+      <p class="rounded-control border border-line-strong px-2 text-sm" data-testid="bench-label">
+        {{ text }}
+      </p>
     }
-    <fieldset class="ml-auto flex">
+    <div class="ml-auto hidden h-5 items-end gap-1 min-[90rem]:flex" aria-hidden="true">
+      @for (done of ticks(); track $index) {
+        <i
+          class="w-0.5 rounded-full"
+          [class]="($index % 5 ? 'h-2.5 ' : 'h-5 ') + (done ? 'bg-[#a9ccff]' : 'bg-white/25')"
+        ></i>
+      }
+    </div>
+    <p class="text-fg-secondary min-[90rem]:ml-0">Step {{ count() }} of {{ events().length }}</p>
+    <button type="button" class="btn min-w-24 justify-center" (click)="play()">
+      {{ playing() ? 'Pause' : 'Replay' }}
+    </button>
+    <app-still-light class="lg:hidden" />
+    <fieldset class="flex">
       <legend class="sr-only">View</legend>
-      @for (option of views; track option.id) {
+      @for (option of views(); track option.id) {
         <label class="segment">
           <input
             type="radio"
@@ -14,7 +41,7 @@
             class="sr-only"
             [value]="option.id"
             [checked]="view() === option.id"
-            (change)="view.set(option.id)"
+            (change)="show(option.id)"
           />
           {{ option.label }}
         </label>
@@ -22,131 +49,156 @@
     </fieldset>
   </header>
 
-  <div class="bg-bench/40">
-    @switch (view()) {
-      @case ('3d') {
-        <app-bench-3d
-          [findings]="findings()"
-          [selected]="selected()?.id ?? null"
-          [animate]="animate"
-          (picked)="pick($event)"
-        />
-      }
-      @case ('2d') {
-        <app-bench-2d
-          class="block px-4 py-3"
-          [findings]="findings()"
-          [selected]="selected()?.id ?? null"
-          (picked)="pick($event)"
-        />
-      }
-      @case ('text') {
-        <ol class="max-w-[75ch] space-y-3 px-4 py-4">
-          @for (finding of findings(); track finding.id) {
-            <li>
-              <p class="font-semibold">{{ finding.lane }}. {{ finding.title }}</p>
-              <p>
-                <app-status-marker [status]="finding.status" />
-              </p>
-              <p class="text-fg-secondary">
-                {{ meanings[finding.status].meaning }} {{ severities[finding.severity] }} severity,
-                from {{ finding.source.what }} ({{ finding.source.file }} line
-                {{ finding.source.line }}) to {{ finding.sink.what }} ({{ finding.sink.file }} line
-                {{ finding.sink.line }}).
-              </p>
-            </li>
-          } @empty {
-            <li>Nothing has happened yet.</li>
-          }
-        </ol>
-      }
-    }
-  </div>
-
-  <div class="flex flex-wrap items-center gap-2 border-t border-line px-4 py-3">
-    <button type="button" class="btn-quiet" [disabled]="count() === 0" (click)="seek(count() - 1)">
-      Back
-    </button>
-    <button type="button" class="btn min-w-24 justify-center" (click)="play()">
-      {{ playing() ? 'Pause' : 'Replay' }}
-    </button>
-    <button
-      type="button"
-      class="btn-quiet"
-      [disabled]="count() === events().length"
-      (click)="seek(count() + 1)"
+  <div
+    class="relative z-10 flex min-w-0 flex-col min-[90rem]:col-start-1"
+    [class.glass]="view() !== '3d'"
+    [class.pointer-events-none]="view() === '3d'"
+  >
+    <div
+      class="pointer-events-auto flex flex-wrap items-start justify-between gap-4 px-4 py-3"
+      [class.bench-caption]="view() === '3d'"
     >
-      Next
-    </button>
-    <label class="flex min-w-48 grow items-center gap-3">
-      <span class="sr-only">Timeline</span>
-      <input
-        #timeline
-        type="range"
-        class="timeline grow"
-        min="0"
-        [max]="events().length"
-        [value]="count()"
-        [attr.aria-valuetext]="'Event ' + count() + ' of ' + events().length"
-        (input)="seek(+timeline.value)"
-      />
-      <span class="font-dense tabular-nums whitespace-nowrap" aria-hidden="true"
-        >{{ count() }} of {{ events().length }}</span
-      >
-    </label>
-    <p class="w-full text-fg-secondary" aria-live="polite">
-      @if (latest(); as event) {
-        {{ sentence(event) }}
-      } @else {
-        Nothing has happened yet.
+      @if (selected(); as finding) {
+        <div class="min-w-0">
+          <h3 class="text-xl font-medium text-balance lg:text-2xl">{{ finding.title }}</h3>
+          <p class="mt-1 flex flex-wrap gap-x-6 gap-y-1">
+            <app-status-marker [status]="finding.status" />
+            <app-severity-tag [severity]="finding.severity" />
+          </p>
+          <p class="mt-1 max-w-[52ch] text-fg-secondary">{{ meanings[finding.status].meaning }}</p>
+        </div>
       }
-    </p>
-  </div>
+      <ul class="text-sm text-fg-secondary" aria-label="What the light means">
+        <li class="flex items-center gap-2">
+          <i class="h-0.5 w-5 bg-beam-scanner"></i>Scanner evidence
+        </li>
+        <li class="flex items-center gap-2">
+          <i class="h-0.5 w-5 bg-beam-trace"></i>Traced data flow
+        </li>
+        <li class="flex items-center gap-2">
+          <i class="h-0.5 w-5 bg-beam-ai"></i>AI interpretation
+        </li>
+        <li class="flex items-center gap-2"><i class="h-0.5 w-5 bg-beam-white"></i>Reproduced</li>
+      </ul>
+    </div>
 
-  <div class="border-t border-line px-4 py-4">
-    @if (selected(); as finding) {
-      <h3 class="font-semibold">{{ finding.lane }}. {{ finding.title }}</h3>
-      <p class="mt-1 flex flex-wrap gap-x-6 gap-y-1">
-        <app-status-marker [status]="finding.status" />
-        <app-severity-tag [severity]="finding.severity" />
-      </p>
-      <p class="mt-1 text-fg-secondary">{{ meanings[finding.status].meaning }}</p>
-      <dl class="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-        <dt class="text-fg-secondary">Source</dt>
-        <dd>
-          {{ finding.source.what }},
-          <code class="break-all">{{ finding.source.file }}:{{ finding.source.line }}</code>
-        </dd>
-        <dt class="text-fg-secondary">Sink</dt>
-        <dd>
-          {{ finding.sink.what }},
-          <code class="break-all">{{ finding.sink.file }}:{{ finding.sink.line }}</code>
-        </dd>
-      </dl>
-      <ol
-        class="mt-3 max-w-[75ch] list-decimal space-y-1 pl-5"
-        aria-label="Events for this finding"
-      >
-        @for (event of history(); track $index) {
-          <li>{{ sentence(event) }}</li>
+    <div
+      #frame
+      class="min-h-0 grow"
+      [class.overflow-auto]="view() !== '3d'"
+      [class.my-9]="view() === '3d'"
+    >
+      @switch (view()) {
+        @case ('2d') {
+          <app-bench-2d
+            class="block px-4 pb-3"
+            [findings]="findings()"
+            [selected]="selected()?.id ?? null"
+            (picked)="pick($event)"
+          />
         }
-      </ol>
-    } @else {
-      <p class="text-fg-secondary">Select a finding to read its evidence.</p>
+        @case ('text') {
+          <ol class="max-w-[75ch] space-y-3 px-4 pb-4">
+            @for (finding of findings(); track finding.id) {
+              <li>
+                <p class="font-semibold">{{ finding.lane }}. {{ finding.title }}</p>
+                <p><app-status-marker [status]="finding.status" /></p>
+                <p class="text-fg-secondary">
+                  {{ meanings[finding.status].meaning }}
+                  {{ severities[finding.severity] }} severity, from {{ finding.source.what }} ({{
+                    finding.source.file
+                  }}
+                  line {{ finding.source.line }}) to {{ finding.sink.what }} ({{
+                    finding.sink.file
+                  }}
+                  line {{ finding.sink.line }}).
+                </p>
+              </li>
+            } @empty {
+              <li>Nothing has happened yet.</li>
+            }
+          </ol>
+        }
+      }
+    </div>
+
+    @if (view() === '3d') {
+      <div class="pointer-events-auto flex flex-wrap items-center justify-end gap-3 px-2 pb-1">
+        <p role="status" class="bench-caption text-sm text-fg-secondary">
+          @if (frames(); as result) {
+            {{ result.framesPerSecond }} frames a second, {{ result.drawCalls }} draw calls,
+            {{ result.pixels }} pixels at {{ result.resolution }}% resolution
+          }
+        </p>
+        <button type="button" class="btn-quiet" [disabled]="measuring()" (click)="measure()">
+          {{ measuring() ? 'Measuring for 5 seconds' : 'Measure frame rate' }}
+        </button>
+      </div>
     }
   </div>
 
-  @if (view() === '3d') {
-    <div class="flex flex-wrap items-center gap-3 border-t border-line px-4 py-3">
-      <button type="button" class="btn-quiet" [disabled]="measuring()" (click)="measure()">
-        {{ measuring() ? 'Measuring for 5 seconds' : 'Measure frame rate' }}
+  <aside
+    class="glass z-10 p-4 min-[90rem]:col-start-2 min-[90rem]:row-span-3 min-[90rem]:row-start-1 min-[90rem]:overflow-y-auto lg:row-start-4"
+    aria-label="The selected finding"
+  >
+    @if (selected(); as finding) {
+      <h3 class="text-lg font-medium">Where it happens</h3>
+      @for (item of places(); track item.role) {
+        <div class="well mt-3 py-2 font-mono text-sm" [attr.data-fibre]="item.sink ? 'code' : null">
+          <p class="px-3 text-fg-muted">
+            {{ item.role }}: {{ item.place.what }} in
+            <span class="break-all">{{ item.place.file }}</span>
+          </p>
+          <p class="flex gap-3 px-3" [class.bg-beam-trace/20]="item.sink">
+            <span class="text-fg-muted">{{ item.place.line }}</span>
+            <code class="min-w-0 break-all whitespace-pre-wrap">{{ item.place.code }}</code>
+          </p>
+        </div>
+      }
+      <h3 class="mt-6 mb-3 text-lg font-medium">How it was tested</h3>
+      <app-exchange [events]="history()" [mounts]="mounts()" />
+    } @else {
+      <p class="text-fg-secondary">Nothing has happened yet.</p>
+    }
+  </aside>
+
+  <footer class="glass z-10 pb-2 min-[90rem]:col-start-1 lg:row-start-3">
+    <app-timeline
+      class="hidden sm:block"
+      [events]="events()"
+      [count]="count()"
+      [min]="roster()"
+      [finding]="selected()?.id ?? null"
+      (seek)="seek($event)"
+    />
+    <div class="flex flex-wrap items-center gap-2 px-4 pt-2">
+      <button
+        type="button"
+        class="btn-quiet"
+        [disabled]="count() === roster()"
+        (click)="seek(count() - 1)"
+      >
+        Back
       </button>
-      <p role="status" class="text-sm text-fg-secondary">
-        @if (frames(); as result) {
-          {{ result.framesPerSecond }} frames a second, {{ result.drawCalls }} draw calls,
-          {{ result.pixels }} pixels, {{ result.renderer }}
+      <button
+        type="button"
+        class="btn-quiet"
+        [disabled]="count() === events().length"
+        (click)="seek(count() + 1)"
+      >
+        Next
+      </button>
+      <p class="min-w-48 grow text-fg-secondary" aria-live="polite">
+        @if (latest(); as event) {
+          {{ sentence(event, name) }}
+        } @else {
+          Nothing has happened yet.
         }
       </p>
     </div>
-  }
+  </footer>
 </section>
+
+@if (sideBySide()) {
+  <app-light-fibre from="[data-fibre='sink']" to="[data-fibre='code']" />
+}

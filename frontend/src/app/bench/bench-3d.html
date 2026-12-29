@@ -1,68 +1,35 @@
-@if (unavailable()) {
-  <p class="p-4">This browser cannot draw the 3D bench. The 2D view shows the same findings.</p>
-}
-<div
-  class="relative aspect-[8/5] w-full @xl:aspect-[2/1] @3xl:aspect-[12/5]"
-  [class.hidden]="unavailable()"
->
-  <canvas #canvas class="block size-full" aria-hidden="true"></canvas>
+<canvas #canvas class="block h-full w-full" aria-hidden="true"></canvas>
 
-  @if (anchors(); as at) {
-    @for (element of narrow() ? [] : elements; track element.id) {
+<ul aria-label="On the bench">
+  @for (label of labels(); track label.id) {
+    <li class="bench-label" [style.left.px]="label.x" [style.top.px]="label.y">
+      <span class="block font-medium text-glass-text">{{ label.label }}</span>
+      @if (label.state) {
+        <span class="block text-sm">{{ label.state }}</span>
+      }
+    </li>
+  }
+</ul>
+
+@if (anchors(); as at) {
+  @if (model().finding; as finding) {
+    <p class="bench-label" [style.left.px]="at.source.x" [style.top.px]="at.source.y + 74">
+      <span class="block font-medium text-glass-text">Source</span>
+      <span class="block text-sm">{{ finding.source.what }}</span>
+    </p>
+    <span
+      class="absolute h-px w-px"
+      data-fibre="source"
+      [style.left.px]="at.source.x"
+      [style.top.px]="at.source.y"
+    ></span>
+    @if (finding.status !== 'false_positive') {
       <span
-        class="bench-label font-dense text-xs text-fg-secondary @3xl:text-sm"
-        aria-hidden="true"
-        [style.left.%]="at.elements[$index].x"
-        [style.top.%]="at.elements[$index].y"
-        >{{ element.label }}</span
-      >
-    }
-    @for (finding of findings(); track finding.id; let i = $index) {
-      @if (!narrow() && at.sources[i]; as source) {
-        <button
-          type="button"
-          class="bench-label bench-lane"
-          [class.bench-lane-on]="selected() === finding.id"
-          [style.left.%]="source.x - 3"
-          [style.top.%]="source.y"
-          [attr.aria-pressed]="selected() === finding.id"
-          [attr.aria-label]="'Finding ' + finding.lane + ': ' + finding.title"
-          (click)="picked.emit(finding.id)"
-        >
-          {{ finding.lane }}
-        </button>
-      }
-      @if (at.sinks[i]; as sink) {
-        <span
-          class="bench-label !translate-x-0 text-xs @3xl:text-sm"
-          [style.left.%]="sink.x + 1"
-          [style.top.%]="sink.y"
-        >
-          <app-status-marker [status]="finding.status" [wordHidden]="narrow()" />
-        </span>
-      }
+        class="absolute h-px w-px"
+        data-fibre="sink"
+        [style.left.px]="at.sink.x"
+        [style.top.px]="at.sink.y"
+      ></span>
     }
   }
-</div>
-
-@if (narrow() && !unavailable()) {
-  <p class="px-4 pb-2 text-sm text-fg-secondary">
-    Lenses, left to right: scanner, data flow, AI review, verification.
-  </p>
-  <ol class="border-t border-line">
-    @for (finding of findings(); track finding.id) {
-      <li class="border-b border-line last:border-b-0">
-        <button
-          type="button"
-          class="flex min-h-11 w-full flex-wrap items-center justify-between gap-x-4 px-4 py-2 text-left"
-          [class.bg-raised]="selected() === finding.id"
-          [attr.aria-pressed]="selected() === finding.id"
-          (click)="picked.emit(finding.id)"
-        >
-          <span>{{ finding.lane }}. {{ finding.title }}</span>
-          <app-status-marker [status]="finding.status" />
-        </button>
-      </li>
-    }
-  </ol>
 }

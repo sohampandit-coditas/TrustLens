@@ -7,25 +7,61 @@ export interface CodePlace {
   what: string;
   file: string;
   line: number;
+  /** The line of source itself, when the event carries it. */
+  code?: string;
 }
 
+/** Seconds from the start of the investigation. */
+export interface Timed {
+  at?: number;
+}
+
+export type Move = 'proposes' | 'challenges' | 'answers' | 'accepts' | 'rejects';
+
 /** Everything the bench can show. It draws nothing that no event says happened. */
-export type BenchEvent =
-  | {
-      kind: 'finding_opened';
-      finding: string;
-      title: string;
-      severity: Severity;
-      source: CodePlace;
-      sink: CodePlace;
-    }
-  | { kind: 'evidence_added'; finding: string; element: ElementId; note: string }
-  | { kind: 'evidence_missing'; finding: string; element: ElementId; note: string }
-  | { kind: 'challenged'; finding: string; element: ElementId; question: string }
-  | {
-      kind: 'status_changed';
-      finding: string;
-      status: FindingStatus;
-      element: ElementId;
-      reason: string;
-    };
+export type BenchEvent = Timed &
+  (
+    | {
+        kind: 'finding_opened';
+        finding: string;
+        title: string;
+        severity: Severity;
+        source: CodePlace;
+        sink: CodePlace;
+      }
+    | { kind: 'evidence_added'; finding: string; element: ElementId; note: string }
+    | { kind: 'evidence_missing'; finding: string; element: ElementId; note: string }
+    | { kind: 'challenged'; finding: string; element: ElementId; question: string }
+    | {
+        kind: 'status_changed';
+        finding: string;
+        status: FindingStatus;
+        element: ElementId;
+        reason: string;
+      }
+    | {
+        kind: 'agent_message';
+        finding: string;
+        from: string;
+        to: string;
+        move: Move;
+        text: string;
+      }
+  );
+
+/** What the agents and tools did, apart from any one finding. */
+export type CrewEvent = Timed &
+  (
+    | {
+        kind: 'agent_joined';
+        agent: string;
+        label: string;
+        row: 'front' | 'back';
+        /** The place on the beam this agent stands at, for the front row. */
+        station?: ElementId;
+      }
+    | { kind: 'agent_state'; agent: string; state: string }
+    | { kind: 'scan_ran'; tool: string; until: number }
+  );
+
+export type InvestigationEvent = BenchEvent | CrewEvent;

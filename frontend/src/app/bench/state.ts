@@ -1,5 +1,5 @@
 import { STATUS, FindingStatus, Severity } from '../ui/finding-status';
-import { BenchEvent, CodePlace, ElementId } from './events';
+import { BenchEvent, CodePlace, ElementId, InvestigationEvent } from './events';
 
 export const ELEMENTS: { id: ElementId; label: string }[] = [
   { id: 'scanner', label: 'Scanner' },
@@ -23,9 +23,12 @@ export interface Finding {
 }
 
 /** The bench after the given events, in the order they happened. */
-export function findingsFrom(events: readonly BenchEvent[]): Finding[] {
+export function findingsFrom(events: readonly InvestigationEvent[]): Finding[] {
   const findings = new Map<string, Finding>();
   for (const event of events) {
+    if (!('finding' in event)) {
+      continue;
+    }
     if (event.kind === 'finding_opened') {
       findings.set(event.finding, {
         id: event.finding,
@@ -75,8 +78,19 @@ function elementName(id: ElementId): string {
 }
 
 /** One plain sentence per event, for the text view and screen readers. */
-export function describe(event: BenchEvent): string {
+export function describe(
+  event: InvestigationEvent,
+  name: (agent: string) => string = (agent) => agent,
+): string {
   switch (event.kind) {
+    case 'agent_joined':
+      return `${event.label} joined the investigation.`;
+    case 'agent_state':
+      return `${name(event.agent)}: ${event.state}.`;
+    case 'scan_ran':
+      return `${event.tool} scanned the code.`;
+    case 'agent_message':
+      return `${name(event.from)} ${event.move}, to ${name(event.to)}: ${event.text}`;
     case 'finding_opened':
       return `${event.title}: opened, from ${event.source.what} to ${event.sink.what}.`;
     case 'evidence_added':

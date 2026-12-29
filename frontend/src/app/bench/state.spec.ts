@@ -32,7 +32,9 @@ describe('bench state', () => {
   });
 
   it('gives every event a sentence', () => {
-    expect(SAMPLE_EVENTS.map(sentence).every((text) => text.length > 20)).toBe(true);
+    expect(SAMPLE_EVENTS.map((event) => sentence(event)).every((text) => text.length > 20)).toBe(
+      true,
+    );
   });
 });
 

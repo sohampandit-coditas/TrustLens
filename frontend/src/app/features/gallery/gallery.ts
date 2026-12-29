@@ -1,18 +1,25 @@
-import { Component } from '@angular/core';
+import { Component, computed, signal } from '@angular/core';
 
+import { AGENT_SAMPLE_EVENTS } from '../../bench/agent-sample-events';
 import { Bench } from '../../bench/bench';
 import { SAMPLE_EVENTS } from '../../bench/sample-events';
+import { MiniBeam } from '../../ui/mini-beam';
 import { FindingStatus, STATUS, Severity } from '../../ui/finding-status';
 import { SeverityTag } from '../../ui/severity-tag';
 import { StatusMarker } from '../../ui/status-marker';
 
 @Component({
   selector: 'app-gallery',
-  imports: [Bench, SeverityTag, StatusMarker],
+  imports: [Bench, MiniBeam, SeverityTag, StatusMarker],
   templateUrl: './gallery.html',
 })
 export class Gallery {
-  protected readonly events = SAMPLE_EVENTS;
+  protected readonly agents = signal(true);
+  protected readonly events = computed(() => (this.agents() ? AGENT_SAMPLE_EVENTS : SAMPLE_EVENTS));
+  protected readonly crews = [
+    { label: 'Agents', agents: true },
+    { label: 'Scanners only', agents: false },
+  ];
   protected readonly states = Object.entries(STATUS).map(([id, state]) => ({
     id: id as FindingStatus,
     ...state,
