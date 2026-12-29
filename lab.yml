@@ -32,6 +32,4 @@ secrets:
   # Coditas sign-in. Register a Potato client with callback ${LAB_URL}/api/v1/auth/callback
   - POTATO_CLIENT_ID
   - POTATO_CLIENT_SECRET
-
-# Optional, set in the Lab when ready:
-#   RUNNER_TOKEN   lets a scanner connect, at least 32 characters
+  - RUNNER_TOKEN                 # shared with the scanner, at least 32 characters
