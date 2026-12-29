@@ -63,9 +63,7 @@ def test_sign_in_allowed(request: Request, settings: Settings) -> bool:
     )
 
 
-def open_session(
-    response: Response, session: SessionDep, user: User, settings: Settings
-) -> None:
+def open_session(response: Response, session: SessionDep, user: User, settings: Settings) -> None:
     """Commit a new session and hand the browser its two cookies."""
     token, csrf = accounts.start_session(session, user, settings.session_hours)
     session.commit()
