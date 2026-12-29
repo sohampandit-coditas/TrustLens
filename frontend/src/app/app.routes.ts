@@ -1,9 +1,9 @@
 import { Routes } from '@angular/router';
 
-import { canInvite, canAddCodebase, signedIn } from './core/auth/guards';
-import { CommandCentre } from './features/command-centre/command-centre';
+import { canInvite, signedIn } from './core/auth/guards';
+import { Home } from './features/home/home';
 import { People } from './features/people/people';
-import { Projects } from './features/projects/projects';
+import { Report } from './features/report/report';
 import { SignIn } from './features/sign-in/sign-in';
 import { SystemStatus } from './features/system-status/system-status';
 import { Shell } from './layout/shell';
@@ -16,19 +16,9 @@ export const routes: Routes = [
     component: Shell,
     canActivate: [signedIn],
     children: [
-      { path: '', component: CommandCentre, title: 'Command Centre · TrustLens' },
-      {
-        path: 'projects',
-        component: Projects,
-        canActivate: [canAddCodebase],
-        title: 'Projects · TrustLens',
-      },
+      { path: '', component: Home, title: 'Home · TrustLens' },
+      { path: 'report/:id', component: Report, title: 'Report · TrustLens' },
       { path: 'people', component: People, canActivate: [canInvite], title: 'People · TrustLens' },
-      {
-        path: 'gallery',
-        loadComponent: () => import('./features/gallery/gallery').then((m) => m.Gallery),
-        title: 'Design gallery · TrustLens',
-      },
     ],
   },
   { path: '**', redirectTo: '' },

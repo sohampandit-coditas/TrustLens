@@ -1,0 +1,120 @@
+@if (!check()) {
+  <section class="home-start on-scene" aria-labelledby="home-title">
+    <h1 id="home-title">Check a codebase</h1>
+    <p class="lead">Finds security problems and slow code, then gives you a report.</p>
+
+    @if (me(); as user) {
+      @if (!user.features.add_codebase) {
+        <p class="home-form">You need an invite to check code. Ask the owner for one.</p>
+      } @else if (user.features.intake === 'zip') {
+        <form class="home-form" (submit)="upload($event, file)" novalidate>
+          <label for="archive">ZIP file of the code</label>
+          <div class="home-row">
+            <input #file id="archive" type="file" accept=".zip" class="field home-field" />
+            <button type="submit" class="btn-main" [disabled]="starting()">Check it</button>
+          </div>
+        </form>
+      } @else {
+        <form class="home-form" (submit)="submit($event, repository)" novalidate>
+          <label for="repository">Public GitHub repository</label>
+          <div class="home-row">
+            <input
+              #repository
+              id="repository"
+              type="text"
+              class="field home-field"
+              placeholder="owner/repository"
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+              maxlength="140"
+            />
+            <button type="submit" class="btn-main" [disabled]="starting()">Check it</button>
+          </div>
+        </form>
+      }
+    }
+    <p class="home-error" role="alert">{{ error() }}</p>
+  </section>
+
+  @if (me()?.features?.add_codebase) {
+    <section class="glass home-recent" aria-labelledby="recent-title">
+      <h2 id="recent-title">Your reports</h2>
+      @if (recent.hasValue()) {
+        <ul>
+          @for (item of recent.value().items; track item.id) {
+            <li>
+              @if (item.counts) {
+                <a [routerLink]="['/report', item.id]">
+                  <b>{{ item.repository }}</b>
+                  <span>{{ summary(item) }}</span>
+                </a>
+              } @else {
+                <a routerLink="/" [queryParams]="{ check: item.id }">
+                  <b>{{ item.repository }}</b>
+                  <span>{{ summary(item) }}</span>
+                </a>
+              }
+            </li>
+          } @empty {
+            <li class="home-empty">Nothing yet. Your first report will be listed here.</li>
+          }
+        </ul>
+      } @else if (recent.error()) {
+        <p class="home-empty">Your reports could not be loaded.</p>
+      } @else {
+        <p class="home-empty">Loading your reports.</p>
+      }
+    </section>
+  }
+} @else {
+  <div class="live-words on-scene">
+    <p class="lead">{{ feed.check()?.repository }}</p>
+    <div aria-live="polite">
+      <h1>{{ words()?.title }}</h1>
+      <p class="lead">{{ words()?.line }}</p>
+    </div>
+    <p role="alert" class="home-error">{{ error() ?? feed.error() }}</p>
+  </div>
+
+  @if (words()?.outcome === 'ready' && feed.check()?.counts; as counts) {
+    <section #result class="glass live-result" aria-label="Result">
+      <h2>Your report is ready</h2>
+      <ul>
+        <li>
+          <b>{{ counts.problems }}</b> {{ counts.problems === 1 ? 'problem' : 'problems' }} to fix
+        </li>
+        <li>
+          <b>{{ counts.faster }}</b> {{ counts.faster === 1 ? 'way' : 'ways' }} to make it faster
+        </li>
+        <li>
+          <b>{{ counts.false_alarms }}</b>
+          {{ counts.false_alarms === 1 ? 'false alarm' : 'false alarms' }} removed
+        </li>
+        @if (counts.worth_a_look) {
+          <li>
+            <b>{{ counts.worth_a_look }}</b> worth a look: we could not confirm it
+          </li>
+        }
+      </ul>
+      <a
+        class="btn-main"
+        [href]="'/api/v1/investigations/' + check() + '/report?download=true'"
+        download
+      >
+        Download report
+      </a>
+      <a class="btn" [routerLink]="['/report', check()]">Read it here</a>
+    </section>
+  }
+
+  <div class="live-actions">
+    @if (running()) {
+      <button type="button" class="btn" (click)="stop()">Stop</button>
+    } @else if (words() && words()!.outcome !== 'running') {
+      <a class="btn" routerLink="/">Check another</a>
+    } @else if (feed.error()) {
+      <a class="btn" routerLink="/">Back to Home</a>
+    }
+  </div>
+}

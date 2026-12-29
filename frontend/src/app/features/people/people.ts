@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { FormField, form, required, submit } from '@angular/forms/signals';
 
 import { Api } from '../../core/api/api';
@@ -8,6 +8,7 @@ import { listInvites } from '../../core/api/fn/invites/list-invites';
 import { CreatedInvite } from '../../core/api/models/created-invite';
 import { InviteSummary } from '../../core/api/models/invite-summary';
 import { problemText } from '../../core/problem';
+import { BenchStore } from '../../scene/bench-store';
 
 const STATES = { pending: 'Waiting', accepted: 'Accepted', expired: 'Expired' } as const;
 
@@ -33,6 +34,9 @@ export class People {
   });
 
   constructor() {
+    const bench = inject(BenchStore);
+    bench.quiet.set(true);
+    inject(DestroyRef).onDestroy(() => bench.quiet.set(false));
     void this.load();
   }
 

@@ -1,15 +1,10 @@
-<div class="max-w-3xl">
+<div class="page">
   <h1 class="text-2xl font-semibold">People</h1>
   <p class="mt-2 text-fg-secondary">
     Invited employees can add GitHub repositories. TrustLens does not send the link; you do.
   </p>
 
-  <form
-    class="glass mt-6 flex flex-wrap items-end gap-3 p-4"
-    data-fibre="decision"
-    (submit)="invite($event)"
-    novalidate
-  >
+  <form class="glass mt-6 flex flex-wrap items-end gap-3 p-4" (submit)="invite($event)" novalidate>
     <div class="grow">
       <label for="invite-email" class="block">Coditas email address</label>
       <input

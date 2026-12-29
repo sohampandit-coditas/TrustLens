@@ -1,0 +1,76 @@
+<ng-template #words let-spans>
+  @for (span of spans; track $index) {
+    @if (span.code) {
+      <code>{{ span.text }}</code>
+    } @else if (span.bold) {
+      <b>{{ span.text }}</b>
+    } @else {
+      <span>{{ span.text }}</span>
+    }
+  }
+</ng-template>
+
+<ng-template #body let-blocks>
+  @for (block of blocks; track $index) {
+    @switch (block.kind) {
+      @case ('code') {
+        <pre class="well" tabindex="0"><code>{{ block.text }}</code></pre>
+      }
+      @case ('list') {
+        <ul>
+          @for (item of block.items; track $index) {
+            <li><ng-container *ngTemplateOutlet="words; context: { $implicit: item }" /></li>
+          }
+        </ul>
+      }
+      @case ('text') {
+        <p><ng-container *ngTemplateOutlet="words; context: { $implicit: block.spans }" /></p>
+      }
+    }
+  }
+</ng-template>
+
+<article class="glass paper">
+  @if (page(); as report) {
+    <div class="paper-top">
+      <div>
+        <h1>{{ report.title }}</h1>
+        <ng-container *ngTemplateOutlet="body; context: { $implicit: report.intro }" />
+      </div>
+      <a
+        class="btn-main"
+        [href]="'/api/v1/investigations/' + id() + '/report?download=true'"
+        download
+      >
+        Download report
+      </a>
+    </div>
+
+    @for (section of report.sections; track $index) {
+      <section>
+        <h2>{{ section.title }}</h2>
+        <ng-container *ngTemplateOutlet="body; context: { $implicit: section.blocks }" />
+        @for (entry of section.entries; track $index) {
+          <details>
+            <summary>
+              <span class="entry-name">
+                <b>{{ entry.title }}</b>
+                <span class="entry-where">
+                  <ng-container *ngTemplateOutlet="words; context: { $implicit: entry.where }" />
+                </span>
+              </span>
+              <span class="entry-level {{ entry.tone }}">{{ entry.level }}</span>
+            </summary>
+            <ng-container *ngTemplateOutlet="body; context: { $implicit: entry.blocks }" />
+          </details>
+        }
+      </section>
+    }
+  } @else if (markdown.error()) {
+    <h1>No report here</h1>
+    <p>It does not exist, is not yours, or the check has not finished.</p>
+    <p><a class="link" routerLink="/">Back to Home</a></p>
+  } @else {
+    <p>Loading the report.</p>
+  }
+</article>
