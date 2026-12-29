@@ -7,7 +7,7 @@ from typing import Annotated, Any
 import httpx
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 
@@ -21,9 +21,9 @@ from app.api.deps import (
     SettingsDep,
 )
 from app.api.paging import Limit, Page, read_page
-from app.db.models import Codebase, Investigation, Project, Runner
+from app.db.models import Codebase, Finding, Investigation, Project, Report, Runner
 from app.domain.intake import BadName, Mode
-from app.services import audit, intake, jobs
+from app.services import audit, intake, jobs, pipeline
 from app.services.github import github_client
 from app.services.storage import Storage
 
@@ -229,11 +229,19 @@ def read_investigation(investigation: InvestigationDep) -> InvestigationOut:
 
 
 @router.post("/investigations/{investigation_id}/cancel")
-def cancel_investigation(investigation: InvestigationDep, session: SessionDep) -> InvestigationOut:
+def cancel_investigation(
+    investigation: InvestigationDep, session: SessionDep, settings: SettingsDep
+) -> InvestigationOut:
+    """Stop it. Nothing of the run is kept and the code is deleted at once."""
+    # Locked so the worker cannot move it on between the check and the change.
+    session.refresh(investigation, with_for_update={"of": Investigation})
     try:
         jobs.cancel(session, investigation)
     except intake.Refused as refusal:
         raise HTTPException(refusal.status, str(refusal)) from refusal
+    session.execute(delete(Finding).where(Finding.investigation_id == investigation.id))
+    session.execute(delete(Report).where(Report.investigation_id == investigation.id))
+    pipeline.delete_code(session, Storage(settings.data_dir), investigation.codebase)
     session.commit()
     session.refresh(investigation)
     return InvestigationOut.model_validate(investigation)

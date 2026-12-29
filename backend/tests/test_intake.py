@@ -437,8 +437,9 @@ def test_a_result_is_stored_and_the_gaps_are_named(
     assert scanner.report(job).json() == {"result": "stored"}
 
     item = listed(member, project)
-    assert (item["status"], item["investigation"]["status"]) == ("ready", "complete_with_gaps")
-    assert "No scanners have run" in item["investigation"]["gaps"][0]
+    # The worker finishes the run; until then it is still being scanned.
+    assert (item["status"], item["investigation"]["status"]) == ("ready", "scanning")
+    assert "did not run" in item["investigation"]["gaps"][0]
     assert (item["summary"]["symbol_count"], item["summary"]["secret_count"]) == (1, 1)
     assert storage.snapshot(uuid.UUID(codebase)).is_file()
     assert [f.path for f in db.scalars(select(CodeFile))] == ["app.py"]
@@ -573,13 +574,14 @@ def test_cleanup_spares_an_upload_in_progress_and_removes_what_is_left_over(
     assert storage.stored() == [fresh]
 
 
-def test_code_from_a_cancelled_run_goes_after_a_day(
+def test_code_from_a_failed_run_goes_after_a_day(
     member: TestClient, project: str, settings: Settings, db: Session, storage: Storage
 ) -> None:
     settings.profile = "private"
     codebase = upload(member, project, zipped({"a.py": "1"})).json()["id"]
-    investigation = investigate(member, codebase).json()["id"]
-    member.post(f"/api/v1/investigations/{investigation}/cancel")
+    investigate(member, codebase)
+    db.execute(update(Investigation).values(status="failed"))
+    db.commit()
     jobs.sweep(db, storage)
     assert storage.stored() == [uuid.UUID(codebase)]
 
@@ -588,3 +590,16 @@ def test_code_from_a_cancelled_run_goes_after_a_day(
     jobs.sweep(db, storage)
 
     assert not storage.stored()
+
+
+def test_stopping_deletes_the_code_at_once(
+    member: TestClient, project: str, settings: Settings, storage: Storage
+) -> None:
+    settings.profile = "private"
+    codebase = upload(member, project, zipped({"a.py": "1"})).json()["id"]
+    investigation = investigate(member, codebase).json()["id"]
+
+    assert member.post(f"/api/v1/investigations/{investigation}/cancel").status_code == 200
+
+    assert not storage.stored()
+    assert investigate(member, codebase).status_code == 409

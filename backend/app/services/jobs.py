@@ -16,7 +16,7 @@ from app.domain.intake import (
     Mode,
     Origin,
 )
-from app.services import results
+from app.services import events, results
 from app.services.intake import Refused, reject
 from app.services.storage import Storage
 
@@ -38,7 +38,8 @@ def start(session: Session, codebase: Codebase, user: User, mode: Mode) -> Inves
         raise Refused(422, "Only scanners-only investigations exist so far.")
     if codebase.status == CodebaseStatus.REJECTED:
         raise Refused(409, "That codebase was refused and cannot be investigated.")
-    if codebase.origin == Origin.ZIP and codebase.status == CodebaseStatus.READY:
+    used = codebase.status == CodebaseStatus.READY or codebase.purged_at
+    if codebase.origin == Origin.ZIP and used:
         raise Refused(409, "The uploaded ZIP has been deleted. Upload it again.")
     # Locks the user's row so two requests cannot both pass the counts.
     session.execute(select(User.id).where(User.id == user.id).with_for_update())
@@ -67,9 +68,12 @@ def start(session: Session, codebase: Codebase, user: User, mode: Mode) -> Inves
 
 
 def cancel(session: Session, investigation: Investigation) -> None:
-    if investigation.status not in RUNNING:
+    # Once the report is stored there is nothing left to stop, only to delete.
+    if investigation.status not in RUNNING or investigation.status == InvestigationStatus.PURGING:
         raise Refused(409, "That investigation is not running.")
     investigation.status = InvestigationStatus.CANCELLED
+    investigation.raw = None
+    events.status_changed(session, investigation)
     session.execute(
         update(ScanJob)
         .where(
@@ -119,7 +123,9 @@ def claim(session: Session, runner: Runner) -> ScanJob | None:
         job.status, job.runner_id = JobStatus.LEASED, runner.id
         job.lease_expires_at = now + LEASE
         job.claims += 1
-        job.investigation.status = InvestigationStatus.SCANNING
+        if job.investigation.status == InvestigationStatus.QUEUED:
+            job.investigation.status = InvestigationStatus.SCANNING
+            events.status_changed(session, job.investigation)
         return job
     return None
 
@@ -155,8 +161,20 @@ def finish(
         results.store(session, storage, codebase, report, snapshot)
         job.status = JobStatus.SUCCEEDED
         codebase.status, codebase.reason = CodebaseStatus.READY, None
-        investigation.status = InvestigationStatus.COMPLETE_WITH_GAPS
+        # Still "scanning": the worker adds the advisories, writes the report and finishes.
         investigation.gaps = results.gaps_of(report)
+        investigation.notes = results.notes_of(report)
+        investigation.raw = results.raw_of(report)
+        session.add_all(
+            ScanJob(
+                investigation_id=investigation.id,
+                tool=found.tool,
+                status=JobStatus.SUCCEEDED if found.status == "succeeded" else JobStatus.FAILED,
+                stats={"version": found.version, "exit_code": found.exit_code},
+                error=found.reason and found.reason[:500],
+            )
+            for found in report.tools
+        )
         # The archive is no longer needed once the results are stored.
         storage.upload(codebase.id).unlink(missing_ok=True)
     elif report.outcome == "refused":
@@ -205,3 +223,4 @@ def _give_up(session: Session, job: ScanJob, reason: str) -> None:
     job.status, job.error = JobStatus.FAILED, reason[:500]
     job.investigation.status = InvestigationStatus.FAILED
     job.investigation.reason = reason[:500]
+    events.status_changed(session, job.investigation)

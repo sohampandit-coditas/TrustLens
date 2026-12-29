@@ -26,6 +26,11 @@ class Mode(StrEnum):
 class InvestigationStatus(StrEnum):
     QUEUED = "queued"
     SCANNING = "scanning"
+    #: The scanners are done; the report is being written.
+    REPORTING = "reporting"
+    #: The report is stored and the code is being deleted.
+    PURGING = "purging"
+    COMPLETE = "complete"
     COMPLETE_WITH_GAPS = "complete_with_gaps"
     FAILED = "failed"
     CANCELLED = "cancelled"
@@ -38,7 +43,13 @@ class JobStatus(StrEnum):
     FAILED = "failed"
 
 
-RUNNING = (InvestigationStatus.QUEUED, InvestigationStatus.SCANNING)
+RUNNING = (
+    InvestigationStatus.QUEUED,
+    InvestigationStatus.SCANNING,
+    InvestigationStatus.REPORTING,
+    InvestigationStatus.PURGING,
+)
+FINISHED = (InvestigationStatus.COMPLETE, InvestigationStatus.COMPLETE_WITH_GAPS)
 
 #: Licences approved by the Open Source Initiative, as GitHub names them.
 OPEN_LICENCES = frozenset(

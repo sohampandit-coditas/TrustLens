@@ -34,6 +34,9 @@ class Settings(BaseSettings):
     potato_client_id: str | None = None
     potato_client_secret: SecretStr | None = None
 
+    # Known vulnerabilities. Only this address, or one on this machine for tests.
+    osv_url: str = "https://api.osv.dev"
+
     # public: open-source GitHub repositories only. private: ZIP uploads only.
     profile: Literal["public", "private"] = "public"
     # Shared with the scanner process, which holds nothing else. Without it no scanner can connect.
@@ -65,6 +68,8 @@ class Settings(BaseSettings):
                 raise ValueError("TEST_SIGN_IN cannot be enabled on Coditas Lab")
         if self.runner_token and len(self.runner_token.get_secret_value()) < 32:
             raise ValueError("RUNNER_TOKEN must be at least 32 characters")
+        if self.osv_url != "https://api.osv.dev" and not is_loopback_url(self.osv_url):
+            raise ValueError("OSV_URL may only be changed to an address on this machine")
         issuer = urlsplit(self.potato_issuer)
         if issuer.scheme != "https" and not is_loopback_url(self.potato_issuer):
             raise ValueError("POTATO_ISSUER must use https")

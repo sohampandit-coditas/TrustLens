@@ -19,7 +19,7 @@ from app.domain.intake import (
     check_reference,
     parse_repository,
 )
-from app.services import github
+from app.services import events, github
 from app.services.storage import Storage
 
 logger = logging.getLogger(__name__)
@@ -151,6 +151,7 @@ def reject(session: Session, codebase: Codebase, reason: str) -> None:
     for investigation in session.scalars(running):
         investigation.status = InvestigationStatus.FAILED
         investigation.reason = reason[:500]
+        events.status_changed(session, investigation)
 
 
 def _fill(codebase: Codebase, found: github.Repository) -> None:

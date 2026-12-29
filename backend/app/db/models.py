@@ -18,6 +18,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Changing, Record
 from app.domain.access import Role, UserStatus
+from app.domain.findings import EFFECTS, SEVERITIES, Category, FindingStatus
 from app.domain.intake import CodebaseStatus, InvestigationStatus, JobStatus, Mode, Origin
 
 
@@ -153,6 +154,12 @@ class Investigation(Changing):
     status: Mapped[str] = mapped_column(String(24))
     reason: Mapped[str | None] = mapped_column(String(500))
     gaps: Mapped[list[str]] = mapped_column(JSONB, default=list)
+    #: What this kind of check never looks at. Listed in the report, not a gap.
+    notes: Mapped[list[str]] = mapped_column(JSONB, default=list, server_default="[]")
+    #: The scanners' output, held only until the report is written.
+    raw: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
+    #: The numbers on the result screen.
+    counts: Mapped[dict[str, int] | None] = mapped_column(JSONB(none_as_null=True))
 
     codebase: Mapped[Codebase] = relationship(lazy="joined")
 
@@ -190,3 +197,87 @@ class ScanJob(Changing):
     error: Mapped[str | None] = mapped_column(String(500))
 
     investigation: Mapped[Investigation] = relationship()
+
+
+class AgentEvent(Record):
+    """Append-only. What happened, in order, for the live view."""
+
+    __tablename__ = "agent_events"
+    __table_args__ = (UniqueConstraint("investigation_id", "seq"),)
+
+    investigation_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("investigations.id", ondelete="CASCADE")
+    )
+    seq: Mapped[int]
+    type: Mapped[str] = mapped_column(String(32))
+    payload: Mapped[dict[str, Any]] = mapped_column(JSONB)
+
+
+class Finding(Record):
+    __tablename__ = "findings"
+    __table_args__ = (
+        CheckConstraint(one_of("category", Category), name="category"),
+        CheckConstraint(one_of("status", FindingStatus), name="status"),
+        CheckConstraint(f"severity IN {SEVERITIES!r}", name="severity"),
+        CheckConstraint(f"expected_effect IN {EFFECTS!r}", name="expected_effect"),
+        # A problem has a severity and a speed-up an expected effect. Never both, never neither.
+        CheckConstraint(
+            "(category = 'security') = (severity IS NOT NULL) AND "
+            "(category = 'optimisation') = (expected_effect IS NOT NULL)",
+            name="severity_or_effect",
+        ),
+        UniqueConstraint("investigation_id", "fingerprint"),
+    )
+
+    investigation_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("investigations.id", ondelete="CASCADE")
+    )
+    #: Order in the report: worst first.
+    position: Mapped[int]
+    category: Mapped[str] = mapped_column(String(16))
+    kind: Mapped[str] = mapped_column(String(64))
+    status: Mapped[str] = mapped_column(String(24))
+    title: Mapped[str] = mapped_column(String(300))
+    severity: Mapped[str | None] = mapped_column(String(16))
+    expected_effect: Mapped[str | None] = mapped_column(String(16))
+    description: Mapped[str] = mapped_column(Text)
+    impact: Mapped[str] = mapped_column(Text)
+    remediation: Mapped[str] = mapped_column(Text)
+    discovered_by: Mapped[str] = mapped_column(String(300))
+    details: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    fingerprint: Mapped[str] = mapped_column(String(64))
+
+
+class Evidence(Record):
+    """The cited lines, kept after the code is deleted."""
+
+    __tablename__ = "evidence"
+
+    finding_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("findings.id", ondelete="CASCADE"), index=True
+    )
+    position: Mapped[int]
+    path: Mapped[str] = mapped_column(Text)
+    line: Mapped[int]
+    start_line: Mapped[int]
+    excerpt_redacted: Mapped[list[str]] = mapped_column(JSONB, default=list)
+
+
+class Report(Record):
+    __tablename__ = "reports"
+
+    investigation_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("investigations.id", ondelete="CASCADE"), unique=True
+    )
+    markdown: Mapped[str] = mapped_column(Text)
+    sha256: Mapped[str] = mapped_column(String(64))
+
+
+class OsvCache(Record):
+    """api.osv.dev answers, kept for a day. Public data only."""
+
+    __tablename__ = "osv_cache"
+
+    key: Mapped[str] = mapped_column(Text, unique=True)
+    payload: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    fetched_at: Mapped[datetime]

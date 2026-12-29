@@ -3,7 +3,7 @@
 import hmac
 import time
 import uuid
-from typing import Annotated, BinaryIO
+from typing import Annotated, BinaryIO, Literal
 
 import httpx
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
@@ -17,8 +17,8 @@ from app.api.deps import SessionDep, SettingsDep
 from app.core.config import Settings
 from app.core.security import digest, keyed_digest
 from app.db.models import ScanJob
-from app.domain.intake import Origin
-from app.services import intake, jobs, results
+from app.domain.intake import InvestigationStatus, JobStatus, Origin
+from app.services import events, intake, jobs, results
 from app.services.github import github_client
 from app.services.storage import Storage
 
@@ -122,6 +122,18 @@ def read_archive(job: JobDep, settings: SettingsDep) -> FileResponse:
 def heartbeat(job: JobDep, session: SessionDep) -> None:
     jobs.heartbeat(job)
     session.commit()
+
+
+class Stage(BaseModel):
+    stage: Literal["scanning"]
+
+
+@router.post("/jobs/{job_id}/stage", status_code=204)
+def post_stage(body: Stage, job: JobDep, session: SessionDep) -> None:
+    """The code has arrived and been unpacked, so the first stage is over."""
+    if job.status == JobStatus.LEASED and job.investigation.status == InvestigationStatus.SCANNING:
+        events.stage_finished(session, job.investigation, "code")
+        session.commit()
 
 
 class Stored(BaseModel):

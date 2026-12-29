@@ -40,7 +40,10 @@ env -i HOME="$HOME" PATH=/usr/local/bin:/usr/bin:/bin \
   RUNNER_TOKEN="$RUNNER_TOKEN" BACKEND_URL="http://localhost:$port" \
   runner/.venv/bin/python -m runner.client.main &
 scanner=$!
-trap 'kill "$scanner" 2>/dev/null || true' EXIT
+# The worker turns scanner results into reports.
+(cd backend && exec uv run --no-sync python -m app.worker) &
+worker=$!
+trap 'kill "$scanner" "$worker" 2>/dev/null || true' EXIT
 
 echo
 echo "TrustLens: http://localhost:$port  (Ctrl+C to stop)"

@@ -34,6 +34,10 @@ ACCESS = {
     ("post", "/api/v1/codebases/{codebase_id}/investigations"): "member",
     ("get", "/api/v1/investigations/{investigation_id}"): "member",
     ("post", "/api/v1/investigations/{investigation_id}/cancel"): "member",
+    ("post", "/api/v1/checks"): "member",
+    ("get", "/api/v1/checks"): "member",
+    ("get", "/api/v1/checks/{investigation_id}"): "member",
+    ("get", "/api/v1/investigations/{investigation_id}/report"): "member",
     ("get", "/api/v1/invites"): "owner",
     ("post", "/api/v1/invites"): "owner",
 }

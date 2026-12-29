@@ -57,6 +57,8 @@ class Inventory(BaseModel):
     languages: dict[Short, Count] = Field(max_length=50)
     symbols: dict[FilePath, list[Symbol]] = Field(max_length=20_000)
     lfs_files: list[FilePath] = Field(max_length=20_000)
+    #: Top-level package names the code imports.
+    imports: list[Short] = Field(default=[], max_length=5000)
 
 
 class Notes(BaseModel):
@@ -74,6 +76,38 @@ class Secret(BaseModel):
     end_line: Count
 
 
+class ToolFinding(BaseModel):
+    rule: Short
+    path: FilePath
+    line: Count
+    end_line: Count
+    kind: Short | None = None
+    possible: bool = False
+    severity: Short | None = None
+    confidence: Short | None = None
+    title: Short = ""
+    message: Short = ""
+    fix: Short = ""
+
+
+class ToolResult(BaseModel):
+    tool: Literal["opengrep", "bandit", "ruff", "trivy", "osv-scanner", "syft"]
+    status: Literal["succeeded", "failed", "timed_out", "unreadable"]
+    exit_code: int | None = None
+    reason: Short | None = None
+    version: Annotated[str, StringConstraints(max_length=100)] = ""
+    findings: list[ToolFinding] = Field(default=[], max_length=10_000)
+    unread: list[FilePath] = Field(default=[], max_length=200)
+
+
+class Package(BaseModel):
+    ecosystem: Annotated[str, StringConstraints(max_length=40)]
+    name: Annotated[str, StringConstraints(min_length=1, max_length=214)]
+    version: Annotated[str, StringConstraints(max_length=100)]
+    manifest: FilePath
+    dev: bool = False
+
+
 class Report(BaseModel):
     outcome: Literal["succeeded", "refused", "failed"]
     reason: Short | None = None
@@ -81,6 +115,8 @@ class Report(BaseModel):
     inventory: Inventory | None = None
     notes: Notes = Notes()
     secrets: list[Secret] = Field(default=[], max_length=5000)
+    tools: list[ToolResult] = Field(default=[], max_length=6)
+    packages: list[Package] = Field(default=[], max_length=20_000)
 
     @model_validator(mode="after")
     def complete(self) -> Self:
@@ -128,23 +164,80 @@ def store(
     }
 
 
+#: What each scanner was looking for, in words a person knows.
+TOOL_WORDS = {
+    "opengrep": "Tracing user input through the code",
+    "bandit": "Python security patterns",
+    "ruff": "Python security and speed patterns",
+    "trivy": "Configuration files such as Dockerfiles",
+    "osv-scanner": "Listing installed packages",
+    "syft": "Second list of installed packages",
+}
+TOOL_ENDS = {
+    "failed": "failed",
+    "timed_out": "ran out of time or memory",
+    "unreadable": "gave a result that could not be read",
+}
+#: Languages the code rules know. Others are listed as not checked.
+CODE_LANGUAGES = frozenset({"python", "javascript", "typescript", "tsx", "c_sharp", "csharp"})
+PROGRAMMING = CODE_LANGUAGES | {"java", "go", "ruby", "php", "rust", "kotlin", "swift", "c", "cpp"}
+
+
 def gaps_of(report: Report) -> list[str]:
-    """What was not looked at, in words."""
+    """What should have been checked and was not, in words."""
     inventory, notes = report.inventory, report.notes
     assert inventory is not None  # noqa: S101
-    gaps = ["No scanners have run yet: finding vulnerabilities is not built."]
+    gaps = []
+    ran = {result.tool for result in report.tools}
+    for tool, words in TOOL_WORDS.items():
+        if tool not in ran:
+            gaps.append(f"{words}: did not run.")
+    for result in report.tools:
+        words = TOOL_WORDS[result.tool]
+        if result.status != "succeeded":
+            detail = f" {result.reason}" if result.reason else ""
+            gaps.append(f"{words}: {TOOL_ENDS[result.status]}.{detail}")
+        elif result.unread:
+            listed = ", ".join(result.unread[:5])
+            gaps.append(f"{words}: {len(result.unread)} files could not be read ({listed}).")
     if any(entry.path.rsplit("/", 1)[-1] == ".gitmodules" for entry in inventory.files):
         gaps.append("Submodules are not part of the download, so their code is missing.")
     if inventory.lfs_files:
         gaps.append(f"{len(inventory.lfs_files)} Git LFS files hold only a pointer.")
     if notes.nested_archives:
         gaps.append(f"{len(notes.nested_archives)} archives inside the code were not opened.")
-    if notes.scanner_settings_left_out:
-        gaps.append("The repository's own secret-scanner settings were ignored.")
     large = sum(1 for e in inventory.files if not e.stored and e.language and e.size > 2**21)
     if large:
         gaps.append(f"{large} source files over 2 MB were not kept.")
     return gaps
+
+
+def notes_of(report: Report) -> list[str]:
+    """What this kind of check never looks at, for this codebase."""
+    inventory = report.inventory
+    assert inventory is not None  # noqa: S101
+    notes = []
+    other = sorted(set(inventory.languages) & (PROGRAMMING - CODE_LANGUAGES))
+    if other:
+        notes.append(f"No code rules for {', '.join(other)}: only packages and settings.")
+    if any(p.rsplit("/", 1)[-1] == "requirements.txt" for p in inventory.manifests):
+        notes.append("Packages that requirements.txt pulls in indirectly were not looked up.")
+    notes.append("Vendored and minified files were not scanned.")
+    if report.notes.scanner_settings_left_out:
+        notes.append("The repository's own scanner settings were ignored.")
+    notes.append("Nothing was run, so speed was not measured and no attack was tried.")
+    return notes
+
+
+def raw_of(report: Report) -> dict:
+    """What the worker needs to make findings. Dropped once the report is stored."""
+    assert report.inventory is not None  # noqa: S101
+    return {
+        "tools": [result.model_dump(exclude_defaults=False) for result in report.tools],
+        "packages": [package.model_dump() for package in report.packages],
+        "secrets": [secret.model_dump() for secret in report.secrets],
+        "imports": report.inventory.imports,
+    }
 
 
 def _check_snapshot(path, expected: set[str]) -> None:
