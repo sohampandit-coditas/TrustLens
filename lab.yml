@@ -1,0 +1,35 @@
+# Read by Coditas Lab. Deploys the website and its worker from this branch.
+# The scanner is not here on purpose: it handles untrusted code and must run apart from the website.
+version: 1
+name: trustlens
+runtime: python312
+size: medium                     # the Angular build needs more memory than small has
+
+build:
+  install: uv sync --frozen --no-dev --project backend && npm ci --prefix frontend --no-fund --no-audit
+  command: npm run build --prefix frontend
+
+release: cd backend && uv run --no-sync alembic upgrade head
+
+services:
+  web:
+    start: cd backend && uv run --no-sync uvicorn app.main:app --host 0.0.0.0 --port $PORT --no-access-log
+    port: 8000
+    healthcheck: /api/v1/health
+  worker:                        # turns scanner results into reports
+    start: cd backend && uv run --no-sync python -m app.worker
+
+database:
+  postgres: 16
+
+env:
+  PUBLIC_URL: ${LAB_URL}
+  DATA_DIR: /srv/app/data        # kept between deploys
+
+secrets:
+  - SESSION_SECRET               # any long random text
+  - OWNER_EMAILS                 # who becomes owner when they sign in
+
+# Optional, set in the Lab when ready:
+#   POTATO_CLIENT_ID and POTATO_CLIENT_SECRET  sign-in; without them nobody can sign in
+#   RUNNER_TOKEN                               lets a scanner connect, at least 32 characters
