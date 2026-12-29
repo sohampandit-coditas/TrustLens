@@ -1,0 +1,37 @@
+"""The worker: turns scanner results into reports. usage: python -m app.worker"""
+
+import logging
+import time
+
+import httpx
+from sqlalchemy.exc import OperationalError
+from sqlalchemy.orm import Session
+
+from app.core.config import get_settings
+from app.core.logging import configure_logging
+from app.db.session import get_engine
+from app.services import pipeline
+from app.services.storage import Storage
+
+logger = logging.getLogger("trustlens.worker")
+
+
+def main() -> None:
+    settings = get_settings()
+    configure_logging(settings.log_level)
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    storage = Storage(settings.data_dir)
+    with httpx.Client(base_url=settings.osv_url, timeout=15) as osv:
+        while True:
+            try:
+                with Session(get_engine()) as session:
+                    busy = pipeline.run_once(session, storage, osv)
+            except OperationalError as error:
+                logger.warning("database not reachable: %s", error)
+                busy = False
+            if not busy:
+                time.sleep(0.5)
+
+
+if __name__ == "__main__":
+    main()

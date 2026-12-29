@@ -1,0 +1,30 @@
+# Read by Coditas Lab from the root of the "trustlens" deploy branch. See ../README.md.
+version: 1
+name: trustlens
+runtime: python312
+size: small
+
+build:
+  # The frontend is already built by CI.
+  install: uv sync --frozen --no-dev --project backend
+
+release: cd backend && uv run --no-sync alembic upgrade head
+
+services:
+  web:
+    start: cd backend && { uv run --no-sync python -m app.worker & uv run --no-sync uvicorn app.main:app --host 0.0.0.0 --port $PORT --no-access-log; }
+    port: 8000
+    healthcheck: /api/v1/health
+
+database:
+  postgres: 16
+
+env:
+  PUBLIC_URL: ${LAB_URL}
+
+secrets:
+  - SESSION_SECRET
+  - OWNER_EMAILS
+  # Register a Potato client with callback ${LAB_URL}/api/v1/auth/callback
+  - POTATO_CLIENT_ID
+  - POTATO_CLIENT_SECRET
