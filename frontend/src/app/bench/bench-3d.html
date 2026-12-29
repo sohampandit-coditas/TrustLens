@@ -2,10 +2,10 @@
 
 <ul aria-label="On the bench">
   @for (label of labels(); track label.id) {
-    <li class="bench-label" [style.left.px]="label.x" [style.top.px]="label.y">
-      <span class="block font-medium text-glass-text">{{ label.label }}</span>
+    <li class="bench-label w-26" [style.left.px]="label.x" [style.top.px]="label.y">
+      <span class="block leading-[17px] font-medium text-glass-text">{{ label.label }}</span>
       @if (label.state) {
-        <span class="block text-sm">{{ label.state }}</span>
+        <span class="block text-sm leading-[17px]">{{ label.state }}</span>
       }
     </li>
   }
@@ -13,7 +13,7 @@
 
 @if (anchors(); as at) {
   @if (model().finding; as finding) {
-    <p class="bench-label" [style.left.px]="at.source.x" [style.top.px]="at.source.y + 74">
+    <p class="bench-label" [style.left.px]="at.source.x" [style.top.px]="at.source.y + 40">
       <span class="block font-medium text-glass-text">Source</span>
       <span class="block text-sm">{{ finding.source.what }}</span>
     </p>

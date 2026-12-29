@@ -14,7 +14,7 @@
         </text>
       }
     </svg>
-    <div class="relative h-[60px]">
+    <div class="relative h-12">
       <svg class="absolute inset-0 h-full w-full" viewBox="0 0 1000 60" preserveAspectRatio="none">
         @for (stretch of stretches(); track $index) {
           <path
@@ -39,7 +39,7 @@
             [attr.x1]="mark.x + '%'"
             [attr.x2]="mark.x + '%'"
             y1="0"
-            y2="60"
+            y2="100%"
             stroke="#fff"
             stroke-opacity="0.3"
           />
@@ -48,13 +48,13 @@
           [attr.x1]="now() + '%'"
           [attr.x2]="now() + '%'"
           y1="0"
-          y2="60"
+          y2="100%"
           stroke="#fff"
           stroke-width="2"
         />
         <circle
           [attr.cx]="now() + '%'"
-          [attr.cy]="middle"
+          cy="50%"
           r="8"
           fill="#ffffff30"
           stroke="#fff"

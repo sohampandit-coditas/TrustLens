@@ -90,7 +90,7 @@ export function beam(
 
 /** Motes carried along the beam between two points. */
 export function dust(flow: Flow, from: number, to: number, spread: number): THREE.Points {
-  const count = 160;
+  const count = Math.ceil((to - from) * 14);
   const seeds = new Float32Array(count * 3);
   let seed = 7;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -162,7 +162,7 @@ export function spill(
       uniform float start, end, width, time, pulse, focus;
       varying vec3 w;
       void main() {
-        float fade = exp(-pow(w.z / width, 2.)) * smoothstep(start - .3, start + 1., w.x) * (1. - smoothstep(end - 1., end + .6, w.x));
+        float fade = exp(-pow(w.z / width, 2.)) * smoothstep(start - .15, start + .15, w.x) * (1. - smoothstep(end - .15, end + .15, w.x));
         float a = noise(vec3(w.xz * 2.6 - vec2(time * .8, 0.), time * .25));
         float b = noise(vec3(w.xz * 2.6 + vec2(3. - time * .6, time * .3), time * .2 + 9.));
         float caustic = pow(1. - abs(a - b), 6.);

@@ -58,7 +58,7 @@ function paintTable(canvas: HTMLCanvasElement): void {
 
   // The breadboard's tapped holes, in perspective.
   context.filter = 'blur(1.5px)';
-  context.fillStyle = 'rgb(5 6 8 / 75%)';
+  context.fillStyle = 'rgb(5 6 8 / 45%)';
   const horizon = height * 0.04;
   for (let row = 1; row <= 22; row++) {
     const depth = row / 22;

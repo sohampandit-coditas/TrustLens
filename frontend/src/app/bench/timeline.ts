@@ -32,8 +32,6 @@ export class Timeline {
   readonly finding = input<string | null>(null);
   readonly seek = output<number>();
 
-  protected readonly middle = MIDDLE;
-
   /** Pointing at the scale goes to what had happened by that moment. */
   protected point(event: PointerEvent, scale: HTMLElement): void {
     const box = scale.getBoundingClientRect();
@@ -65,7 +63,7 @@ export class Timeline {
       .flatMap((event) => (event.kind === 'scan_ran' ? [event] : []))
       .map((scan, row) => {
         const from = this.x(scan.at ?? 0);
-        return { tool: scan.tool, x: from, width: this.x(scan.until) - from, y: 16 + row * 7 };
+        return { tool: scan.tool, x: from, width: this.x(scan.until) - from, y: 10 + row * 6 };
       }),
   );
 

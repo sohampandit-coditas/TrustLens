@@ -4,7 +4,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 
-import { LIGHT_COLOR, Light, STATIONS, beamFor } from './beam';
+import { LIGHT_COLOR, Light, STATIONS, Segment, beamFor } from './beam';
 import { ElementId } from './events';
 import { Mount } from './mounts';
 import { Flow, beam, dust, spill } from './scene-light';
@@ -279,7 +279,11 @@ export class BenchScene {
           ]
         : [[0, 3.3, 0]]),
     ].map(([x, y, z]) => new THREE.Vector3(x, y, z));
-    const direction = new THREE.Vector3(-0.6, 0.5, 0.95).normalize();
+    // A squarer frame gets a more diagonal view, which puts the mounts further apart.
+    const squat = (width - left - right) / Math.max(1, height - top - bottom) > 1.9;
+    const direction = new THREE.Vector3(
+      ...(squat ? [-0.6, 0.5, 0.95] : [-1.15, 0.85, 0.8]),
+    ).normalize();
     const distance = 26;
     const look = new THREE.Vector3(0.2, 1, back ? -1.2 : 0);
     const camera = this.camera;
@@ -449,17 +453,30 @@ export class BenchScene {
     if (shape.scatterAt !== null) {
       this.addScatter(end);
     }
-    const first = shape.segments[0];
-    const diffuse = first.texture === 'diffuse';
-    this.light.add(
-      spill(this.flow, SOURCE_X, end, LIGHT_COLOR[first.light], diffuse ? 1.5 : 0.8),
-      dust(this.flow, SOURCE_X, end, diffuse ? 0.5 : 0.12),
-    );
+    this.addAtmosphere(shape.segments);
     if (model.challengedAt) {
       this.addFilter(stationX(model.challengedAt) - 1.1);
     }
     if (model.exchange) {
       this.addThread(model.mounts, model.exchange);
+    }
+  }
+
+  /** Dust in the beam and light on the table, only where the beam is. */
+  private addAtmosphere(segments: Segment[]): void {
+    let covered = 0;
+    for (const segment of segments) {
+      // Converging threads overlap; the first one lights that stretch.
+      if (segment.to <= covered) {
+        continue;
+      }
+      covered = segment.to;
+      const [from, to] = [xOf(segment.from), xOf(segment.to)];
+      const diffuse = segment.texture === 'diffuse';
+      this.light.add(
+        spill(this.flow, from, to, LIGHT_COLOR[segment.light], diffuse ? 1.5 : 0.8),
+        dust(this.flow, from, to, diffuse ? 0.5 : 0.12),
+      );
     }
   }
 
@@ -498,7 +515,7 @@ export class BenchScene {
       [-0.2, 0.9, -0.8],
       [0.3, 0.2, 1.1],
     ]) {
-      const tip = origin.clone().add(new THREE.Vector3(dx, dy, dz));
+      const tip = origin.clone().add(new THREE.Vector3(dx, dy, dz).multiplyScalar(1.35));
       this.light.add(
         beam(this.flow, origin, tip, [0.04, 0.004], {
           color: '#aebfd6',

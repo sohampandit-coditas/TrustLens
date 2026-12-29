@@ -14,6 +14,8 @@ import {
 } from '@angular/core';
 
 import { Motion } from '../core/motion';
+import { Label, linesFor, spreadLabels } from './labels';
+import { Mount } from './mounts';
 import type { Anchors, BenchScene, FrameReport, SceneModel } from './scene';
 
 /** The bench in 3D. It fills its box and frames itself inside the `frame` element. */
@@ -35,10 +37,18 @@ export class Bench3d {
   protected readonly anchors = signal<Anchors | null>(null);
   protected readonly labels = computed(() => {
     const anchors = this.anchors();
-    return this.model().mounts.flatMap((mount) => {
+    const wanted = this.model().mounts.flatMap((mount): (Mount & Label & { lines: number })[] => {
       const at = anchors?.mounts[mount.id];
-      return at ? [{ ...mount, ...at }] : [];
+      if (!at) {
+        return [];
+      }
+      const lines = linesFor(mount.label, mount.state);
+      // Back-row labels stand on their lens; front-row labels hang below the rail.
+      return mount.row === 'back'
+        ? [{ ...mount, x: at.x, y: at.y - lines * 17, lines, push: 'up' }]
+        : [{ ...mount, x: at.x, y: at.y + 4, lines, push: 'down' }];
     });
+    return spreadLabels(wanted);
   });
 
   constructor() {

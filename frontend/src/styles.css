@@ -285,7 +285,6 @@
     position: absolute;
     translate: -50% 0;
     text-align: center;
-    white-space: nowrap;
     color: var(--color-glass-text-secondary);
     pointer-events: none;
     text-shadow:

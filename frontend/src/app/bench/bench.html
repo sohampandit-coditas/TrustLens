@@ -1,5 +1,5 @@
 <section
-  class="relative grid gap-4 lg:grid-rows-[auto_minmax(420px,1fr)_auto] min-[90rem]:h-[calc(100dvh-9rem)] min-[90rem]:min-h-[760px] min-[90rem]:grid-cols-[minmax(0,1fr)_384px]"
+  class="relative grid gap-4 lg:grid-rows-[auto_minmax(420px,1fr)_auto] min-[90rem]:h-[calc(100dvh-9rem)] min-[90rem]:min-h-[900px] min-[90rem]:grid-cols-[minmax(0,1fr)_384px]"
   aria-labelledby="bench-heading"
 >
   @if (view() === '3d') {
@@ -18,7 +18,7 @@
         {{ text }}
       </p>
     }
-    <div class="ml-auto hidden h-5 items-end gap-1 min-[90rem]:flex" aria-hidden="true">
+    <div class="ml-auto hidden h-5 items-end gap-1 min-[100rem]:flex" aria-hidden="true">
       @for (done of ticks(); track $index) {
         <i
           class="w-0.5 rounded-full"
@@ -94,7 +94,7 @@
       [attr.tabindex]="view() === 'text' ? 0 : null"
       [attr.role]="view() === 'text' ? 'region' : null"
       [attr.aria-label]="view() === 'text' ? 'Findings in text' : null"
-      [class.my-9]="view() === '3d'"
+      [class.my-4]="view() === '3d'"
     >
       @switch (view()) {
         @case ('2d') {
@@ -172,7 +172,7 @@
 
   <footer class="glass z-10 pb-2 min-[90rem]:col-start-1 lg:row-start-3">
     <app-timeline
-      class="hidden sm:block"
+      class="block"
       [events]="events()"
       [count]="count()"
       [min]="roster()"

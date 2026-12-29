@@ -56,9 +56,9 @@ export function beamFor(finding: Finding): Beam {
     const texture = sharp ? 'sharp' : 'diffuse';
     // A break just before the lens that has nothing to show.
     if (gap && station + 1 === stationOf(gap)) {
-      to = from + (to - from) * 0.35;
+      to = from + (to - from) * 0.45;
     } else if (gap && station === stationOf(gap)) {
-      from = from + (to - from) * 0.35;
+      from = from + (to - from) * 0.45;
     }
     segments.push({ from, to, light, texture, spread: [0, 0] });
   }
