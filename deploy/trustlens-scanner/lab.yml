@@ -1,11 +1,13 @@
 # Read by Coditas Lab from the root of the "trustlens-scanner" deploy branch. See ../README.md.
+# A separate app on purpose: it handles untrusted code and holds only its own token.
 version: 1
 name: trustlens-scanner
 runtime: python312
-size: small
+size: medium
 
 build:
-  install: uv sync --frozen --no-dev --project runner
+  # Every scanning tool is pinned and checked against infra/wsl/tools.lock.
+  install: uv sync --frozen --no-dev --project runner && bash infra/wsl/install-tools.sh gitleaks opengrep osv-scanner syft trivy python-tools
 
 services:
   web:
@@ -13,3 +15,14 @@ services:
     start: uv run --no-sync --project runner python -m runner.health
     port: 8001
     healthcheck: /health
+  scanner:
+    # Refuses to scan if this host cannot isolate the code.
+    start: uv run --no-sync --project runner python -m runner.client.main
+
+env:
+  BACKEND_URL: https://trustlens.coditas.net
+  TRUSTLENS_TOOLS_DIR: /srv/app/data/tools      # kept between deploys
+  RUNNER_WORK_DIR: /srv/app/data/runner-work
+
+secrets:
+  - RUNNER_TOKEN                 # the same value as in the trustlens app

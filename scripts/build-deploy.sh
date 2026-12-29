@@ -28,7 +28,7 @@ mkdir -p "$web/$frontend"
 cp -r "$root/$frontend/." "$web/$frontend/"
 
 scanner=$out/trustlens-scanner
-copy_tracked "$scanner" runner rules
+copy_tracked "$scanner" runner rules infra/wsl
 cp "$root/deploy/trustlens-scanner/lab.yml" "$scanner/"
 
 echo "Deploy trees written to $out"
