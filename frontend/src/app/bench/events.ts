@@ -74,7 +74,8 @@ export type CrewEvent = Timed &
         /** The place on the beam this agent stands at, for the front row. */
         station?: ElementId;
       }
-    | { kind: 'agent_state'; agent: string; state: string }
+    // `about` names the finding it was done for. Without one it is about no finding.
+    | { kind: 'agent_state'; agent: string; state: string; about?: string }
     | { kind: 'scan_ran'; tool: string; until: number }
     | { kind: 'stage_changed'; stage: Stage }
   );

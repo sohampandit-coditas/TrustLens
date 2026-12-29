@@ -36,6 +36,5 @@ export class Gallery {
     { name: 'Teal', use: 'Deterministic scanner evidence', tone: 'bg-beam-scanner' },
     { name: 'Blue', use: 'Traced data flow', tone: 'bg-beam-trace' },
     { name: 'Violet', use: 'AI interpretation', tone: 'bg-beam-ai' },
-    { name: 'White', use: 'Reproduced: the colours recombine', tone: 'bg-beam-white' },
   ];
 }

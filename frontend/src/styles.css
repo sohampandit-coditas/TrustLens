@@ -24,7 +24,6 @@
   --color-beam-scanner: #45c4b0;
   --color-beam-trace: #6aa5ff;
   --color-beam-ai: #a890ff;
-  --color-beam-white: #ffffff;
   --color-sev-critical: #ff6b6b;
   --color-sev-high: #f59a4a;
   --color-sev-medium: #e6c04c;
@@ -59,6 +58,11 @@
 @layer base {
   :root {
     color-scheme: dark;
+    scrollbar-color: rgb(207 224 240 / 30%) transparent;
+  }
+
+  * {
+    scrollbar-width: thin;
   }
 
   body {
@@ -325,21 +329,20 @@
     stroke-width: 1;
   }
 
-  /* Text on the live scene. It is HTML, with a dark halo so it holds over lit parts. */
+  /* Text on the live scene. It is HTML, held off the lit parts by a soft shadow. */
   .bench-label {
     position: absolute;
     translate: -50% 0;
     text-align: center;
-    color: var(--color-glass-text-secondary);
+    color: var(--color-glass-text);
     pointer-events: none;
-    /* A soft dark patch, so even a specular glint behind a label leaves it readable. */
-    border-radius: var(--radius-control);
-    background: rgb(16 19 23 / 72%);
-    box-shadow: 0 0 10px 4px rgb(16 19 23 / 72%);
     text-shadow:
-      0 0 2px #101317,
-      0 0 8px #101317,
-      0 1px 12px #101317;
+      0 0 2px #0b0d10,
+      0 0 3px #0b0d10,
+      0 0 5px #0b0d10,
+      0 0 8px #0b0d10,
+      0 0 12px #0b0d10,
+      0 1px 18px #0b0d10;
   }
 
   .bench-caption {
@@ -349,20 +352,17 @@
       0 1px 14px #101317;
   }
 
-  .bench-label-name {
-    color: var(--color-glass-text);
-  }
-
   .bench-label-idle,
   .bench-label-idle .bench-label-name {
     color: var(--color-glass-text-secondary);
     font-weight: 400;
   }
 
-  .bench-label-now {
-    color: var(--color-glass-text);
-    background: #24344f;
-    box-shadow: 0 0 0 1px #6aa5ff;
+  /* The one acting now is underlined in the trace colour. */
+  .bench-label-now .bench-label-name {
+    font-weight: 600;
+    text-decoration: underline 2px var(--color-beam-trace);
+    text-underline-offset: 4px;
   }
 
   /* The scene melts into the backdrop where the theatre ends. */

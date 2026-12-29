@@ -28,11 +28,6 @@ import { FindingStatus, STATUS } from './finding-status';
         @case ('validated') {
           <circle cx="9" cy="9" r="6.5" fill="currentColor" />
         }
-        @case ('reproduced') {
-          <circle cx="9" cy="9" r="4" fill="currentColor" />
-          <circle cx="9" cy="9" r="6.5" />
-          <path d="M9 0v4M9 14v4M0 9h4M14 9h4" />
-        }
         @case ('false_positive') {
           <circle cx="9" cy="9" r="6" />
           <path d="M2 16 16 2" />

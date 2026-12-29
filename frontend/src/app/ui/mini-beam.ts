@@ -19,9 +19,6 @@ import { FindingStatus } from './finding-status';
         @case ('validated') {
           <path d="M0 5 60 6v2L0 9z" class="fill-beam-trace" />
         }
-        @case ('reproduced') {
-          <path d="M0 5 60 6v2L0 9z" class="fill-beam-white" />
-        }
         @case ('false_positive') {
           <path d="M0 6h34v2H0z" class="fill-beam-trace" opacity="0.8" />
           <path d="M34 7 46 1M34 7l15-3M34 7l15 3M34 7l12 6" class="stroke-fg-muted" fill="none" />

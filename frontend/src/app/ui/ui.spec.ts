@@ -20,7 +20,7 @@ describe('StatusMarker', () => {
       shapes.add(element.querySelector('svg')!.innerHTML.replace(/<!--.*?-->/g, ''));
     }
 
-    expect(shapes.size).toBe(5);
+    expect(shapes.size).toBe(4);
   });
 
   it('always carries the word and hides the drawing from screen readers', async () => {

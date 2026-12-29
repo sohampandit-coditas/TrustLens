@@ -14,7 +14,6 @@ interface Stretch {
   to: number;
   start: number;
   end: number;
-  white: boolean;
   faint: boolean;
 }
 
@@ -77,12 +76,11 @@ export class Timeline {
   protected readonly stretches = computed(() => {
     const stretches: Stretch[] = [];
     let width = 0;
-    let white = false;
     let faint = false;
     let from = 0;
     const close = (to: number, next: number) => {
       if (width) {
-        stretches.push({ from: from * 10, to: to * 10, start: width, end: next, white, faint });
+        stretches.push({ from: from * 10, to: to * 10, start: width, end: next, faint });
       }
       width = next;
       from = to;
@@ -94,11 +92,10 @@ export class Timeline {
         close(x, width);
         faint = true;
       } else if (event.kind === 'status_changed') {
-        const sharp = event.status === 'validated' || event.status === 'reproduced';
+        const sharp = event.status === 'validated';
         const next = sharp ? NARROW : event.status === 'false_positive' ? 0 : WIDE;
         // A sharpening beam narrows into the moment it was decided.
         close(x, next);
-        white = event.status === 'reproduced';
         faint = event.status === 'needs_investigation';
       }
     }

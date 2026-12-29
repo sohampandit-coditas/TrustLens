@@ -118,12 +118,6 @@ export const SAMPLE_EVENTS: readonly BenchEvent[] = [
     note: 'the file name is joined to the upload folder.',
   },
   {
-    kind: 'evidence_added',
-    finding: 'sql',
-    element: 'ai',
-    note: 'no parameter binding on any branch.',
-  },
-  {
     kind: 'challenged',
     finding: 'path',
     element: 'verify',
@@ -163,16 +157,10 @@ export const SAMPLE_EVENTS: readonly BenchEvent[] = [
     reason: 'the value is escaped before it is stored.',
   },
   {
-    kind: 'evidence_added',
-    finding: 'sql',
-    element: 'verify',
-    note: 'a crafted value returned other rows in isolation.',
-  },
-  {
     kind: 'status_changed',
     finding: 'sql',
     element: 'verify',
-    status: 'reproduced',
-    reason: 'triggered in an isolated copy.',
+    status: 'validated',
+    reason: 'the trace holds from the parameter to the query.',
   },
 ];

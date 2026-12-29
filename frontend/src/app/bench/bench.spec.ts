@@ -45,8 +45,8 @@ describe('Bench', () => {
     expect(element.textContent).toContain('Sample events, not real findings');
   });
 
-  it('names all five states in words in the 2D and text views', async () => {
-    const words = ['Reproduced', 'Validated', 'Needs investigation', 'False positive', 'Detected'];
+  it('names every state in words in the 2D and text views', async () => {
+    const words = ['Validated', 'Validated', 'Needs investigation', 'False positive', 'Detected'];
     const { element, click } = await render();
     const named = () =>
       [...element.querySelectorAll('li app-status-marker')].map((m) => m.textContent!.trim());

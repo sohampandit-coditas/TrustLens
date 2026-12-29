@@ -10,9 +10,9 @@ describe('bench state', () => {
     expect(findingsFrom([])).toEqual([]);
   });
 
-  it('reaches all five states from the sample events', () => {
+  it('reaches every state from the sample events', () => {
     expect(finished().map((finding) => finding.status)).toEqual([
-      'reproduced',
+      'validated',
       'validated',
       'needs_investigation',
       'false_positive',
@@ -67,10 +67,11 @@ describe('beam shapes', () => {
     ]);
   });
 
-  it('recombines three colours into white when reproduced', () => {
-    const lights = beamFor(byId('sql')).segments.map((segment) => segment.light);
+  it('draws the first finding as a sharp blue beam once the trace is in', () => {
+    const { segments } = beamFor(byId('sql'));
 
-    expect(lights).toEqual(['scanner', 'trace', 'ai', 'white']);
+    expect(segments.every((segment) => segment.texture === 'sharp')).toBe(true);
+    expect(segments.at(-1)!.light).toBe('trace');
   });
 
   it('stops and scatters a false positive at the lens that refuted it', () => {

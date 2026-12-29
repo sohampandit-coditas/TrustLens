@@ -19,7 +19,7 @@
         @for (stretch of stretches(); track $index) {
           <path
             [attr.d]="stretch.d"
-            [class]="stretch.white ? 'fill-beam-white' : 'fill-beam-trace'"
+            class="fill-beam-trace"
             [attr.opacity]="stretch.faint ? 0.25 : 0.65"
           />
         }

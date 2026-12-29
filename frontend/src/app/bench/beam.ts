@@ -4,14 +4,13 @@ import { ElementId } from './events';
 /** Where source, the four lenses and sink sit along the bench, from 0 to 1. */
 export const STATIONS = [0.04, 0.25, 0.43, 0.61, 0.79, 0.96] as const;
 
-export type Light = 'scanner' | 'trace' | 'ai' | 'white';
+export type Light = 'scanner' | 'trace' | 'ai';
 export type Texture = 'diffuse' | 'sharp';
 
 export const LIGHT_COLOR: Record<Light, string> = {
   scanner: '#45c4b0',
   trace: '#6aa5ff',
   ai: '#a890ff',
-  white: '#ffffff',
 };
 
 export interface Segment {
@@ -37,9 +36,6 @@ function stationOf(element: ElementId): number {
 
 /** The shape of one finding's path. The 2D and 3D views both draw exactly this. */
 export function beamFor(finding: Finding): Beam {
-  if (finding.status === 'reproduced') {
-    return reproducedBeam();
-  }
   const sharp = finding.status === 'validated';
   const end = reachOf(finding);
   const gap = finding.status === 'needs_investigation' && finding.missing;
@@ -82,24 +78,4 @@ function reachOf(finding: Finding): number {
 /** Whether any light gets to the sink. */
 export function reachesSink(finding: Finding): boolean {
   return beamFor(finding).segments.some((segment) => segment.to === STATIONS[STATIONS.length - 1]);
-}
-
-/** Scanner, trace and AI light travel apart and recombine at verification. */
-function reproducedBeam(): Beam {
-  const meet = STATIONS[stationOf('verify')];
-  const threads = (['scanner', 'trace', 'ai'] as const).map((light, index): Segment => ({
-    from: STATIONS[0],
-    to: meet,
-    light,
-    texture: 'sharp',
-    spread: [index - 1, 0],
-  }));
-  const white: Segment = {
-    from: meet,
-    to: STATIONS[STATIONS.length - 1],
-    light: 'white',
-    texture: 'sharp',
-    spread: [0, 0],
-  };
-  return { segments: [...threads, white], scatterAt: null };
 }

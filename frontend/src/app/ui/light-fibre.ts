@@ -98,12 +98,15 @@ export class LightFibre {
     const start = { x: a.right, y: a.top + a.height / 2 };
     // Enter the nearer side of the target, a little below its top edge.
     const fromLeft = b.left >= start.x;
-    const end = { x: fromLeft ? b.left : b.right, y: b.top + Math.min(28, b.height / 2) };
+    const plate = to.closest<HTMLElement>('.glass');
+    // A target among text is marked `data-edge`: the light stops at its plate's rim.
+    const stop = to.hasAttribute('data-edge') && plate ? plate.getBoundingClientRect() : b;
+    const end = { x: fromLeft ? stop.left : stop.right, y: b.top + Math.min(28, b.height / 2) };
     const bend = Math.max(24, Math.abs(end.x - start.x) / 2);
     this.path.set(
       `M${start.x} ${start.y}C${start.x + bend} ${start.y} ${end.x + (fromLeft ? -bend : bend)} ${end.y} ${end.x} ${end.y}`,
     );
-    this.light(to.closest<HTMLElement>('.glass'), { x: end.x, y: end.y });
+    this.light(plate, end);
   }
 
   /** The plate the light enters takes its colour at that point of the rim. */

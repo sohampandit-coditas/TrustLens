@@ -1,5 +1,5 @@
 import { STATUS } from '../ui/finding-status';
-import { ElementId, InvestigationEvent } from './events';
+import { BenchEvent, ElementId, InvestigationEvent } from './events';
 import { ELEMENTS, Finding } from './state';
 
 /** A lens mount on a rail. Scanners-only mode has one per stage, agent mode one per agent. */
@@ -25,11 +25,6 @@ export function mountsFrom(
     if (event.kind === 'agent_joined') {
       const { agent: id, label, row, station } = event;
       agents.set(id, { id, label, row, station, state: '', light: 'idle' });
-    } else if (event.kind === 'agent_state') {
-      const agent = agents.get(event.agent);
-      if (agent) {
-        agents.set(agent.id, { ...agent, state: event.state });
-      }
     }
   }
   const mounts: Mount[] = agents.size
@@ -39,10 +34,53 @@ export function mountsFrom(
         label,
         row: 'front',
         station: id,
-        state: stageState(events, finding?.id, id),
+        state: '',
         light: 'idle',
       }));
-  return lightMounts(mounts, events, finding);
+  const notes = notesAbout(events, finding?.id, mounts);
+  return lightMounts(
+    mounts.map((mount) => ({ ...mount, state: notes.get(mount.id) ?? '' })),
+    events,
+    finding,
+  );
+}
+
+/** What each mount last did for one finding. Work on other findings is not shown. */
+function notesAbout(
+  events: readonly InvestigationEvent[],
+  finding: string | undefined,
+  mounts: readonly Mount[],
+): Map<string, string> {
+  const notes = new Map<string, string>();
+  for (const event of events) {
+    if (event.kind === 'agent_state') {
+      if (event.about && event.about === finding) {
+        notes.set(event.agent, event.state);
+      }
+    } else if ('finding' in event && event.finding === finding && 'element' in event) {
+      const actor = mounts.find((mount) => mount.station === event.element)?.id;
+      const note = deed(event);
+      if (actor && note) {
+        notes.set(actor, note);
+      }
+    }
+  }
+  return notes;
+}
+
+function deed(event: BenchEvent): string {
+  switch (event.kind) {
+    case 'evidence_added':
+      return 'Added evidence';
+    case 'evidence_missing':
+      return 'No evidence';
+    case 'challenged':
+      return 'Challenged it';
+    case 'status_changed':
+      return `Set ${STATUS[event.status].label.toLowerCase()}`;
+    default:
+      return '';
+  }
 }
 
 /** Only what an event says has acted is lit, so each step shows who is doing what. */
@@ -53,7 +91,7 @@ function lightMounts(
 ): Mount[] {
   const contributed = new Set<string>();
   for (const event of events) {
-    if ('finding' in event && event.finding === finding?.id) {
+    if (subjectOf(event) === finding?.id) {
       const actor = actorOf(event, mounts);
       if (actor) {
         contributed.add(actor);
@@ -61,11 +99,21 @@ function lightMounts(
     }
   }
   const latest = events.at(-1);
-  const acting = latest && actorOf(latest, mounts);
+  // A step taken for another finding lights nothing on this one's bench.
+  const elsewhere = latest && subjectOf(latest) && subjectOf(latest) !== finding?.id;
+  const acting = latest && !elsewhere ? actorOf(latest, mounts) : undefined;
   return mounts.map((mount) => ({
     ...mount,
     light: mount.id === acting ? 'now' : contributed.has(mount.id) ? 'done' : 'idle',
   }));
+}
+
+/** The finding an event is about, if it is about one. */
+function subjectOf(event: InvestigationEvent): string | undefined {
+  if (event.kind === 'agent_state') {
+    return event.about;
+  }
+  return 'finding' in event ? event.finding : undefined;
 }
 
 /** The mount an event is about, if it is about one. */
@@ -80,33 +128,6 @@ function actorOf(event: InvestigationEvent, mounts: readonly Mount[]): string | 
     return mounts.find((mount) => mount.station === event.element)?.id;
   }
   return undefined;
-}
-
-function stageState(
-  events: readonly InvestigationEvent[],
-  finding: string | undefined,
-  element: ElementId,
-): string {
-  for (let index = events.length - 1; index >= 0; index--) {
-    const event = events[index];
-    if (!('finding' in event) || event.finding !== finding || !('element' in event)) {
-      continue;
-    }
-    if (event.element !== element) {
-      continue;
-    }
-    switch (event.kind) {
-      case 'evidence_added':
-        return 'Added evidence';
-      case 'evidence_missing':
-        return 'No evidence';
-      case 'challenged':
-        return 'Challenged it';
-      case 'status_changed':
-        return `Set ${STATUS[event.status].label.toLowerCase()}`;
-    }
-  }
-  return 'Nothing yet';
 }
 
 /** The station that last challenged the finding, where a filter sits in the beam. */

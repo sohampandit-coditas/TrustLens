@@ -18,7 +18,7 @@ describe('mounts', () => {
     expect(mounts.map((mount) => mount.state)).toEqual([
       'Added evidence',
       'No evidence',
-      'Nothing yet',
+      '',
       'Set needs investigation',
     ]);
   });
@@ -29,6 +29,23 @@ describe('mounts', () => {
     expect(mounts.filter((mount) => mount.row === 'front')).toHaveLength(4);
     expect(mounts.filter((mount) => mount.row === 'back')).toHaveLength(5);
     expect(mounts.find((mount) => mount.id === 'secrets')!.state).toBe('');
+  });
+
+  it('notes only what was done for the finding on the bench', () => {
+    const notes = (id: string) =>
+      Object.fromEntries(
+        mountsFrom(AGENT_SAMPLE_EVENTS, finding(id))
+          .filter((mount) => mount.state)
+          .map((mount) => [mount.label, mount.state]),
+      );
+
+    expect(notes('load')).toEqual({
+      Opengrep: 'Added evidence',
+      Injection: 'No evidence',
+      Verification: 'Set needs investigation',
+    });
+    expect(notes('html')['Exploitability']).toBe('Refuted a claim');
+    expect(Object.values(notes('hash'))).toEqual(['Added evidence']);
   });
 
   it('lights the mount acting now, keeps earlier ones faint and leaves the rest dark', () => {

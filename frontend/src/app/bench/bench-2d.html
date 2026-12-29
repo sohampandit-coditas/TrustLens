@@ -29,6 +29,7 @@
 
         <svg
           [attr.data-fibre]="selected() === lane.finding.id ? 'source' : null"
+          data-edge
           class="block w-full [grid-area:beam]"
           [attr.viewBox]="'0 0 ' + width + ' 56'"
           aria-hidden="true"

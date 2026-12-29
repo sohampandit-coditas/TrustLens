@@ -1,5 +1,4 @@
-export type FindingStatus =
-  'detected' | 'needs_investigation' | 'validated' | 'reproduced' | 'false_positive';
+export type FindingStatus = 'detected' | 'needs_investigation' | 'validated' | 'false_positive';
 
 export type Severity = 'critical' | 'high' | 'medium' | 'low';
 
@@ -19,11 +18,6 @@ export const STATUS: Record<FindingStatus, { label: string; meaning: string; pat
     label: 'Validated',
     meaning: 'The path from source to sink holds up on review.',
     path: 'Narrow, sharp beam',
-  },
-  reproduced: {
-    label: 'Reproduced',
-    meaning: 'The flaw was triggered in isolation.',
-    path: 'Narrow white beam',
   },
   false_positive: {
     label: 'False positive',

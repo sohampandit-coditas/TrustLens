@@ -79,7 +79,7 @@ const MOUNT_LIGHT: Record<ElementId, string> = {
   scanner: LIGHT_COLOR.scanner,
   trace: LIGHT_COLOR.trace,
   ai: LIGHT_COLOR.ai,
-  // White means reproduced only, so verification gets a neutral rim.
+  // Verification adds no colour of its own, so it gets a neutral rim.
   verify: '#9fb0c4',
 };
 /** Agents on the back rail add no coloured evidence of their own. */
@@ -304,8 +304,8 @@ export class BenchScene {
     const box = {
       left: nx(left),
       right: nx(width - right),
-      top: ny(top + (back ? Math.min(56, height * 0.07) : 0)),
-      bottom: ny(height - bottom - 24),
+      top: ny(top + (back ? 68 : 24)),
+      bottom: ny(height - bottom - 22),
     };
     const points = [
       [-7.4, 2.4, 0],
@@ -321,7 +321,7 @@ export class BenchScene {
     ].map(([x, y, z]) => new THREE.Vector3(x, y, z));
     // A squarer frame gets a more diagonal view, which puts the mounts further apart.
     const across = width - left - right;
-    const squat = across > 800 && across / Math.max(1, height - top - bottom) > 1.9;
+    const squat = across > 800 && across / Math.max(1, height - top - bottom) > 1.25;
     const direction = new THREE.Vector3(
       ...(squat ? [-0.6, 0.5, 0.95] : [-0.8, 0.65, 0.9]),
     ).normalize();
@@ -546,7 +546,7 @@ export class BenchScene {
         ]
       : [
           [0.17, 0.42, 2],
-          [0.045, light === 'white' ? 2 : 1.5, 0.9],
+          [0.045, 1.5, 0.9],
         ];
     for (const [radius, strength, falloff] of layers) {
       this.light.add(
