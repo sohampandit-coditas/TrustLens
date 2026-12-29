@@ -49,8 +49,10 @@ class OidcProvider:
                     "code": code,
                     "redirect_uri": redirect_uri,
                     "code_verifier": verifier,
+                    # In the body: Potato also lists the header form, but does not read it.
+                    "client_id": self.client_id,
+                    "client_secret": self._secret,
                 },
-                auth=(self.client_id, self._secret),
                 timeout=TIMEOUT,
             )
             response.raise_for_status()
@@ -64,6 +66,8 @@ class OidcProvider:
                 options={"require": ["exp", "iat", "sub", "aud", "iss"]},
                 leeway=30,
             )
+        except httpx.HTTPStatusError as error:
+            raise SignInFailed(f"token exchange refused: {_refusal(error.response)}") from error
         except (httpx.HTTPError, jwt.PyJWTError, KeyError, ValueError) as error:
             raise SignInFailed(f"token exchange failed: {type(error).__name__}") from error
 
@@ -101,6 +105,16 @@ class OidcProvider:
             return response.json()
         except (httpx.HTTPError, ValueError) as error:
             raise SignInFailed(f"provider unreachable: {type(error).__name__}") from error
+
+
+def _refusal(response: httpx.Response) -> str:
+    """The provider's short error code for the log. Its free text is left out."""
+    try:
+        code = str(response.json()["error"])
+    except (ValueError, KeyError, TypeError):
+        code = "no reason given"
+    known = code.replace("_", "").isalpha() and len(code) <= 40
+    return f"{response.status_code} {code if known else 'unreadable reason'}"
 
 
 @lru_cache

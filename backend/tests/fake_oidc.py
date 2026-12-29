@@ -1,6 +1,5 @@
 """A small OpenID provider on a real local port, standing in for Potato."""
 
-import base64
 import json
 import secrets
 import time
@@ -96,11 +95,13 @@ def handler_for(provider: FakeProvider) -> type[BaseHTTPRequestHandler]:
         def do_POST(self) -> None:
             length = int(self.headers["Content-Length"])
             form = {k: v[0] for k, v in parse_qs(self.rfile.read(length).decode()).items()}
-            expected = base64.b64encode(f"{CLIENT_ID}:{CLIENT_SECRET}".encode()).decode()
             granted = provider.codes.pop(form.get("code", ""), None)
+            # Like Potato, which reads the client's details from the body and ignores the header.
+            if (form.get("client_id"), form.get("client_secret")) != (CLIENT_ID, CLIENT_SECRET):
+                self.reply(401, {"error": "invalid_client"})
+                return
             if (
-                self.headers.get("Authorization") != f"Basic {expected}"
-                or granted is None
+                granted is None
                 or pkce_challenge(form["code_verifier"]) != granted["code_challenge"]
                 or form["redirect_uri"] != granted["redirect_uri"]
             ):
