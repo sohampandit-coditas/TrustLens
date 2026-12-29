@@ -94,6 +94,12 @@ describe('LightFibre', () => {
     expect(host.querySelector('path')!.getAttribute('d')).toMatch(/^M200 130C.* 400 128$/);
     expect(target.style.getPropertyValue('--lx')).toBe('0px');
 
+    target.getBoundingClientRect = () => new DOMRect(400, -200, 200, 60);
+    fixture.componentInstance.draw();
+    await fixture.whenStable();
+
+    expect(host.querySelector('path')).toBeNull();
+
     target.remove();
     fixture.componentInstance.draw();
     await fixture.whenStable();

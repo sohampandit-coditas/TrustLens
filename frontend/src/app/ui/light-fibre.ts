@@ -121,7 +121,19 @@ export class LightFibre {
   }
 }
 
+/** The first match that can actually be seen, so the fibre never trails off to nothing. */
 function visible(selector: string): HTMLElement | null {
   const matches = [...document.querySelectorAll<HTMLElement>(selector)];
-  return matches.find((element) => element.getClientRects().length > 0) ?? null;
+  return matches.find(onScreen) ?? null;
+}
+
+function onScreen(element: Element): boolean {
+  if (element.getClientRects().length === 0) {
+    return false;
+  }
+  const box = element.getBoundingClientRect();
+  const y = box.top + box.height / 2;
+  // A plate that scrolls can hide what is inside it.
+  const plate = element.parentElement?.closest('.glass')?.getBoundingClientRect();
+  return y > 0 && y < window.innerHeight && (!plate?.height || (y > plate.top && y < plate.bottom));
 }

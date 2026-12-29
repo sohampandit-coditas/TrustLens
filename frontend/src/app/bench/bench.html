@@ -71,20 +71,25 @@
             <app-severity-tag [severity]="finding.severity" />
           </p>
           <p class="mt-1 max-w-[52ch] text-fg-secondary">{{ meanings[finding.status].meaning }}</p>
+          <ul
+            class="mt-1 flex flex-wrap gap-x-4 text-sm text-fg-secondary"
+            aria-label="What the light means"
+          >
+            <li class="flex items-center gap-2">
+              <i class="h-0.5 w-5 bg-beam-scanner"></i>Scanner evidence
+            </li>
+            <li class="flex items-center gap-2">
+              <i class="h-0.5 w-5 bg-beam-trace"></i>Traced data flow
+            </li>
+            <li class="flex items-center gap-2">
+              <i class="h-0.5 w-5 bg-beam-ai"></i>AI interpretation
+            </li>
+            <li class="flex items-center gap-2">
+              <i class="h-0.5 w-5 bg-beam-white"></i>Reproduced
+            </li>
+          </ul>
         </div>
       }
-      <ul class="text-sm text-fg-secondary" aria-label="What the light means">
-        <li class="flex items-center gap-2">
-          <i class="h-0.5 w-5 bg-beam-scanner"></i>Scanner evidence
-        </li>
-        <li class="flex items-center gap-2">
-          <i class="h-0.5 w-5 bg-beam-trace"></i>Traced data flow
-        </li>
-        <li class="flex items-center gap-2">
-          <i class="h-0.5 w-5 bg-beam-ai"></i>AI interpretation
-        </li>
-        <li class="flex items-center gap-2"><i class="h-0.5 w-5 bg-beam-white"></i>Reproduced</li>
-      </ul>
     </div>
 
     <div
