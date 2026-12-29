@@ -209,6 +209,9 @@ export class BenchScene {
 
   private aim(narrow: boolean, width: number, height: number): void {
     const short = Math.max(0, Math.min(1, (860 - height) / 200));
+    // In a short window the words need the room above the bench.
+    const lift = this.view.mode === 'home' ? 1.7 : this.view.entrance ? 0.8 : 0;
+    const low = lift * Math.max(0, Math.min(1, (800 - height) / 210));
     const distance = narrow ? 21 : Math.max(21.4 + short * 2.5, 47 / this.camera.aspect);
     const follow = Math.min(Math.max(this.position, -4.3), 3.5) + 0.2;
     const look = new THREE.Vector3(
@@ -222,7 +225,7 @@ export class BenchScene {
             : height > width
               ? 0.9
               : 1.4
-        : 1.8 + short * 0.75,
+        : 1.8 + short * 0.75 + low,
       0,
     );
     this.camera.position

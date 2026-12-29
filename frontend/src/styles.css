@@ -107,11 +107,6 @@
 @layer components {
   /* A plate of coated glass. It blurs what is behind it and its rim carries the light
      that enters it, at --lx --ly. Every main region is one; they are never nested. */
-  /* Blue on glass needs to be paler to stay readable over light. */
-  .glass .link {
-    color: #96c0ff;
-  }
-
   .glass {
     --color-fg: var(--color-glass-text);
     --color-fg-secondary: var(--color-glass-text-secondary);
@@ -241,12 +236,6 @@
     border-radius: var(--radius-control);
     background: rgb(15 18 22 / 70%);
     padding: 0 12px;
-  }
-
-  .link {
-    color: var(--color-beam);
-    text-decoration: underline;
-    text-underline-offset: 3px;
   }
 
   code {
@@ -576,11 +565,17 @@
     display: block;
     border-radius: var(--radius-control);
     padding: 12px;
+    background: rgb(255 255 255 / 5%);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 11%);
     color: var(--color-fg-secondary);
   }
 
+  .home-recent li + li {
+    margin-top: 8px;
+  }
+
   .home-recent a:hover {
-    background: rgb(255 255 255 / 7%);
+    background: rgb(255 255 255 / 10%);
   }
 
   .home-recent a b {

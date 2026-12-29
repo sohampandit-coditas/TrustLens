@@ -36,7 +36,7 @@ class GitHub:
     """Answers like api.github.com, from a small table."""
 
     def __init__(self) -> None:
-        self.repository = {
+        self.repository: dict[str, object] = {
             "private": False,
             "license": {"spdx_id": "MIT"},
             "full_name": "octo/app",
@@ -175,10 +175,10 @@ def listed(client: TestClient, project: str) -> dict:
     return client.get(f"/api/v1/projects/{project}/codebases").json()["items"][0]
 
 
-# The open-source gate
+# The public-code gate
 
 
-def test_a_public_licensed_repository_is_pinned_to_its_commit(
+def test_a_public_repository_is_pinned_to_its_commit(
     member: TestClient, project: str, github: GitHub
 ) -> None:
     response = add(member, project)
@@ -189,23 +189,35 @@ def test_a_public_licensed_repository_is_pinned_to_its_commit(
 
 
 @pytest.mark.parametrize(
-    ("change", "message"),
+    ("licence", "recorded"),
     [
-        ({"private": True}, "not public"),
-        ({"license": None}, "no licence"),
-        ({"license": {"spdx_id": "NOASSERTION"}}, "cannot tell which licence"),
-        ({"license": {"spdx_id": "BUSL-1.1"}}, "uses the BUSL-1.1 licence"),
+        (None, "not stated"),
+        ({"spdx_id": None}, "not stated"),
+        ({"spdx_id": "NOASSERTION"}, "not stated"),
+        ({"spdx_id": "BUSL-1.1"}, "BUSL-1.1"),
     ],
 )
-def test_private_and_unlicensed_repositories_are_refused(
-    member: TestClient, project: str, github: GitHub, change: dict, message: str
+def test_a_public_repository_needs_no_open_licence(
+    member: TestClient, project: str, github: GitHub, licence: dict | None, recorded: str
 ) -> None:
-    github.repository |= change
+    github.repository["license"] = licence
+
+    response = add(member, project)
+
+    assert response.status_code == 202, response.text
+    assert response.json()["licence"] == recorded
+
+
+@pytest.mark.parametrize("private", [True, None])
+def test_a_repository_not_shown_as_public_is_refused(
+    member: TestClient, project: str, github: GitHub, private: bool | None
+) -> None:
+    github.repository["private"] = private
 
     response = add(member, project)
 
     assert response.status_code == 422
-    assert message in response.json()["detail"]
+    assert "not public" in response.json()["detail"]
     assert not member.get(f"/api/v1/projects/{project}/codebases").json()["items"]
 
 

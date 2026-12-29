@@ -1,4 +1,4 @@
-"""The open-source gate: GitHub itself says the code is public and openly licensed.
+"""The public-code gate: GitHub itself says the repository is public.
 
 Only api.github.com is called, without credentials.
 """
@@ -10,8 +10,6 @@ from datetime import UTC, datetime, timedelta
 from urllib.parse import quote
 
 import httpx
-
-from app.domain.intake import OPEN_LICENCES
 
 API = "https://api.github.com"
 COMMIT = re.compile(r"[0-9a-f]{40}")
@@ -48,19 +46,14 @@ def github_client() -> Iterator[httpx.Client]:
 
 
 def resolve(client: httpx.Client, owner: str, repo: str, ref: str | None) -> Repository:
-    """The exact commit, only if the repository is public and openly licensed."""
+    """The exact commit, only if the repository is public."""
     data = _get(client, f"{API}/repos/{owner}/{repo}").json()
     if data.get("private") is not False:
         raise NotAllowed("That repository is not public.")
+    # Recorded for the report. Any public repository is accepted, whatever its licence.
     licence = (data.get("license") or {}).get("spdx_id")
-    if licence not in OPEN_LICENCES:
-        if not licence:
-            found = "GitHub shows no licence for that repository."
-        elif licence == "NOASSERTION":
-            found = "GitHub cannot tell which licence that repository uses."
-        else:
-            found = f"That repository uses the {licence} licence."
-        raise NotAllowed(f"{found} Only open-source licences are accepted.")
+    if not licence or licence == "NOASSERTION":
+        licence = "not stated"
     full_name = str(data["full_name"])
     ref = ref or str(data["default_branch"])
     commit = _get(
@@ -70,7 +63,7 @@ def resolve(client: httpx.Client, owner: str, repo: str, ref: str | None) -> Rep
     ).text.strip()
     if not COMMIT.fullmatch(commit):
         raise NotAllowed(f"No branch, tag or commit called {ref} was found.")
-    return Repository(full_name, commit, ref, licence)
+    return Repository(full_name, commit, ref, str(licence)[:64])
 
 
 def _get(client: httpx.Client, url: str, accept: str | None = None) -> httpx.Response:

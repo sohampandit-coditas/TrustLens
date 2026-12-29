@@ -46,7 +46,7 @@ Use `PORT=8080 ./scripts/start.sh` if 8000 is taken. `PROFILE=private ./scripts/
 
 ### Adding code
 
-Open **Projects**, create a project, choose **Add code**, type a repository such as `OWASP/NodeGoat` and choose **Add and read**. Only public repositories under an open-source licence are accepted. Nothing in the code is installed, built or run.
+Open **Projects**, create a project, choose **Add code**, type a repository such as `OWASP/NodeGoat` and choose **Add and read**. Any public repository is accepted. Nothing in the code is installed, built or run.
 
 ### Signing in locally
 
