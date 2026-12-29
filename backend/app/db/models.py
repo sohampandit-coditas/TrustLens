@@ -281,3 +281,17 @@ class OsvCache(Record):
     key: Mapped[str] = mapped_column(Text, unique=True)
     payload: Mapped[dict[str, Any]] = mapped_column(JSONB)
     fetched_at: Mapped[datetime]
+
+
+class ModelCall(Record):
+    """One request to a hosted model, written before it is sent. Counted against the limits."""
+
+    __tablename__ = "model_calls"
+    __table_args__ = (Index(None, "model", "sent_at"),)
+
+    model: Mapped[str] = mapped_column(String(80))
+    sent_at: Mapped[datetime]
+    tokens: Mapped[int]
+    outcome: Mapped[str] = mapped_column(String(16))
+    #: Not a foreign key: the count must outlive the investigation.
+    investigation_id: Mapped[uuid.UUID | None]
