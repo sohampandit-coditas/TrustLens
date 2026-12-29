@@ -12,7 +12,7 @@ Sign-in, the shell, the design gallery at `/gallery` (tokens, core components an
 
 ## The bench
 
-`src/app/bench` draws a list of typed events (`events.ts`). `state.ts` turns them into findings and `beam.ts` into path shapes; the 2D (SVG), 3D (three.js) and text views all read those, so they cannot disagree. three.js is downloaded only when the 3D view opens, and renders only when something changes. `sample-events.ts` is invented data for the gallery and must always be shown with its label.
+`src/app/bench` draws a list of typed events (`events.ts`). `state.ts` turns them into findings and `beam.ts` into path shapes; the 2D (SVG), 3D (three.js) and text views all read those, so they cannot disagree. three.js is downloaded only when the 3D view opens, and, with Still light on, renders only when something changes. The resting drift is drawn at 30 frames a second at the screen's own resolution; a playing replay aims for 60 and lowers the resolution if it has to. `sample-events.ts` is invented data for the gallery and must always be shown with its label.
 
 ## Develop
 
