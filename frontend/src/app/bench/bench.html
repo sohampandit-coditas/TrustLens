@@ -4,7 +4,7 @@
 >
   @if (view() === '3d') {
     <app-bench-3d
-      class="bench-stage-3d absolute -top-4 -right-4 bottom-0 -left-[296px] min-[90rem]:-bottom-4 2xl:-left-[320px]"
+      class="bench-stage-3d absolute -top-4 -right-4 bottom-0 -left-[296px] min-[90rem]:-bottom-4 lg:[grid-area:1/1/4/2] 2xl:-left-[320px]"
       [model]="model()"
       [frame]="frame"
       (unavailable)="noWebgl.set(true)"
@@ -159,10 +159,14 @@
     @if (selected(); as finding) {
       <h3 class="text-lg font-medium">Where it happens</h3>
       @for (item of places(); track item.role) {
-        <div class="well mt-3 py-2 font-mono text-sm" [attr.data-fibre]="item.sink ? 'code' : null">
+        <div class="well mt-3 py-2 font-mono text-sm">
           <p class="px-3 text-fg-muted">{{ item.role }}: {{ item.place.what }}</p>
           <p class="px-3 wrap-anywhere text-fg-muted">{{ item.place.file }}</p>
-          <p class="mt-1 flex gap-3 px-3" [class.bg-beam-trace/20]="item.sink">
+          <p
+            class="mt-1 flex gap-3 px-3"
+            [class.bg-beam-trace/20]="item.sink"
+            [attr.data-fibre]="item.sink ? 'code' : null"
+          >
             <span class="w-5 shrink-0 text-right text-fg-muted">{{ item.place.line }}</span>
             <code class="min-w-0 wrap-anywhere whitespace-pre-wrap">{{ item.place.code }}</code>
           </p>

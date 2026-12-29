@@ -304,6 +304,22 @@
       0 1px 14px #101317;
   }
 
+  .bench-label-name {
+    color: var(--color-glass-text);
+  }
+
+  .bench-label-idle,
+  .bench-label-idle .bench-label-name {
+    color: var(--color-glass-muted);
+    font-weight: 400;
+  }
+
+  .bench-label-now {
+    color: var(--color-glass-text);
+    background: #24344f;
+    box-shadow: 0 0 0 1px #6aa5ff;
+  }
+
   /* The scene melts into the backdrop where the theatre ends. */
   .bench-stage-3d canvas {
     mask-image:

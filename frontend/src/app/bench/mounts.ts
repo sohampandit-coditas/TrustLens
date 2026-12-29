@@ -11,6 +11,8 @@ export interface Mount {
   row: 'front' | 'back';
   /** Its place on the beam. Back-row mounts have none. */
   station?: ElementId;
+  /** Lit while it is the one acting, faint once it has added to this finding, else dark. */
+  light: 'now' | 'done' | 'idle';
 }
 
 /** The mounts the events so far describe, for the finding on the bench. */
@@ -22,7 +24,7 @@ export function mountsFrom(
   for (const event of events) {
     if (event.kind === 'agent_joined') {
       const { agent: id, label, row, station } = event;
-      agents.set(id, { id, label, row, station, state: '' });
+      agents.set(id, { id, label, row, station, state: '', light: 'idle' });
     } else if (event.kind === 'agent_state') {
       const agent = agents.get(event.agent);
       if (agent) {
@@ -30,16 +32,54 @@ export function mountsFrom(
       }
     }
   }
-  if (agents.size) {
-    return [...agents.values()];
+  const mounts: Mount[] = agents.size
+    ? [...agents.values()]
+    : ELEMENTS.map(({ id, label }) => ({
+        id,
+        label,
+        row: 'front',
+        station: id,
+        state: stageState(events, finding?.id, id),
+        light: 'idle',
+      }));
+  return lightMounts(mounts, events, finding);
+}
+
+/** Only what an event says has acted is lit, so each step shows who is doing what. */
+function lightMounts(
+  mounts: Mount[],
+  events: readonly InvestigationEvent[],
+  finding: Finding | null,
+): Mount[] {
+  const contributed = new Set<string>();
+  for (const event of events) {
+    if ('finding' in event && event.finding === finding?.id) {
+      const actor = actorOf(event, mounts);
+      if (actor) {
+        contributed.add(actor);
+      }
+    }
   }
-  return ELEMENTS.map(({ id, label }) => ({
-    id,
-    label,
-    row: 'front',
-    station: id,
-    state: stageState(events, finding?.id, id),
+  const latest = events.at(-1);
+  const acting = latest && actorOf(latest, mounts);
+  return mounts.map((mount) => ({
+    ...mount,
+    light: mount.id === acting ? 'now' : contributed.has(mount.id) ? 'done' : 'idle',
   }));
+}
+
+/** The mount an event is about, if it is about one. */
+function actorOf(event: InvestigationEvent, mounts: readonly Mount[]): string | undefined {
+  if (event.kind === 'agent_state') {
+    return event.agent;
+  }
+  if (event.kind === 'agent_message') {
+    return event.from;
+  }
+  if ('element' in event && event.element) {
+    return mounts.find((mount) => mount.station === event.element)?.id;
+  }
+  return undefined;
 }
 
 function stageState(

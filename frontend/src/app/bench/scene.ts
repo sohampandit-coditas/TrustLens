@@ -68,7 +68,13 @@ export interface FrameReport {
 const SOURCE_X = -6.35;
 const SINK_X = 6.35;
 const FOCUS_MS = 600;
-const LOWEST_RESOLUTION = 0.7;
+const LOWEST_RESOLUTION = 0.75;
+/** Most pixels drawn per moving frame; this laptop's GPU holds 60 a second below it. */
+const PIXEL_BUDGET = 2_200_000;
+/** Frames are slow while shaders compile, which says nothing about the machine. */
+const WARM_UP_MS = 3000;
+/** The slow drift looks the same at 30 frames a second, which leaves time for every pixel. */
+const DRIFT_FRAME_MS = 1000 / 30;
 const MOUNT_LIGHT: Record<ElementId, string> = {
   scanner: LIGHT_COLOR.scanner,
   trace: LIGHT_COLOR.trace,
@@ -76,6 +82,8 @@ const MOUNT_LIGHT: Record<ElementId, string> = {
   // White means reproduced only, so verification gets a neutral rim.
   verify: '#9fb0c4',
 };
+/** Agents on the back rail add no coloured evidence of their own. */
+const BACK_LIGHT = '#9fb0c4';
 
 /** Position along the bench of a place on the beam, from 0 to 1. */
 const xOf = (at: number) =>
@@ -132,29 +140,41 @@ export class BenchScene {
     this.composer = new EffectComposer(renderer, target);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
     // The glow is the largest cost, so it runs well under half resolution.
-    const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.34, 0.55, 0.82);
+    const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.28, 0.3, 0.85);
     const full = bloom.setSize.bind(bloom);
     bloom.setSize = (width, height) => full(width * 0.45, height * 0.45);
     this.composer.addPass(bloom);
     this.composer.addPass(new OutputPass());
   }
 
+  /** Pulses run, and frame rate matters most, only while the investigation plays. */
+  private get playing(): boolean {
+    return this.moving && !!this.model?.running;
+  }
+
   show(model: SceneModel): void {
+    const before = this.playing;
     this.model = model;
+    if (this.playing !== before) {
+      this.applySize();
+    }
     this.flow.pulse.value = model.running && this.moving ? 0.9 : 0;
     this.buildHardware(model);
     this.buildLight(model);
+    this.last = 0;
     this.requestFrame();
   }
 
   setMoving(moving: boolean): void {
     this.moving = moving;
+    this.applySize();
     this.flow.pulse.value = this.model?.running && moving ? 0.9 : 0;
     if (!moving) {
       this.flow.focus.value = 1;
     }
     this.last = 0;
     this.counted = { frames: 0, since: 0 };
+    this.last = 0;
     this.requestFrame();
   }
 
@@ -166,6 +186,7 @@ export class BenchScene {
     this.insets = insets;
     this.applySize();
     this.fit();
+    this.last = 0;
     this.requestFrame();
   }
 
@@ -210,12 +231,20 @@ export class BenchScene {
 
   private draw(time: number): void {
     this.frame = 0;
+    const drifting = this.moving && !this.playing && !this.measuring;
+    // A display's frames land a little early or late, so allow a few milliseconds.
+    if (drifting && time - this.last < DRIFT_FRAME_MS - 4) {
+      this.requestFrame();
+      return;
+    }
     const elapsed = this.last ? Math.min((time - this.last) / 1000, 0.05) : 0;
     this.last = time;
     if (this.moving) {
       this.flow.time.value += elapsed;
       this.flow.focus.value = Math.min(1, (performance.now() - this.focusStart) / FOCUS_MS);
-      this.holdFrameRate(time);
+      if (this.playing) {
+        this.holdFrameRate(time);
+      }
     }
     this.renderer.info.reset();
     this.composer.render();
@@ -234,7 +263,10 @@ export class BenchScene {
 
   /** Drops the 3D resolution in steps when frames are slow. Text is HTML and stays sharp. */
   private holdFrameRate(time: number): void {
-    this.counted.since ||= time;
+    this.counted.since ||= time + WARM_UP_MS;
+    if (time < this.counted.since) {
+      return;
+    }
     this.counted.frames++;
     const elapsed = time - this.counted.since;
     if (elapsed < 1500) {
@@ -249,8 +281,12 @@ export class BenchScene {
   }
 
   private applySize(): void {
-    const ratio = Math.min(window.devicePixelRatio, 1.5) * this.resolution;
     const { width, height } = this.size;
+    const native = Math.min(window.devicePixelRatio, 2);
+    // Only a playing replay has to trade pixels for frames.
+    const ratio = this.playing
+      ? Math.min(native, Math.sqrt(PIXEL_BUDGET / (width * height))) * this.resolution
+      : native;
     this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(width, height, false);
     this.composer.setPixelRatio(ratio);
@@ -360,11 +396,9 @@ export class BenchScene {
 
   private buildHardware(model: SceneModel): void {
     const tints = model.mounts.map((item) =>
-      item.station && model.finding?.evidence.has(item.station) ? MOUNT_LIGHT[item.station] : null,
+      item.light === 'idle' ? null : item.station ? MOUNT_LIGHT[item.station] : BACK_LIGHT,
     );
-    const key = JSON.stringify(
-      model.mounts.map((item, index) => [item.id, item.row, tints[index]]),
-    );
+    const key = JSON.stringify(model.mounts.map((item) => [item.id, item.row, item.light]));
     if (key === this.hardwareKey) {
       return;
     }
@@ -378,7 +412,9 @@ export class BenchScene {
       rail(parts, this.surfaces, this.scaleSurface, BACK_ROW);
     }
     ends(parts, this.surfaces, SOURCE_X, SINK_X);
-    placed.forEach(({ x, z }, index) => mount(parts, this.surfaces, x, z, this.rim(tints[index])));
+    placed.forEach(({ item, x, z }, index) =>
+      mount(parts, this.surfaces, x, z, this.rim(tints[index], item.light === 'now')),
+    );
     this.hardware.add(...parts.build(), this.lenses(placed, tints));
     this.renderer.shadowMap.needsUpdate = true;
     this.fit();
@@ -386,7 +422,7 @@ export class BenchScene {
 
   /** All the lenses in one draw, each tinted by the light it added. */
   private lenses(
-    placed: { x: number; z: number }[],
+    placed: { item: Mount; x: number; z: number }[],
     tints: (string | null)[],
   ): THREE.InstancedMesh {
     const glass = new THREE.MeshPhysicalMaterial({
@@ -402,7 +438,7 @@ export class BenchScene {
     });
     const mesh = new THREE.InstancedMesh(lensGeometry(), glass, placed.length);
     const turn = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, Math.PI / 2));
-    placed.forEach(({ x, z }, index) => {
+    placed.forEach(({ item, x, z }, index) => {
       const scale = z ? 0.86 : 1;
       mesh.setMatrixAt(
         index,
@@ -412,25 +448,25 @@ export class BenchScene {
           new THREE.Vector3(scale, scale, scale),
         ),
       );
-      const tint = tints[index];
-      mesh.setColorAt(
-        index,
-        new THREE.Color('#eef4fa').lerp(new THREE.Color(tint ?? '#eef4fa'), 0.25),
-      );
+      // A lens that has had no part yet is smoked, so the lit ones stand out.
+      const clear = new THREE.Color(item.light === 'idle' ? '#59616c' : '#eef4fa');
+      mesh.setColorAt(index, clear.lerp(new THREE.Color(tints[index] ?? clear), 0.3));
     });
     return mesh;
   }
 
-  private rim(color: string | null): THREE.MeshBasicMaterial | null {
+  private rim(color: string | null, acting: boolean): THREE.MeshBasicMaterial | null {
     if (!color) {
       return null;
     }
-    let material = this.lit.get(color);
+    const key = `${color} ${acting}`;
+    let material = this.lit.get(key);
     if (!material) {
+      // Bright enough to glow while acting, a faint trace afterwards.
       material = new THREE.MeshBasicMaterial({
-        color: new THREE.Color(color).multiplyScalar(1.15),
+        color: new THREE.Color(color).multiplyScalar(acting ? 2.4 : 0.4),
       });
-      this.lit.set(color, material);
+      this.lit.set(key, material);
     }
     return material;
   }
@@ -459,7 +495,15 @@ export class BenchScene {
       const [a, b] = segment.spread.map((offset) => offset * 0.42);
       const from = new THREE.Vector3(xOf(segment.from), BEAM_HEIGHT + a * 0.5, a);
       const to = new THREE.Vector3(xOf(segment.to), BEAM_HEIGHT + b * 0.5, b);
-      this.addPath(from, to, segment.light, segment.texture === 'diffuse');
+      const diffuse = segment.texture === 'diffuse';
+      if (a === 0) {
+        this.addPath(from, to, segment.light, diffuse);
+        continue;
+      }
+      const lamp = new THREE.Vector3(from.x, BEAM_HEIGHT, 0);
+      const fanned = from.clone().setX(stationX('scanner'));
+      this.addPath(lamp, fanned, segment.light, diffuse);
+      this.addPath(fanned, to, segment.light, diffuse);
     }
     const end = shape.scatterAt === null ? SINK_X : xOf(shape.scatterAt);
     if (shape.scatterAt !== null) {
@@ -571,25 +615,25 @@ export class BenchScene {
     if (!from || !to) {
       return;
     }
-    // An arc above the beam, so the two never read as one path.
-    const start = new THREE.Vector3(from.x, BEAM_HEIGHT + 0.7, from.z);
-    const finish = new THREE.Vector3(to.x, BEAM_HEIGHT + 0.7, to.z);
-    const middle = start
+    // From the centre of one lens to the centre of the other, arcing so it never reads as
+    // the finding's own path.
+    const start = new THREE.Vector3(from.x, BEAM_HEIGHT, from.z);
+    const finish = new THREE.Vector3(to.x, BEAM_HEIGHT, to.z);
+    const control = start
       .clone()
       .lerp(finish, 0.5)
-      .add(new THREE.Vector3(0, 0.8, 0));
-    for (const [a, b] of [
-      [start, middle],
-      [middle, finish],
-    ]) {
-      this.light.add(
-        beam(this.flow, a, b, [0.03, 0.03], {
-          color: LIGHT_COLOR.ai,
-          strength: 1.3,
-          falloff: 0.8,
-          smoke: 0.2,
-        }),
-      );
+      .add(new THREE.Vector3(0, 2.2, 0));
+    const points = new THREE.QuadraticBezierCurve3(start, control, finish).getPoints(20);
+    for (let index = 1; index < points.length; index++) {
+      const thread = beam(this.flow, points[index - 1], points[index], [0.03, 0.03], {
+        color: LIGHT_COLOR.ai,
+        strength: 1.3,
+        falloff: 0.8,
+        smoke: 0.2,
+      });
+      // Drawn over the glass, or the lens would hide where the thread lands.
+      (thread.material as THREE.ShaderMaterial).depthTest = false;
+      this.light.add(thread);
     }
   }
 

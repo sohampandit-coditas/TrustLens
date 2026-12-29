@@ -14,6 +14,7 @@ import {
 } from '@angular/core';
 
 import { Motion } from '../core/motion';
+import { reachesSink } from './beam';
 import { Label, linesFor, spreadLabels } from './labels';
 import { Mount } from './mounts';
 import type { Anchors, BenchScene, FrameReport, SceneModel } from './scene';
@@ -60,6 +61,7 @@ export class Bench3d {
         label: 'Source',
         state,
         row: 'front',
+        light: 'done',
         x: anchors.lamp.x,
         y: anchors.lamp.y + 4,
         lines,
@@ -68,6 +70,11 @@ export class Bench3d {
       });
     }
     return spreadLabels(wanted);
+  });
+
+  protected readonly reachesSink = computed(() => {
+    const finding = this.model().finding;
+    return !!finding && reachesSink(finding);
   });
 
   constructor() {

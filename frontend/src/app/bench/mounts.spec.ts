@@ -31,6 +31,21 @@ describe('mounts', () => {
     expect(mounts.find((mount) => mount.id === 'secrets')!.state).toBe('');
   });
 
+  it('lights the mount acting now, keeps earlier ones faint and leaves the rest dark', () => {
+    const until = AGENT_SAMPLE_EVENTS.findIndex(
+      (event) => event.kind === 'agent_message' && event.finding === 'path',
+    );
+    const events = AGENT_SAMPLE_EVENTS.slice(0, until + 1);
+    const current = findingsFrom(events).find((item) => item.id === 'path')!;
+    const mounts = mountsFrom(events, current);
+
+    expect(mounts.filter((mount) => mount.light === 'now').map((mount) => mount.id)).toEqual([
+      'verification',
+    ]);
+    expect(mounts.find((mount) => mount.id === 'opengrep')!.light).toBe('done');
+    expect(mounts.find((mount) => mount.id === 'secrets')!.light).toBe('idle');
+  });
+
   it('adds agent events without changing what the findings are', () => {
     expect(findingsFrom(AGENT_SAMPLE_EVENTS)).toEqual(findingsFrom(SAMPLE_EVENTS));
     expect(AGENT_SAMPLE_EVENTS.map((event) => sentence(event)).every(Boolean)).toBe(true);

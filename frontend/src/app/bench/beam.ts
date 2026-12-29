@@ -41,7 +41,7 @@ export function beamFor(finding: Finding): Beam {
     return reproducedBeam();
   }
   const sharp = finding.status === 'validated';
-  const end = finding.refutedAt ? stationOf(finding.refutedAt) : STATIONS.length - 1;
+  const end = reachOf(finding);
   const gap = finding.status === 'needs_investigation' && finding.missing;
   const segments: Segment[] = [];
   let light: Light = 'scanner';
@@ -63,6 +63,25 @@ export function beamFor(finding: Finding): Beam {
     segments.push({ from, to, light, texture, spread: [0, 0] });
   }
   return { segments, scatterAt: finding.refutedAt ? STATIONS[end] : null };
+}
+
+/**
+ * The last station the light gets to. A verdict covers the whole path; until one is given the
+ * light goes only as far as something has added evidence.
+ */
+function reachOf(finding: Finding): number {
+  if (finding.refutedAt) {
+    return stationOf(finding.refutedAt);
+  }
+  if (finding.status !== 'detected') {
+    return STATIONS.length - 1;
+  }
+  return Math.max(stationOf('scanner'), ...[...finding.evidence].map(stationOf));
+}
+
+/** Whether any light gets to the sink. */
+export function reachesSink(finding: Finding): boolean {
+  return beamFor(finding).segments.some((segment) => segment.to === STATIONS[STATIONS.length - 1]);
 }
 
 /** Scanner, trace and AI light travel apart and recombine at verification. */

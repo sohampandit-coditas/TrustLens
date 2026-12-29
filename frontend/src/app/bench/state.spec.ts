@@ -1,4 +1,4 @@
-import { beamFor } from './beam';
+import { beamFor, reachesSink } from './beam';
 import { SAMPLE_EVENTS } from './sample-events';
 import { describe as sentence, findingsFrom } from './state';
 
@@ -39,11 +39,12 @@ describe('bench state', () => {
 });
 
 describe('beam shapes', () => {
-  it('keeps an untested claim diffuse from source to sink', () => {
+  it('takes an untested claim only as far as it has been looked at', () => {
     const { segments } = beamFor(byId('hash'));
 
-    expect(segments.every((segment) => segment.texture === 'diffuse')).toBe(true);
-    expect(segments).toHaveLength(5);
+    expect(segments.map((segment) => segment.texture)).toEqual(['diffuse']);
+    expect(reachesSink(byId('hash'))).toBe(false);
+    expect(reachesSink(byId('load'))).toBe(true);
   });
 
   it('breaks the path where evidence is missing', () => {

@@ -16,8 +16,15 @@
 
 <ul aria-label="On the bench">
   @for (label of labels(); track label.id) {
-    <li class="bench-label w-26" [style.left.px]="label.x" [style.top.px]="label.y">
-      <span class="block leading-[17px] font-medium text-glass-text">{{ label.label }}</span>
+    <li
+      class="bench-label w-26"
+      [class.bench-label-now]="label.light === 'now'"
+      [class.bench-label-idle]="label.light === 'idle'"
+      [attr.aria-current]="label.light === 'now' ? 'step' : null"
+      [style.left.px]="label.x"
+      [style.top.px]="label.y"
+    >
+      <span class="bench-label-name block leading-[17px] font-medium">{{ label.label }}</span>
       @if (label.state) {
         <span class="block text-sm leading-[17px]">{{ label.state }}</span>
       }
@@ -33,7 +40,7 @@
       [style.left.px]="at.source.x"
       [style.top.px]="at.source.y"
     ></span>
-    @if (finding.status !== 'false_positive') {
+    @if (reachesSink()) {
       <span
         class="absolute h-px w-px"
         data-fibre="sink"

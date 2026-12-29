@@ -79,6 +79,7 @@ The background is a still image of the bench table, out of focus, rendered once.
 
 - One curve: `cubic-bezier(0.22, 1, 0.36, 1)`. Press 140 ms, menus 180 ms, layout 320 ms, focus change 600 ms.
 - **Drift:** light flows slowly along the beam and the fibre while a screen is open. It shows direction, source to sink.
+- **Reach:** light goes only as far as stored events have looked. A detected claim stops at the last element that added evidence; a verdict covers the whole path. The mount acting at the current step is bright, ones that already contributed are faint, the rest are dark.
 - **Pulses:** bright pulses travel only while an investigation is running. A finished or paused one has drift alone.
 - **Change:** a beam changes width, colour or path only when a stored event says so. Drift never suggests new activity.
 - A "Still light" control on every screen with moving light stops it and is remembered. It is separate from pausing the investigation.
