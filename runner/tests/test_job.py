@@ -178,6 +178,7 @@ def test_a_job_leaves_no_files_behind_however_it_ends(
             None,
             Tools(GITLEAKS, Path(sys.prefix)),
             tmp_path,
+            tmp_path,
         )
         if outcome:
             assert scanner.run_once()

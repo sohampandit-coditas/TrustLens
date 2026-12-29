@@ -11,6 +11,7 @@ import sys
 import zipfile
 from pathlib import Path
 
+from runner.inventory.imports import imports
 from runner.inventory.redact import redact
 from runner.inventory.symbols import GRAMMARS, symbols
 
@@ -65,6 +66,7 @@ def prepare(source: Path, report: Path, out: Path) -> dict:
     secrets = secrets_from(report)
     files, manifests, frameworks, lfs = [], [], set(), []
     index: dict[str, list] = {}
+    asked_for: set[str] = set()
     counted = 0
     with zipfile.ZipFile(out / "snapshot.zip", "w", zipfile.ZIP_DEFLATED) as snapshot:
         for root, folders, names in os.walk(source):
@@ -97,6 +99,8 @@ def prepare(source: Path, report: Path, out: Path) -> dict:
                 entry["stored"] = True
                 snapshot.writestr(relative, text)
                 grammar = grammar_for(relative, language)
+                if grammar and grammar != "csharp":
+                    asked_for |= imports(grammar, text.encode())
                 if grammar and counted < SYMBOL_LIMIT:
                     found = symbols(grammar, text.encode())[: SYMBOL_LIMIT - counted]
                     if found:
@@ -113,6 +117,7 @@ def prepare(source: Path, report: Path, out: Path) -> dict:
         "frameworks": sorted(frameworks),
         "languages": languages,
         "symbols": index,
+        "imports": sorted(asked_for)[:5000],
         "lfs_files": lfs,
     }
 

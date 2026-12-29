@@ -1,0 +1,245 @@
+rules:
+  - id: tl.js.code-injection
+    mode: taint
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: User input reaches a call that runs it as code.
+    metadata: { kind: code-injection }
+    pattern-sources: &sources
+      - pattern-either:
+          - pattern: req.body
+          - pattern: req.query
+          - pattern: req.params
+          - pattern: req.headers
+          - pattern: req.cookies
+          - pattern: request.body
+          - pattern: request.query
+          - pattern: request.params
+          - pattern: ctx.request.body
+          - pattern: ctx.query
+    pattern-sanitizers: &numbers
+      - pattern: parseInt(...)
+      - pattern: parseFloat(...)
+      - pattern: Number(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: eval($SINK)
+              - pattern: new Function(..., $SINK)
+              - pattern: vm.runInNewContext($SINK, ...)
+              - pattern: vm.runInThisContext($SINK, ...)
+              - pattern: setTimeout($SINK, ...)
+              - pattern: setInterval($SINK, ...)
+          - focus-metavariable: $SINK
+
+  - id: tl.js.command-injection
+    mode: taint
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: User input reaches a shell command.
+    metadata: { kind: command-injection }
+    pattern-sources: *sources
+    pattern-sanitizers: *numbers
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: require("child_process").exec($SINK, ...)
+              - pattern: child_process.exec($SINK, ...)
+              - pattern: child_process.execSync($SINK, ...)
+              - pattern: execSync($SINK, ...)
+          - focus-metavariable: $SINK
+
+  - id: tl.js.sql-injection
+    mode: taint
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: User input is built into an SQL statement.
+    metadata: { kind: sql-injection }
+    pattern-sources: *sources
+    pattern-sanitizers: *numbers
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $DB.query($SINK, ...)
+              - pattern: $DB.sequelize.query($SINK, ...)
+              - pattern: $DB.raw($SINK, ...)
+          - focus-metavariable: $SINK
+
+  - id: tl.js.nosql-injection
+    mode: taint
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: User input becomes part of a database script.
+    metadata: { kind: nosql-injection }
+    pattern-sources: *sources
+    pattern-sanitizers: *numbers
+    pattern-sinks:
+      - patterns:
+          - pattern: "{$where: $SINK}"
+          - focus-metavariable: $SINK
+
+  - id: tl.js.open-redirect
+    mode: taint
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: User input chooses where the browser is sent.
+    metadata: { kind: open-redirect }
+    pattern-sources: *sources
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: res.redirect($SINK)
+              - pattern: res.redirect($CODE, $SINK)
+              - pattern: response.redirect($SINK)
+          - focus-metavariable: $SINK
+
+  - id: tl.js.ssrf
+    mode: taint
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: User input chooses the address the server requests.
+    metadata: { kind: ssrf }
+    pattern-sources: *sources
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: needle.get($SINK, ...)
+              - pattern: needle.post($SINK, ...)
+              - pattern: needle($METHOD, $SINK, ...)
+              - pattern: axios.get($SINK, ...)
+              - pattern: axios.post($SINK, ...)
+              - pattern: fetch($SINK, ...)
+              - pattern: http.get($SINK, ...)
+              - pattern: https.get($SINK, ...)
+              - pattern: request($SINK, ...)
+          - focus-metavariable: $SINK
+
+  - id: tl.js.path-traversal
+    mode: taint
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: User input chooses which file is opened.
+    metadata: { kind: path-traversal }
+    pattern-sources: *sources
+    pattern-sanitizers:
+      - pattern: parseInt(...)
+      - pattern: path.basename(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: fs.readFile($SINK, ...)
+              - pattern: fs.readFileSync($SINK, ...)
+              - pattern: fs.createReadStream($SINK, ...)
+              - pattern: fs.writeFile($SINK, ...)
+              - pattern: res.sendFile($SINK, ...)
+              - pattern: res.download($SINK, ...)
+          - focus-metavariable: $SINK
+
+  - id: tl.js.xss
+    mode: taint
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: User input is written into the page without escaping.
+    metadata: { kind: xss }
+    pattern-sources: *sources
+    pattern-sanitizers:
+      - pattern: parseInt(...)
+      - pattern: parseFloat(...)
+      - pattern: Number(...)
+      - pattern: encodeURIComponent(...)
+      - pattern: escape(...)
+      - pattern: JSON.stringify(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: res.send($SINK)
+              - pattern: res.write($SINK)
+          - focus-metavariable: $SINK
+
+  # A $where built from values is a script, wherever those values came from.
+  - id: tl.js.where-built-from-values
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: A database script is assembled from values.
+    metadata: { kind: nosql-where, certainty: possible }
+    patterns:
+      - pattern: "{$where: `...${$VALUE}...`}"
+
+  # Ways to make it faster.
+  - id: tl.js.query-in-loop
+    languages: [javascript, typescript]
+    severity: INFO
+    message: A database query or network call runs once for every item.
+    metadata: { kind: query-in-loop }
+    patterns:
+      - pattern-either:
+          - pattern: $DB.findOne(...)
+          - pattern: $DB.findById(...)
+          - pattern: "$DB.find({...}, ...)"
+          - pattern: $DB.query($SQL, ...)
+          - pattern: $DB.insertOne(...)
+          - pattern: $DB.updateOne(...)
+          - pattern: fetch(...)
+          - pattern: axios.$METHOD(...)
+          - pattern: needle.$METHOD(...)
+      - pattern-either:
+          - pattern-inside: for (...) { ... }
+          - pattern-inside: for ($ITEM of $ITEMS) { ... }
+          - pattern-inside: for (const $ITEM of $ITEMS) { ... }
+          - pattern-inside: while (...) { ... }
+          - pattern-inside: $LIST.forEach(...)
+          - pattern-inside: $LIST.map(...)
+
+  - id: tl.js.await-in-loop
+    languages: [javascript, typescript]
+    severity: INFO
+    message: Independent calls are awaited one after another.
+    metadata: { kind: await-in-loop }
+    patterns:
+      - pattern: await $CALL(...)
+      - pattern-either:
+          - pattern-inside: for (const $ITEM of $ITEMS) { ... }
+          - pattern-inside: for (let $ITEM of $ITEMS) { ... }
+          - pattern-inside: for (const $ITEM in $ITEMS) { ... }
+          - pattern-inside: for ($INIT; $COND; $STEP) { ... }
+
+  - id: tl.js.blocking-call
+    languages: [javascript, typescript]
+    severity: INFO
+    message: A blocking call holds up every other request.
+    metadata: { kind: blocking-call }
+    patterns:
+      - pattern-either:
+          - pattern: fs.readFileSync(...)
+          - pattern: fs.writeFileSync(...)
+          - pattern: fs.existsSync(...)
+          - pattern: fs.readdirSync(...)
+          - pattern: execSync(...)
+          - pattern: child_process.execSync(...)
+          - pattern: bcrypt.hashSync(...)
+          - pattern: bcrypt.compareSync(...)
+          - pattern: crypto.pbkdf2Sync(...)
+      - pattern-either:
+          - pattern-inside: |
+              (req, res) => { ... }
+          - pattern-inside: |
+              (req, res, next) => { ... }
+          - pattern-inside: |
+              function (req, res) { ... }
+          - pattern-inside: |
+              function (req, res, next) { ... }
+          - pattern-inside: |
+              async function $NAME(...) { ... }
+          - pattern-inside: |
+              async (...) => { ... }
+
+  - id: tl.js.unbounded-query
+    languages: [javascript, typescript]
+    severity: INFO
+    message: Every row is returned to the user, however many there are.
+    metadata: { kind: unbounded-query }
+    pattern-either:
+      - pattern: "$COLLECTION.find({}).toArray(...)"
+      - pattern: "res.json(await $MODEL.find({}))"
+      - pattern: "res.send(await $MODEL.find({}))"
+      - pattern: "res.json(await $MODEL.findAll())"

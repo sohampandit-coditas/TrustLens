@@ -21,9 +21,10 @@ from urllib.parse import urlsplit
 
 import httpx
 
-from runner.job import Prepared, Refused, ToolFailed, Tools, prepare
+from runner.job import Prepared, Refused, ToolFailed, Tools, prepare, scan
 from runner.sandbox.base import Sandbox, SandboxUnavailable
 from runner.sandbox.select import choose
+from runner.scanners.run import Scan
 
 logger = logging.getLogger("trustlens.runner")
 
@@ -121,6 +122,7 @@ class Scanner:
         sandbox: Sandbox | None,
         reason: str | None,
         tools: Tools,
+        tools_dir: Path,
         work_root: Path,
     ) -> None:
         self.backend = backend
@@ -128,6 +130,7 @@ class Scanner:
         self.sandbox = sandbox
         self.reason = reason
         self.tools = tools
+        self.tools_dir = tools_dir
         self.work_root = work_root
 
     def claim(self) -> Job | None:
@@ -164,12 +167,23 @@ class Scanner:
             else:
                 self._download_upload(job, archive)
             made = prepare(sandbox, self.tools, archive, work, job.origin == "github_public")
+            self._stage(job, "scanning")
+            found = scan(sandbox, self.tools_dir, made, work)
         except Refused as refusal:
             return {"outcome": "refused", "reason": str(refusal)}, None
         except (ToolFailed, httpx.HTTPError, OSError) as error:
             logger.warning("job %s: %s", job.id, error)
             return {"outcome": "failed", "reason": str(error)[:500]}, None
-        return success(made, sandbox), made.snapshot
+        return success(made, found, sandbox), made.snapshot
+
+    def _stage(self, job: Job, stage: str) -> None:
+        """Say that the code is here, so the person watching sees it when it is true."""
+        response = self.backend.post(
+            f"/api/runner/v1/jobs/{job.id}/stage",
+            json={"stage": stage},
+            headers={"X-Job-Token": job.token},
+        )
+        response.raise_for_status()
 
     def _download_upload(self, job: Job, target: Path) -> None:
         url = f"/api/runner/v1/jobs/{job.id}/archive"
@@ -213,13 +227,15 @@ class Scanner:
                 logger.warning("job %s: heartbeat failed: %s", job.id, error)
 
 
-def success(made: Prepared, sandbox: Sandbox) -> dict:
+def success(made: Prepared, found: Scan, sandbox: Sandbox) -> dict:
     return {
         "outcome": "succeeded",
         "sandbox": sandbox.name,
         "inventory": made.inventory,
         "notes": {key: value for key, value in made.notes.items() if key != "refused"},
         "secrets": made.gitleaks,
+        "tools": found.tools,
+        "packages": found.packages,
     }
 
 
@@ -249,8 +265,12 @@ def main() -> None:
         logger.error("Refusing to scan. %s", reason)
 
     tools = Tools(tools_dir / "bin" / "gitleaks", Path(sysconfig.get_path("purelib")))
-    if not tools.gitleaks.exists():
-        sys.exit(f"Gitleaks is missing from {tools_dir}. Run ./infra/wsl/install-tools.sh")
+    needed = ("gitleaks", "opengrep", "bandit", "ruff", "trivy", "osv-scanner", "syft")
+    missing = [name for name in needed if not (tools_dir / "bin" / name).exists()]
+    if missing:
+        sys.exit(
+            f"Missing from {tools_dir}: {', '.join(missing)}. Run ./infra/wsl/install-tools.sh"
+        )
 
     with (
         httpx.Client(
@@ -258,7 +278,7 @@ def main() -> None:
         ) as backend,
         httpx.Client(timeout=30) as github,
     ):
-        scanner = Scanner(backend, github, sandbox, reason, tools, work)
+        scanner = Scanner(backend, github, sandbox, reason, tools, tools_dir, work)
         while True:
             try:
                 if not scanner.run_once():

@@ -22,7 +22,19 @@ check_backend() {
   check_python backend
 }
 
+check_rules() {
+  local tmp pair opengrep=${TRUSTLENS_TOOLS_DIR:-$HOME/.local/share/trustlens/tools}/bin/opengrep
+  tmp=$(mktemp -d)
+  # Opengrep pairs a rule file with the case file of the same name in one folder.
+  for pair in python:py javascript:js csharp:cs; do
+    cp "rules/${pair%:*}.yaml" "rules/tests/${pair%:*}.${pair#*:}" "$tmp/"
+  done
+  "$opengrep" test "$tmp"
+  rm -rf "$tmp"
+}
+
 check_runner() {
+  check_rules
   check_python runner
 }
 

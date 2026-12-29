@@ -31,7 +31,19 @@ class Refused(Exception):
 DRIVE = re.compile(r"^[A-Za-z]:")
 NESTED = (".zip", ".tar", ".tgz", ".gz", ".bz2", ".xz", ".7z", ".rar", ".jar", ".war", ".whl")
 #: A scanned repository must not be able to tell the scanners what to overlook.
-SCANNER_CONFIG = frozenset({".gitleaks.toml", ".gitleaksignore"})
+SCANNER_CONFIG = frozenset(
+    {
+        ".gitleaks.toml",
+        ".gitleaksignore",
+        ".semgrepignore",
+        ".bandit",
+        "trivy.yaml",
+        ".trivyignore",
+        ".trivyignore.yaml",
+        "osv-scanner.toml",
+        ".syft.yaml",
+    }
+)
 
 
 def safe_parts(name: str, depth: int) -> list[str]:

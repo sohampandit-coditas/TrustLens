@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from runner.sandbox.base import Completed, Limits, Sandbox
+from runner.scanners import run as scanners
 
 CODE = Path(__file__).resolve().parent
 PYTHON = Path(sys.base_prefix).resolve()
@@ -38,6 +39,9 @@ class Prepared:
     inventory: dict
     notes: dict
     gitleaks: list[dict]
+    #: The unpacked code, for the scanners, and what was found, to keep out of their messages.
+    source: Path
+    secrets: list[str]
 
 
 def require(done: Completed, step: str) -> None:
@@ -185,7 +189,13 @@ def prepare(
         }
         for entry in report
     ]
-    return Prepared(snapshot, inventory, notes, leaks)
+    secrets = [str(entry.get("Secret", "")) for entry in report]
+    return Prepared(snapshot, inventory, notes, leaks, source, secrets)
+
+
+def scan(sandbox: Sandbox, tools_dir: Path, made: Prepared, work: Path) -> scanners.Scan:
+    toolbox = scanners.toolbox(tools_dir, PYTHON, PYTHON_EXE)
+    return scanners.scan(sandbox, toolbox, made.source, work, tools_dir, made.secrets)
 
 
 def relative_to_source(path: str) -> str:

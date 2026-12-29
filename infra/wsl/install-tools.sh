@@ -61,6 +61,8 @@ install_tool() {
 install_python_tools() {
   local uv=$bin_dir/uv
   [[ -x $uv ]] || uv=$(command -v uv) || fail "python-tools needs uv: install it first"
+  # An environment whose Python has gone cannot be repaired by syncing it.
+  [[ -x $tools_dir/python-tools/bin/python ]] || rm -rf "$tools_dir/python-tools"
   UV_PROJECT_ENVIRONMENT=$tools_dir/python-tools \
     "$uv" sync --frozen --quiet --project "$here/python-tools"
   ln -sfn "$tools_dir/python-tools/bin/bandit" "$bin_dir/bandit"
