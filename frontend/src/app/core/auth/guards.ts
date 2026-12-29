@@ -22,5 +22,5 @@ function allow(rule: (me: Me) => boolean): CanActivateFn {
 }
 
 export const signedIn = allow(() => true);
-export const canUpload = allow((me) => me.features.upload);
+export const canAddCodebase = allow((me) => me.features.add_codebase);
 export const canInvite = allow((me) => me.features.invite);

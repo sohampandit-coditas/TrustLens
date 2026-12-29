@@ -4,13 +4,13 @@ Status: approved by the owner on 2026-12-29, with two later conditions: free mod
 
 ## Product scope
 
-TrustLens analyses an uploaded codebase or AI-agent system, has specialised agents investigate and challenge each other's findings, and reports what is supported by evidence.
+TrustLens analyses a codebase or AI-agent system, has specialised agents investigate and challenge each other's findings, and reports what is supported by evidence.
 
 | Who | Can do |
 |---|---|
 | Visitor | Explore published recordings, clearly labelled |
 | Coditas employee (`@coditas.com`) | Sign in and view what is shared with them |
-| Invited employee | Upload, investigate, review, report, use voice |
+| Invited employee | Add a codebase, investigate, review, report, use voice |
 | Owner | All of that, plus invite people and publish recordings |
 
 | Mode | Where models run | Code leaves the installation |
@@ -43,12 +43,13 @@ Taint tracking works across functions within one file. Paths that cross files ar
                                       |- web     FastAPI: API, live stream, built Angular app
                                       |- worker  LangGraph agents, reports --HTTPS--> free model tiers
                                       |- PostgreSQL 16
-                                      `- /srv/app/data  archives and snapshots, only while in use
+                                      `- /srv/app/data  redacted snapshots, only while in use
                                              ^
                                              | HTTPS: claim job, send results
                                       Lab app 2: trustlens-scanner  (own container)
                                       |- health  answers "ok" and nothing else
                                       |- scanner one sandbox per tool, one tool at a time, no network
+                                      |- downloads one public commit <--HTTPS-- codeload.github.com
                                       `- package names and versions --HTTPS--> api.osv.dev
 ```
 
@@ -73,6 +74,22 @@ The scanner starts every connection, so the same code also runs in WSL for devel
 | Email | Sends to `@coditas.com` only | Enough for invites |
 | Sandboxing | Not documented. Nested containers are off by default in LXD | Must be tested before the scanner is built for the Lab. See below |
 | System packages | `lab.yml` has no field for them | Scanners and bubblewrap must run as downloaded, digest-checked programs without root |
+
+### How code gets in
+
+| Profile | Input |
+|---|---|
+| `public` | A GitHub repository name (`owner/repository`), with an optional branch, tag or commit. There is no file upload |
+| `private` | A ZIP file |
+
+On `public`, `worker` asks the GitHub API whether the repository is public and openly licensed and resolves the exact commit. The scanner app then downloads that commit straight from GitHub, so the archive never passes through the app that holds the database and keys. The download counts as untrusted and goes through the same sandboxed extraction as a ZIP.
+
+Tested on 2026-12-29: PyGoat and NodeGoat each took under 2 s to look up and download, and all 463 and 111 files matched their commits. A private repository returned 404.
+
+- No GitHub credential is configured, so private repositories cannot be reached even by mistake.
+- Without one, GitHub allows 60 API calls an hour per address. A new codebase uses two, so about 30 an hour, or fewer if Lab apps share an address. When the limit is reached the job waits and the interface says until when.
+- GitHub does not announce the download size, so the scanner counts bytes and stops at 50 MB.
+- Submodules and Git LFS files are not in the download. They are listed as gaps.
 
 ### Sandboxing on the Lab
 
@@ -183,11 +200,12 @@ evals/         labelled corpus and model comparison
 | 7 | Frontend built in CI | Measured memory | Building on the Lab |
 | 8 | Recordings replay stored events | Nothing can be faked | Scripted demo data |
 | 9 | Free models only | Owner's decision | Groq and Cerebras paid plans |
-| 10 | Hosted AI requires proof that files are open source | Redaction is not permission to send proprietary code | A consent checkbox alone |
+| 10 | Hosted AI only for code fetched from a public, openly licensed GitHub commit | Redaction is not permission to send proprietary code | A consent checkbox alone |
 | 11 | Separate `public` and `private` installations | Company code never reaches an installation that can call a hosted model | One installation with a per-project switch |
 | 12 | Repository in WSL at `~/projects/TrustLens`, planning originals on the Desktop | 3,000 small files took 0.13 s on the WSL disk and 15.9 s on the Windows disk | Developing on the Desktop |
-| 13 | Uploaded code is deleted after the report | Owner's decision; the Lab's storage is limited | Keeping snapshots for 30 days |
+| 13 | Code is deleted after the report | Owner's decision; the Lab's storage is limited | Keeping snapshots for 30 days |
 | 14 | OSV API in place of local databases on `public` | Saves 2.2 GB with identical results in our test | Keeping Trivy's and OSV's databases on the Lab |
+| 15 | `public` takes a GitHub repository name, not a ZIP | Owner's decision; simpler, and company code cannot be uploaded to the Lab by mistake | ZIP upload matched file by file against a commit |
 
 Opengrep is LGPL-2.1 and runs as a separate, unmodified program.
 
@@ -198,7 +216,7 @@ Opengrep is LGPL-2.1 and runs as a separate, unmodified program.
 | Lab limits differ from the documentation | Probe in phase 0, before anything depends on them |
 | The Lab blocks both kinds of sandbox, or lacks about 1 GB of disk | Known before the scanner is built, from the test deployment. Development continues in WSL meanwhile |
 | The scanner app restarts or loses its connection | Jobs wait without using up retries and resume later |
-| Code is gone after the report, so an investigation cannot be reopened | Said before upload. A new look needs a new upload |
+| Code is gone after the report, so an investigation cannot be reopened | Said before the investigation starts. The repository name and commit are kept, so on `public` it can be fetched again with one action |
 | Free limits change or shrink | Limits are configuration; recordings and scanners-only mode do not depend on them |
 | The model misses or invents issues | Evaluation corpus, citation checks, evidence rules |
 | Taint rules are ours to maintain | Start with injection classes, each rule with positive and negative tests |

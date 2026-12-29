@@ -16,7 +16,7 @@ router = APIRouter(prefix="/invites", tags=["invites"])
 
 REFUSALS = {
     "domain": (422, "Only @coditas.com addresses can be invited."),
-    "already_member": (409, "That person can already upload."),
+    "already_member": (409, "That person can already add repositories."),
 }
 
 

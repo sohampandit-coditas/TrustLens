@@ -1,8 +1,8 @@
 # TrustLens
 
-A multi-agent security analysis platform. You upload a codebase or an AI-agent system, specialised agents investigate and challenge each other's findings, and TrustLens reports what the evidence supports.
+A multi-agent security analysis platform. You give it a public GitHub repository (or, on a private installation, a ZIP of a codebase or AI-agent system), specialised agents investigate and challenge each other's findings, and TrustLens reports what the evidence supports.
 
-**State: phase 1 (application skeleton).** You can sign in, invite colleagues and manage projects. Uploading and analysis are not built yet. See [the roadmap](docs/roadmap.md).
+**State: phase 1 (application skeleton).** You can sign in, invite colleagues and manage projects. Adding a GitHub repository and analysing it are not built yet. See [the roadmap](docs/roadmap.md).
 
 ## Run it locally
 

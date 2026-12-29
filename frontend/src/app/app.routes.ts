@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 
-import { canInvite, canUpload, signedIn } from './core/auth/guards';
+import { canInvite, canAddCodebase, signedIn } from './core/auth/guards';
 import { CommandCentre } from './features/command-centre/command-centre';
 import { People } from './features/people/people';
 import { Projects } from './features/projects/projects';
@@ -20,7 +20,7 @@ export const routes: Routes = [
       {
         path: 'projects',
         component: Projects,
-        canActivate: [canUpload],
+        canActivate: [canAddCodebase],
         title: 'Projects · TrustLens',
       },
       { path: 'people', component: People, canActivate: [canInvite], title: 'People · TrustLens' },

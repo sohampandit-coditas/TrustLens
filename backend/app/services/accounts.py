@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.core.security import digest, new_token
 from app.db.models import Invite, User, UserSession
-from app.domain.access import Role, UserStatus, can_upload, is_company_email, normalise_email
+from app.domain.access import Role, UserStatus, can_add_codebase, is_company_email, normalise_email
 from app.services import audit
 from app.services.identity.provider import Identity
 
@@ -69,7 +69,7 @@ def create_invite(session: Session, email: str, inviter: User, ip_hash: str) -> 
     if not is_company_email(email):
         raise AccessRefused("domain")
     existing = session.scalar(select(User).where(User.email == email))
-    if existing and can_upload(Role(existing.role)):
+    if existing and can_add_codebase(Role(existing.role)):
         raise AccessRefused("already_member")
 
     session.execute(delete(Invite).where(Invite.email == email, Invite.accepted_at.is_(None)))

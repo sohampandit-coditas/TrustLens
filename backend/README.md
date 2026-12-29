@@ -17,7 +17,7 @@ Errors are RFC 9457 problem details and lists use cursor paging. Every unsafe re
 
 ## Layout
 
-`app/api` routes, `app/core` settings, `app/db` database access. `domain` holds plain rules such as who may upload, `services` the work behind the routes. `agents`, `models`, `voice`, `workflows` and `reports` are empty until their phase. `domain` must never import from the web, database or model layers.
+`app/api` routes, `app/core` settings, `app/db` database access. `domain` holds plain rules such as who may add a codebase, `services` the work behind the routes. `agents`, `models`, `voice`, `workflows` and `reports` are empty until their phase. `domain` must never import from the web, database or model layers.
 
 ## Settings
 

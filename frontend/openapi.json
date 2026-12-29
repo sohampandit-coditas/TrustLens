@@ -620,9 +620,9 @@
       },
       "Features": {
         "properties": {
-          "upload": {
+          "add_codebase": {
             "type": "boolean",
-            "title": "Upload"
+            "title": "Add Codebase"
           },
           "invite": {
             "type": "boolean",
@@ -631,7 +631,7 @@
         },
         "type": "object",
         "required": [
-          "upload",
+          "add_codebase",
           "invite"
         ],
         "title": "Features"

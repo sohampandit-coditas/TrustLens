@@ -10,8 +10,8 @@ All tables have a UUID primary key, `created_at`, and `updated_at` where rows ch
 | `sessions` | user_id, token_hash, csrf_hash, expires_at | Server-side sessions, so sign-out revokes them. Only hashes are stored |
 | `invites` | email, token_hash, expires_at, accepted_at | Single use |
 | `projects` | owner_id, name | |
-| `codebases` | project_id, sha256, size, storage_path, status, source_repo, source_commit, licence, provenance (`verified_open_source`, `unverified`), purged_at | One row per upload. Hosted mode requires `verified_open_source`, enforced by a database constraint on `investigations` |
-| `code_files` | codebase_id, path, language, sha256, git_blob_sha1, matches_public_source, line_count | Unique (codebase_id, path). Text lives in the snapshot on disk |
+| `codebases` | project_id, origin (`github_public`, `zip`), source_repo, source_ref, source_commit, licence, sha256, size, storage_path, status, purged_at | `github_public` requires repo, commit and licence. A `hosted` investigation requires `github_public`. Both are database constraints |
+| `code_files` | codebase_id, path, language, sha256, line_count | Unique (codebase_id, path). Text lives in the snapshot on disk |
 | `investigations` | codebase_id, mode (`hosted`, `local`, `scanners_only`), status, summary, budget_used, is_recording, published_at | Index (codebase_id, created_at) |
 | `scan_jobs` | investigation_id, tool, tool_version, db_version, status, runner_id, lease_expires_at, exit_code, stats, error | Index (status, created_at) |
 | `runners` | name, token_hash, last_seen_at, capabilities | |
@@ -52,7 +52,7 @@ All tables have a UUID primary key, `created_at`, and `updated_at` where rows ch
 | `GET /me` | Current user and enabled features | Any |
 | `POST /invites`, `GET /invites` | Invite people | Owner |
 | `GET, POST /projects`; `GET, PATCH, DELETE /projects/{id}` | Projects | Member |
-| `POST /projects/{id}/codebases` | ZIP upload, returns 202 | Member |
+| `POST /projects/{id}/codebases` | `public`: JSON with `repository` and optional `ref`. `private`: ZIP upload. Returns 202. The other form is refused | Member |
 | `POST /codebases/{id}/investigations` | Start, with a mode | Member |
 | `GET /investigations/{id}` | Status, coverage, counts | Member, or public if a recording |
 | `POST /investigations/{id}/cancel` | Cancel | Member |
@@ -83,7 +83,7 @@ The server sends stored events in order: `{ "seq": 118, "type": "message.sent", 
 | Call | Purpose |
 |---|---|
 | `POST /jobs/claim` | Long poll up to 25 s; returns a job and a job-scoped token |
-| `GET /jobs/{id}/archive` | Download the ZIP |
+| `GET /jobs/{id}/archive` | Download the ZIP (`private` only). On `public` the job carries owner, repository and commit |
 | `POST /jobs/{id}/heartbeat` | Extends the 60 s lease |
 | `POST /jobs/{id}/result` | Normalised results, tool versions, exit codes, redacted snapshot |
 

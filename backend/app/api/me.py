@@ -5,13 +5,13 @@ from pydantic import BaseModel
 
 from app.api.deps import UserDep
 from app.db.models import User
-from app.domain.access import Role, can_upload
+from app.domain.access import Role, can_add_codebase
 
 router = APIRouter(tags=["account"])
 
 
 class Features(BaseModel):
-    upload: bool
+    add_codebase: bool
     invite: bool
 
 
@@ -30,7 +30,7 @@ def describe(user: User) -> Me:
         email=user.email,
         display_name=user.display_name,
         role=role,
-        features=Features(upload=can_upload(role), invite=role == Role.OWNER),
+        features=Features(add_codebase=can_add_codebase(role), invite=role == Role.OWNER),
     )
 
 

@@ -2,14 +2,15 @@
 
 <section class="panel mt-6 max-w-2xl p-4" aria-labelledby="empty-heading">
   <h2 id="empty-heading" class="font-semibold">No investigations yet</h2>
-  @if (me()?.features?.upload) {
+  @if (me()?.features?.add_codebase) {
     <p class="mt-2 text-fg-secondary">
-      Uploading a codebase is not built yet. You can create the projects it will go into.
+      Adding a GitHub repository is not built yet. You can create the projects it will go into.
     </p>
     <a routerLink="/projects" class="btn mt-4">Go to projects</a>
   } @else {
     <p class="mt-2 text-fg-secondary">
-      You are signed in, but not invited to upload. Ask the TrustLens owner for an invite link.
+      You are signed in, but not invited to add repositories. Ask the TrustLens owner for an invite
+      link.
     </p>
   }
 </section>

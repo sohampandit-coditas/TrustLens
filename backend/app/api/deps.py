@@ -12,7 +12,7 @@ from app.core.config import Settings, get_settings
 from app.core.security import CSRF_HEADER, SESSION_COOKIE, digest, keyed_digest
 from app.db.models import Project, User, UserSession
 from app.db.session import get_session
-from app.domain.access import Role, can_upload
+from app.domain.access import Role, can_add_codebase
 from app.services.accounts import find_session
 
 SettingsDep = Annotated[Settings, Depends(get_settings)]
@@ -51,7 +51,7 @@ UserDep = Annotated[User, Depends(current_user)]
 
 
 def require_member(user: UserDep) -> User:
-    if not can_upload(Role(user.role)):
+    if not can_add_codebase(Role(user.role)):
         raise HTTPException(403, "You need an invite to do this.")
     return user
 

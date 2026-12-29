@@ -48,7 +48,7 @@ Inside a batch, phases run in order. Each one ends with its tests, evidence, com
 - **Depends on:** 0.
 - **Steps:** settings, logging, database session, first migration; OIDC, sessions, invites; Angular shell, routes, API client generated from OpenAPI; health check.
 - **Tests:** migration up and down; auth and ownership tests per route; shell keyboard test.
-- **Accept when:** a Coditas employee can sign in, only an invited one can upload, and any other email is refused. Shown locally with a test sign-in that cannot be enabled outside a local address; with real Coditas sign-in once a Potato client is registered.
+- **Accept when:** a Coditas employee can sign in, only an invited one can add a codebase, and any other email is refused. Shown locally with a test sign-in that cannot be enabled outside a local address; with real Coditas sign-in once a Potato client is registered.
 
 ## 2. Design system and Optical Bench prototype
 - **Objective:** prove the visual identity before building screens on it.
@@ -58,13 +58,13 @@ Inside a batch, phases run in order. Each one ends with its tests, evidence, com
 - **Tests:** component and axe tests; frame-rate measurement on this laptop; reduced-motion test.
 - **Accept when:** all five finding states read correctly in 3D, 2D and text, and **you approve the look**.
 
-## 3. Upload, runner and sandbox
-- **Objective:** a hostile ZIP goes in and a safe, redacted snapshot comes out.
+## 3. Code intake, runner and sandbox
+- **Objective:** a hostile repository or ZIP goes in and a safe, redacted snapshot comes out.
 - **Modules:** `backend/app/services/intake`, `runner/{client,sandbox,extract,inventory}`.
 - **Depends on:** 1.
-- **Steps:** streamed upload; job queue; runner protocol; sandbox profile; extractor; language, framework and manifest detection; Tree-sitter symbol index; redaction; open-source gate; `public` and `private` profiles; the scanner as its own Lab app, after the test deployment has confirmed a sandbox and disk space.
+- **Steps:** GitHub repository form and fetch (`public`); streamed ZIP upload (`private`); job queue; runner protocol; sandbox profile; extractor; language, framework and manifest detection; Tree-sitter symbol index; redaction; open-source gate; `public` and `private` profiles; the scanner as its own Lab app, after the test deployment has confirmed a sandbox and disk space.
 - **Skills:** sharp-edges.
-- **Tests:** archive attack corpus (traversal, links, bombs, collisions, encrypted); every sandbox limit; ownership; open-source gate with a changed, an added and a private file; worker stopped mid-job and restarted; one job delivered twice.
+- **Tests:** archive attack corpus (traversal, links, bombs, collisions, encrypted); every sandbox limit; ownership; open-source gate with a private, a missing, an unlicensed and an oversized repository, a redirect to another host, malformed names, and the GitHub limit reached; ZIP upload refused on `public`; hosted mode refused for a ZIP; worker stopped mid-job and restarted; one job delivered twice.
 - **Accept when:** every attack archive is refused with a clear reason, and a killed runner's job is picked up again.
 
 ## 4. Scanners, findings and scanners-only mode

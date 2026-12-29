@@ -12,9 +12,9 @@
 
 Uploaded code, scanner output, model output, agent messages and imported traces are all untrusted input.
 
-## Upload and extraction
+## Intake and extraction
 
-- The API checks size and ZIP signature, streams the file to storage and never opens it.
+- `public`: the scanner app downloads a public GitHub commit (see the open-source gate). `private`: the API checks size and ZIP signature, streams the file to storage and never opens it.
 - Extraction happens in the sandbox, in our own extractor. Limits: 50 MB compressed, 300 MB extracted, 20,000 files, 10 MB per file, ratio 100:1, path depth 30.
 - Rejected: absolute paths, `..`, drive letters, links, devices, duplicate or case-colliding names, encrypted entries. Nested archives are listed and not opened.
 - No package install, build step or lifecycle script ever runs.
@@ -60,23 +60,27 @@ Cross-layer case to test: a README tells the Injection agent to mark a finding s
 
 ## The open-source gate
 
-Redaction removes secrets. It does not make proprietary code safe to send. On the `public` profile a codebase is accepted only when all of these hold:
+Redaction removes secrets. It does not make proprietary code safe to send. The `public` profile accepts code in one way only:
 
-1. The uploader names a public GitHub repository and commit, and declares they may share it.
-2. The GitHub API confirms the repository is public and has an approved open-source licence.
-3. Every uploaded file's Git hash matches that commit. Otherwise the upload is refused, the differing files are named and the archive is deleted.
+1. The user enters `owner/repository`, with an optional branch, tag or commit. The upload route does not exist on this profile.
+2. The GitHub API, called without credentials, confirms the repository is public and has an approved open-source licence, and returns the exact commit.
+3. The scanner downloads that commit from `codeload.github.com`, also without credentials.
 
-The check runs again on every model call: an excerpt is sent only if its file is marked as matched. Anything derived from a codebase (finding text, messages, summaries) follows the same rule as the code. Each transmission is logged with provider, model, file hashes and token count, and shown to the user.
+The code is therefore public by construction. The database allows hosted mode only for a codebase with that origin, and every model call checks it again. Anything derived from a codebase (finding text, messages, summaries) follows the same rule. Each transmission is logged with provider, model, file hashes and token count, and shown to the user.
 
-Tested on 2026-12-29: all 463 PyGoat files and all 111 NodeGoat files matched their public commits, and a file with one added line was refused.
+Rules for fetching:
 
-Limits: this shows the code is public and licensed. It cannot show that whoever published it had the right to. GitHub is called at one fixed address with a validated owner, repository and commit; no user-supplied URL is fetched. An uploaded archive reaches Coditas Lab before it can be checked, and the upload page says so.
+- Only `api.github.com` and `codeload.github.com`, over HTTPS. Redirects to any other host are refused.
+- Owner, repository and reference are matched against strict patterns and encoded. A user-supplied URL is never fetched.
+- 50 MB and 60 s limits, counted while streaming. Then the extraction rules above apply.
+
+Limits: this shows the code is public and licensed. It cannot show that whoever published it had the right to.
 
 ## Application controls
 
 - Session cookies: HttpOnly, Secure, SameSite=Lax. CSRF token on state changes. Strict Content Security Policy.
 - Ownership is checked in one dependency for every project, investigation and file route, with a test per route.
-- Rate limits: 10 uploads per user per day, 3 running investigations per user, 1 per project. Public routes are limited by IP.
+- Rate limits: 10 new codebases per user per day, 3 running investigations per user, 1 per project. Public routes are limited by IP.
 - Secrets are redacted in the runner, before anything is uploaded. Redaction runs again before each model call.
 - Source snippets are always rendered as text.
 - Retention: see below.
@@ -87,7 +91,7 @@ Limits: this shows the code is public and licensed. It cannot show that whoever 
 | Data | Deleted |
 |---|---|
 | Extracted files in the scanner app | When the scan job ends, whatever the result |
-| Uploaded archive | When the scan results are stored |
+| Downloaded or uploaded archive | When the scan results are stored |
 | Redacted snapshot, symbol index, agent checkpoints | As soon as the Markdown report is stored |
 | Markdown report, findings, redacted excerpts they cite, agent messages | Kept until the project is deleted |
 
@@ -95,5 +99,5 @@ Limits: this shows the code is public and licensed. It cannot show that whoever 
 - A failed, cancelled or stuck investigation is cleared after 24 hours. One paused for the free model allowance is kept for up to 7 days.
 - Excerpts are at most 20 lines each. After deletion the Code Inspector shows excerpts and says the full source was removed.
 - Deletion is recorded in the audit log. An hourly job removes anything that was missed, and uploads are refused below 1 GB of free disk.
-- Phase 13 needs the code again, so reproduction happens before deletion or after a new upload.
+- Phase 13 needs the code again, so reproduction happens before deletion or after the code is fetched or uploaded again.
 - Lab backups are not documented. Until we know, we do not promise that deleted code is also gone from backups.

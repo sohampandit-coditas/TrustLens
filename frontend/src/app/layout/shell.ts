@@ -39,7 +39,7 @@ export class Shell {
     const features = this.me()?.features;
     return [
       { path: '/', label: 'Command Centre', shown: true },
-      { path: '/projects', label: 'Projects', shown: !!features?.upload },
+      { path: '/projects', label: 'Projects', shown: !!features?.add_codebase },
       { path: '/people', label: 'People', shown: !!features?.invite },
       { path: '/status', label: 'System status', shown: true },
     ].filter((link) => link.shown);

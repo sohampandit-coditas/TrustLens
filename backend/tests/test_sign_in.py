@@ -189,7 +189,7 @@ def test_an_invite_makes_a_member(client: TestClient, owner: TestClient) -> None
     token = invite_token(owner, "asha@coditas.com")
 
     assert run_flow(client, token) == "/"
-    assert client.get("/api/v1/me").json()["features"]["upload"] is True
+    assert client.get("/api/v1/me").json()["features"]["add_codebase"] is True
     assert owner.get("/api/v1/invites").json()["items"][0]["state"] == "accepted"
 
 

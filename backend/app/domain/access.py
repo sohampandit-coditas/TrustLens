@@ -27,5 +27,5 @@ def is_company_email(email: str) -> bool:
     return bool(local) and bool(separator) and printable and domain == COMPANY_DOMAIN
 
 
-def can_upload(role: Role) -> bool:
+def can_add_codebase(role: Role) -> bool:
     return role in (Role.OWNER, Role.MEMBER)

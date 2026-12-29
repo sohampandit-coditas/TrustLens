@@ -89,7 +89,7 @@ def test_cross_origin_writes_are_refused(owner: TestClient, method: str, path: s
 def test_the_viewer_can_read_their_own_account(viewer: TestClient) -> None:
     body = viewer.get("/api/v1/me").json()
 
-    assert (body["role"], body["features"]) == ("viewer", {"upload": False, "invite": False})
+    assert (body["role"], body["features"]) == ("viewer", {"add_codebase": False, "invite": False})
 
 
 @pytest.mark.parametrize("method", ["get", "patch", "delete"])

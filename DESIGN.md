@@ -71,7 +71,7 @@ Primary button: `text` fill with `bench` text. Links and focus rings: `beam-trac
 
 | Screen | Main job | Key content | Empty or failed state |
 |---|---|---|---|
-| Security Command Centre | Decide what to look at next | Findings that need a decision, running investigations, coverage gaps, severity over time | Upload a codebase or open a recording |
+| Security Command Centre | Decide what to look at next | Findings that need a decision, running investigations, coverage gaps, severity over time | Add a GitHub repository or open a recording |
 | Agent Operations Theatre | Watch the investigation | Bench scene, message thread, selected agent's task and evidence, timeline scrubber | Scanners-only: pipeline stages, no agents |
 | Code Inspector | Read the evidence in place | Source with the path drawn through its lines, step-by-step trace, evidence rail | File too large, or language with limited coverage |
 | Agent Architecture Inspector | See what each agent may do | Signal Box diagram, permissions, static and observed findings | Import a definition, with an example |
