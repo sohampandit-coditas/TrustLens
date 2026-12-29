@@ -13,6 +13,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.config import Settings
 from app.db.models import ModelCall
 from app.db.session import get_engine
 from app.domain.intake import OPEN_LICENCES
@@ -20,6 +21,7 @@ from app.models.base import Busy, ModelError, Reply, Unavailable
 from app.models.gateway import Gateway, NoAnswer, inlined
 from app.models.gemini import Gemini
 from app.models.ledger import MINUTE, PROVIDER_DAY, Ledger, Limits, Spent
+from app.models.setup import gateway
 
 from .fake_model import Fake, open_code
 
@@ -295,3 +297,18 @@ def test_the_schema_is_written_out_in_full() -> None:
     schema = inlined(Outer.model_json_schema())
     assert "$ref" not in json.dumps(schema)
     assert schema["properties"]["inner"]["items"]["properties"]["word"] == {"type": "string"}
+
+
+def test_the_model_is_chosen_by_settings_alone() -> None:
+    client = httpx.Client(base_url="https://model.test")
+    for name in ("gemini-one", "gemini-two"):
+        settings = Settings(gemini_api_key="k", model_name=name, model_requests_per_day=3)
+        chosen = gateway(settings, client)
+        assert chosen.model == name
+        assert chosen.ledger is not None
+        assert chosen.ledger.limits.requests_per_day == 3
+    for settings in (
+        Settings(gemini_api_key=None),
+        Settings(gemini_api_key="k", profile="private"),
+    ):
+        assert gateway(settings, client).why_not(open_code()) is not None
