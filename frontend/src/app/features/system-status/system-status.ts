@@ -1,5 +1,6 @@
 import { HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Component, computed } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 type State = 'Checking' | 'Reachable' | 'Not reachable' | 'Unknown';
 
@@ -10,6 +11,7 @@ interface Health {
 
 @Component({
   selector: 'app-system-status',
+  imports: [RouterLink],
   templateUrl: './system-status.html',
 })
 export class SystemStatus {

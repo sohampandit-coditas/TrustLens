@@ -1,5 +1,9 @@
 dist
+test-results
+playwright-report
 .angular
 coverage
 package-lock.json
 README.md
+src/app/core/api
+openapi.json

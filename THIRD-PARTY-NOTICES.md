@@ -30,12 +30,15 @@ texts for the code it bundles to `3rdpartylicenses.txt`.
 
 | Package | Version | Licence |
 |---|---|---|
+| alembic | 1.20.1 | MIT |
 | annotated-doc | 0.0.7 | MIT |
 | annotated-types | 0.9.0 | MIT |
 | anyio | 4.16.0 | MIT |
 | certifi | 2026.11.20 | Mozilla Public License 2.0 (MPL 2.0) |
+| cffi | 2.1.1 | MIT-0 |
 | charset-normalizer | 3.5.3 | MIT |
 | click | 8.5.1 | BSD-3-Clause |
+| cryptography | 51.0.1 | Apache-2.0 OR BSD-3-Clause |
 | dnspython | 2.9.2 | ISC |
 | email-validator | 2.4.0 | The Unlicense (Unlicense) |
 | fastapi | 0.170.1 | MIT |
@@ -50,6 +53,7 @@ texts for the code it bundles to `3rdpartylicenses.txt`.
 | idna | 3.22 | BSD-3-Clause |
 | iniconfig | 2.3.1 | MIT |
 | jinja2 | 3.1.6 | BSD License |
+| mako | 1.4.3 | MIT |
 | markdown-it-py | 4.4.0 | MIT License |
 | markupsafe | 3.0.4 | BSD-3-Clause |
 | mdurl | 0.1.2 | MIT License |
@@ -66,11 +70,13 @@ texts for the code it bundles to `3rdpartylicenses.txt`.
 | protobuf | 7.37.1 | BSD-3-Clause |
 | psycopg | 3.3.11 | LGPL-3.0-only |
 | psycopg-binary | 3.3.11 | LGPL-3.0-only |
+| pycparser | 3.12 | BSD-3-Clause |
 | pydantic | 2.14.4 | MIT |
 | pydantic-extra-types | 2.11.1 | MIT |
 | pydantic-settings | 2.16.4 | MIT |
 | pydantic_core | 2.50.5 | MIT |
 | pygments | 2.21.1 | BSD-2-Clause |
+| pyjwt | 2.15.1 | MIT |
 | pytest | 9.2.0 | MIT |
 | python-dotenv | 1.2.5 | BSD-3-Clause |
 | python-multipart | 0.0.37 | Apache-2.0 |
@@ -80,6 +86,7 @@ texts for the code it bundles to `3rdpartylicenses.txt`.
 | rich-toolkit | 0.20.6 | MIT |
 | ruff | 0.17.8 | MIT |
 | shellingham | 1.5.4 | ISC License (ISCL) |
+| sqlalchemy | 2.1.10 | MIT |
 | starlette | 1.11.2 | BSD-3-Clause |
 | truststore | 0.10.5 | MIT |
 | ty | 1.5.0 | MIT License |
@@ -142,6 +149,8 @@ texts for the code it bundles to `3rdpartylicenses.txt`.
 | @angular/forms | 22.3.4 | MIT | shipped |
 | @angular/platform-browser | 22.3.4 | MIT | shipped |
 | @angular/router | 22.3.4 | MIT | shipped |
+| @apidevtools/json-schema-ref-parser | 14.2.1 | MIT | build and test |
+| @axe-core/playwright | 4.14.1 | MPL-2.0 | build and test |
 | @babel/code-frame | 8.1.8 | MIT | build and test |
 | @babel/compat-data | 8.1.7 | MIT | build and test |
 | @babel/core | 8.1.0 | MIT | build and test |
@@ -308,6 +317,7 @@ texts for the code it bundles to `3rdpartylicenses.txt`.
 | @parcel/watcher-linux-x64-musl | 2.6.0 | MIT | build and test |
 | @parcel/watcher-win32-arm64 | 2.6.0 | MIT | build and test |
 | @parcel/watcher-win32-x64 | 2.6.0 | MIT | build and test |
+| @playwright/test | 1.66.1 | Apache-2.0 | build and test |
 | @rolldown/binding-android-arm-eabi | 1.2.19 | MIT | build and test |
 | @rolldown/binding-android-arm-eabi | 1.3.1 | MIT | build and test |
 | @rolldown/binding-android-arm-eabi | 1.6.0 | MIT | build and test |
@@ -383,6 +393,7 @@ texts for the code it bundles to `3rdpartylicenses.txt`.
 | @types/gensync | 1.0.5 | MIT | build and test |
 | @types/jsesc | 3.0.3 | MIT | build and test |
 | @types/json-schema | 7.0.15 | MIT | build and test |
+| @types/node | 22.20.8 | MIT | build and test |
 | @typescript-eslint/eslint-plugin | 8.73.0 | MIT | build and test |
 | @typescript-eslint/parser | 8.73.0 | MIT | build and test |
 | @typescript-eslint/project-service | 8.73.0 | MIT | build and test |
@@ -420,8 +431,10 @@ texts for the code it bundles to `3rdpartylicenses.txt`.
 | ansi-regex | 6.6.0 | MIT | build and test |
 | ansi-styles | 6.2.3 | MIT | build and test |
 | ansi-styles | 7.0.0 | MIT | build and test |
+| argparse | 2.0.1 | Python-2.0 | build and test |
 | aria-query | 5.3.2 | Apache-2.0 | build and test |
 | assertion-error | 2.0.1 | MIT | build and test |
+| axe-core | 4.14.1 | MPL-2.0 | build and test |
 | axobject-query | 4.1.0 | Apache-2.0 | build and test |
 | balanced-match | 4.0.4 | MIT | build and test |
 | baseline-browser-mapping | 2.11.46 | Apache-2.0 | build and test |
@@ -468,6 +481,7 @@ texts for the code it bundles to `3rdpartylicenses.txt`.
 | entities | 8.1.0 | BSD-2-Clause | build and test |
 | entities | 9.0.0 | BSD-2-Clause | build and test |
 | environment | 1.1.0 | MIT | build and test |
+| eol | 0.10.0 | MIT | build and test |
 | es-module-lexer | 2.3.2 | MIT | build and test |
 | esbuild | 0.28.2 | MIT | build and test |
 | escalade | 3.2.0 | MIT | build and test |
@@ -497,6 +511,7 @@ texts for the code it bundles to `3rdpartylicenses.txt`.
 | flat-cache | 6.1.25 | MIT | build and test |
 | flatted | 3.6.1 | ISC | build and test |
 | flru | 1.0.2 | MIT | build and test |
+| fs-extra | 11.4.1 | MIT | build and test |
 | fsevents | 2.3.3 | MIT | build and test |
 | gensync | 1.0.0-beta.2 | MIT | build and test |
 | get-caller-file | 2.0.5 | ISC | build and test |
@@ -504,6 +519,7 @@ texts for the code it bundles to `3rdpartylicenses.txt`.
 | get-tsconfig | 5.0.0-beta.6 | MIT | build and test |
 | glob-parent | 6.0.2 | ISC | build and test |
 | graceful-fs | 4.2.12 | BlueOak-1.0.0 | build and test |
+| handlebars | 4.7.10 | MIT | build and test |
 | has-flag | 4.0.0 | MIT | build and test |
 | hashery | 1.5.1 | MIT | build and test |
 | hashery | 3.0.6 | MIT | build and test |
@@ -531,6 +547,7 @@ texts for the code it bundles to `3rdpartylicenses.txt`.
 | isexe | 2.0.0 | ISC | build and test |
 | jiti | 2.7.0 | MIT | build and test |
 | js-tokens | 10.0.3 | MIT | build and test |
+| js-yaml | 4.3.3 | MIT | build and test |
 | jsdom | 31.3.0 | MIT | build and test |
 | jsesc | 3.1.0 | MIT | build and test |
 | json-schema-traverse | 0.4.1 | MIT | build and test |
@@ -538,6 +555,7 @@ texts for the code it bundles to `3rdpartylicenses.txt`.
 | json-stable-stringify-without-jsonify | 1.0.1 | MIT | build and test |
 | json5 | 2.2.3 | MIT | build and test |
 | jsonc-parser | 3.3.1 | MIT | build and test |
+| jsonfile | 6.2.1 | MIT | build and test |
 | keyv | 5.6.0 | MIT | build and test |
 | levn | 0.4.1 | MIT | build and test |
 | lightningcss | 1.33.0 | MPL-2.0 | build and test |
@@ -555,12 +573,14 @@ texts for the code it bundles to `3rdpartylicenses.txt`.
 | listr2 | 11.4.1 | MIT | build and test |
 | lmdb | 3.5.9 | MIT | build and test |
 | locate-path | 6.0.0 | MIT | build and test |
+| lodash | 4.18.1 | MIT | build and test |
 | log-symbols | 7.0.1 | MIT | build and test |
 | log-update | 8.0.0 | MIT | build and test |
 | lru-cache | 11.6.8 | BlueOak-1.0.0 | build and test |
 | magic-string | 1.4.5 | MIT | build and test |
 | mimic-function | 5.0.1 | MIT | build and test |
 | minimatch | 11.0.30 | BlueOak-1.0.0 | build and test |
+| minimist | 1.2.8 | MIT | build and test |
 | mrmime | 2.0.1 | MIT | build and test |
 | ms | 2.1.3 | MIT | build and test |
 | msgpackr | 1.12.1 | MIT | build and test |
@@ -569,6 +589,8 @@ texts for the code it bundles to `3rdpartylicenses.txt`.
 | nanoid | 3.3.20 | MIT | build and test |
 | napi-windows-process-start-time | 0.1.0 | MIT | build and test |
 | natural-compare | 1.4.0 | MIT | build and test |
+| neo-async | 2.6.2 | MIT | build and test |
+| ng-openapi-gen | 1.1.1 | MIT | build and test |
 | node-addon-api | 6.1.0 | MIT | build and test |
 | node-addon-api | 7.1.1 | MIT | build and test |
 | node-gyp-build-optional-packages | 5.2.2 | MIT | build and test |
@@ -577,6 +599,7 @@ texts for the code it bundles to `3rdpartylicenses.txt`.
 | nth-check | 3.0.1 | BSD-2-Clause | build and test |
 | obug | 3.0.0 | MIT | build and test |
 | onetime | 7.0.0 | MIT | build and test |
+| openapi-types | 12.1.3 | MIT | build and test |
 | optionator | 0.9.4 | MIT | build and test |
 | ora | 10.0.0 | MIT | build and test |
 | ordered-binary | 1.6.3 | MIT | build and test |
@@ -592,6 +615,8 @@ texts for the code it bundles to `3rdpartylicenses.txt`.
 | picocolors | 1.1.1 | ISC | build and test |
 | picomatch | 4.0.7 | MIT | build and test |
 | piscina | 5.3.2 | MIT | build and test |
+| playwright | 1.66.1 | Apache-2.0 | build and test |
+| playwright-core | 1.66.1 | Apache-2.0 | build and test |
 | postcss | 8.5.35 | MIT | build and test |
 | postcss-media-query-parser | 0.2.3 | MIT | build and test |
 | postcss-safe-parser | 7.1.0 | MIT | build and test |
@@ -667,7 +692,10 @@ texts for the code it bundles to `3rdpartylicenses.txt`.
 | type-check | 0.4.0 | MIT | build and test |
 | typescript | 6.0.3 | Apache-2.0 | build and test |
 | typescript-eslint | 8.73.0 | MIT | build and test |
+| uglify-js | 3.19.3 | BSD-2-Clause | build and test |
 | undici | 8.14.1 | MIT | build and test |
+| undici-types | 6.21.0 | MIT | build and test |
+| universalify | 2.0.1 | MIT | build and test |
 | update-browserslist-db | 1.4.1 | MIT | build and test |
 | uri-js | 4.4.1 | BSD-2-Clause | build and test |
 | validate-npm-package-name | 8.0.0 | ISC | build and test |
@@ -684,6 +712,7 @@ texts for the code it bundles to `3rdpartylicenses.txt`.
 | which | 2.0.2 | ISC | build and test |
 | why-is-node-running | 3.2.1 | MIT | build and test |
 | word-wrap | 1.2.5 | MIT | build and test |
+| wordwrap | 1.0.0 | MIT | build and test |
 | wrap-ansi | 10.0.2 | MIT | build and test |
 | wrap-ansi | 9.0.2 | MIT | build and test |
 | xml-name-validator | 5.0.0 | Apache-2.0 | build and test |

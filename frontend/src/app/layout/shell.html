@@ -1,0 +1,60 @@
+<a
+  href="#main"
+  class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-10 focus:bg-fg focus:px-4 focus:py-2 focus:text-bench"
+  (click)="focusMain($event)"
+  >Skip to content</a
+>
+
+<div class="min-h-dvh lg:grid lg:grid-cols-[232px_1fr]">
+  <header class="border-b border-line bg-plate lg:border-r lg:border-b-0">
+    <div class="flex items-center justify-between px-4 py-2 lg:py-4">
+      <span class="text-lg font-semibold">TrustLens</span>
+      <button
+        #menuButton
+        type="button"
+        class="btn-quiet lg:hidden"
+        aria-controls="navigation"
+        [attr.aria-expanded]="menuOpen()"
+        (click)="menuOpen.set(!menuOpen())"
+      >
+        Menu
+      </button>
+    </div>
+
+    <div id="navigation" class="lg:block" [class.hidden]="!menuOpen()">
+      <nav aria-label="Main">
+        <ul>
+          @for (link of links(); track link.path) {
+            <li>
+              <a
+                [routerLink]="link.path"
+                routerLinkActive="bg-raised font-medium text-fg"
+                [routerLinkActiveOptions]="{ exact: true }"
+                ariaCurrentWhenActive="page"
+                class="flex min-h-11 items-center px-4 text-fg-secondary hover:bg-raised"
+                >{{ link.label }}</a
+              >
+            </li>
+          }
+        </ul>
+      </nav>
+
+      @if (me(); as user) {
+        <div class="border-t border-line px-4 py-3">
+          <p class="truncate" [title]="user.email">{{ user.email }}</p>
+          <p class="text-fg-secondary">
+            {{ roles[user.role] }}
+          </p>
+          <button type="button" class="btn-quiet mt-2" (click)="signOut()">Sign out</button>
+          @if (error(); as text) {
+            <p role="alert" class="mt-2">{{ text }}</p>
+          }
+        </div>
+      }
+    </div>
+  </header>
+
+  <main #main id="main" tabindex="-1" class="min-w-0 px-4 py-6 outline-none sm:px-8 sm:py-8">
+    <router-outlet />
+  </main>
+</div>

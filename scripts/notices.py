@@ -1,6 +1,7 @@
 """Write THIRD-PARTY-NOTICES.md from the lockfiles. --check fails if it is out of date."""
 
 import json
+import subprocess
 import sys
 from email.parser import Parser
 from pathlib import Path
@@ -54,9 +55,12 @@ def python_licence(metadata) -> str:
 
 
 def python_packages(project: str) -> list[tuple[str, str, str]]:
+    # A partly installed environment (start.sh leaves out test tools) would shorten the list.
+    command = ["uv", "sync", "--frozen", "--quiet", "--project", str(ROOT / project)]
+    subprocess.run(command, check=True)  # noqa: S603
     site_packages = list((ROOT / project / ".venv" / "lib").glob("python*/site-packages"))
     if not site_packages:
-        raise SystemExit(f"notices: run 'uv sync --project {project}' first")
+        raise SystemExit(f"notices: {project} has no environment after syncing")
     rows = []
     for metadata_file in site_packages[0].glob("*.dist-info/METADATA"):
         metadata = Parser().parsestr(metadata_file.read_text(encoding="utf-8"))

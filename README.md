@@ -2,7 +2,7 @@
 
 A multi-agent security analysis platform. You upload a codebase or an AI-agent system, specialised agents investigate and challenge each other's findings, and TrustLens reports what the evidence supports.
 
-**State: phase 0 (foundations).** The app starts and reports whether its API and database are reachable. It has no sign-in, upload or analysis yet. See [the roadmap](docs/roadmap.md).
+**State: phase 1 (application skeleton).** You can sign in, invite colleagues and manage projects. Uploading and analysis are not built yet. See [the roadmap](docs/roadmap.md).
 
 ## Run it locally
 
@@ -42,13 +42,36 @@ This installs locked dependencies, builds the frontend for production, creates t
 
 Use `PORT=8080 ./scripts/start.sh` if 8000 is taken.
 
+### Signing in locally
+
+Real Coditas sign-in needs a registered Potato client (below). Until then `start.sh` turns on a **local test sign-in**: type any `@coditas.com` address, no password. `owner@coditas.com` is the owner; anyone else can sign in but cannot create projects until the owner creates an invite link for them on the People screen. The app refuses to start with test sign-in on any address that is not this machine, or on Coditas Lab.
+
+### Coditas sign-in
+
+Register a Potato client with:
+
+| Setting | Value |
+|---|---|
+| Redirect URI for the Lab | `https://trustlens.coditas.net/api/v1/auth/callback` |
+| Redirect URI for local use | `http://localhost:8000/api/v1/auth/callback` |
+| Scopes | `openid email profile` |
+| Client authentication | `client_secret_basic` |
+
+Put the two values it gives you in `backend/.env` (never committed) as `POTATO_CLIENT_ID` and `POTATO_CLIENT_SECRET`, with your own address in `OWNER_EMAILS`.
+
 ### 4. Check
 
 ```bash
 ./scripts/check.sh
 ```
 
-Runs lint, format, type checks and tests for every part, using a `trustlens_test` database that it creates if missing. CI calls the same script. To run one part, pass `backend`, `runner`, `frontend` or `repo`.
+Runs lint, format, type checks and tests for every part, using `trustlens_test` and `trustlens_e2e` databases that it creates. CI calls the same script. To run one part, pass `backend`, `runner`, `frontend`, `e2e` or `repo`.
+
+The `e2e` part drives a real browser, which needs some system libraries once:
+
+```bash
+sudo apt install libnss3 libnspr4 libasound2t64 libatk1.0-0t64 libatk-bridge2.0-0t64 libatspi2.0-0t64 libcups2t64 libgbm1 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libpango-1.0-0 libcairo2 fonts-liberation
+```
 
 ## Layout
 

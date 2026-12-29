@@ -19,6 +19,6 @@ Files go to `$TRUSTLENS_TOOLS_DIR`, by default `~/.local/share/trustlens/tools`,
 
 1. Read the release notes and check the project for security advisories.
 2. Take the SHA-256 from the project's published checksums and compare it with the digest GitHub shows for the asset.
-3. Change the line in `tools.lock`, run the installer, then `./scripts/check.sh repo` and `python3 scripts/notices.py`.
+3. Change the line in `tools.lock`, run the installer, then `. scripts/env.sh`, `python3 scripts/notices.py` and `./scripts/check.sh repo`.
 
 `test-install-tools.sh` proves that a wrong digest is refused. It runs offline as part of `check.sh repo`.

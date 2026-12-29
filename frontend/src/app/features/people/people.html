@@ -1,0 +1,63 @@
+<div class="max-w-3xl">
+  <h1 class="text-2xl font-semibold">People</h1>
+  <p class="mt-2 text-fg-secondary">
+    Invited employees can upload. TrustLens does not send the link; you do.
+  </p>
+
+  <form class="mt-6 flex flex-wrap items-end gap-3" (submit)="invite($event)" novalidate>
+    <div class="grow">
+      <label for="invite-email" class="block">Coditas email address</label>
+      <input
+        id="invite-email"
+        type="email"
+        autocomplete="off"
+        class="field mt-1 w-full"
+        [formField]="inviteForm.email"
+      />
+    </div>
+    <button type="submit" class="btn">Create invite link</button>
+  </form>
+  @if (inviteForm.email().touched() && inviteForm.email().invalid()) {
+    <p class="mt-1">{{ inviteForm.email().errors()[0].message }}</p>
+  }
+
+  <div role="alert">
+    @if (error(); as text) {
+      <p class="panel mt-4 px-4 py-3">{{ text }}</p>
+    }
+  </div>
+
+  <div role="status">
+    @if (created(); as invite) {
+      <div class="panel mt-4 p-4">
+        <p>Invite link for {{ invite.email }}. It works once and is not shown again.</p>
+        <p class="mt-2 font-mono break-all">{{ invite.link }}</p>
+        <button type="button" class="btn mt-3" (click)="copy(invite.link)">
+          {{ copied() ? 'Copied' : 'Copy link' }}
+        </button>
+      </div>
+    }
+  </div>
+
+  <ul class="panel mt-6 divide-y divide-line" aria-label="Invites">
+    @for (item of invites(); track item.id) {
+      <li class="flex flex-wrap justify-between gap-x-4 px-4 py-3">
+        <span class="min-w-0 break-all">{{ item.email }}</span>
+        <span class="text-fg-secondary">
+          {{ states[item.state] }}
+          @if (item.state === 'pending') {
+            until {{ item.expires_at | date: 'd MMM' }}
+          }
+        </span>
+      </li>
+    } @empty {
+      <li class="px-4 py-6 text-fg-secondary">
+        {{ loaded() ? 'Nobody has been invited yet.' : 'Loading invites.' }}
+      </li>
+    }
+  </ul>
+
+  @if (nextCursor(); as cursor) {
+    <button type="button" class="btn-quiet mt-4" (click)="load(cursor)">Show more</button>
+  }
+</div>

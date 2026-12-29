@@ -6,7 +6,8 @@ All tables have a UUID primary key, `created_at`, and `updated_at` where rows ch
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `users` | email (unique), display_name, role (`owner`, `member`), status | |
+| `users` | email (unique), display_name, role (`owner`, `member`, `viewer`), status (`active`, `disabled`), identity_provider, identity_subject | `viewer` is a signed-in employee who has not been invited. The provider account is bound at first sign-in |
+| `sessions` | user_id, token_hash, csrf_hash, expires_at | Server-side sessions, so sign-out revokes them. Only hashes are stored |
 | `invites` | email, token_hash, expires_at, accepted_at | Single use |
 | `projects` | owner_id, name | |
 | `codebases` | project_id, sha256, size, storage_path, status, source_repo, source_commit, licence, provenance (`verified_open_source`, `unverified`), purged_at | One row per upload. Hosted mode requires `verified_open_source`, enforced by a database constraint on `investigations` |
@@ -46,7 +47,8 @@ All tables have a UUID primary key, `created_at`, and `updated_at` where rows ch
 
 | Method and path | Purpose | Access |
 |---|---|---|
-| `GET /auth/login`, `/auth/callback`; `POST /auth/logout` | OIDC sign-in | Public |
+| `GET /auth/options`, `/auth/login`, `/auth/callback`; `POST /auth/logout` | OIDC sign-in | Public |
+| `POST /auth/test-login` | Password-less local sign-in, off unless configured | Loopback only |
 | `GET /me` | Current user and enabled features | Any |
 | `POST /invites`, `GET /invites` | Invite people | Owner |
 | `GET, POST /projects`; `GET, PATCH, DELETE /projects/{id}` | Projects | Member |

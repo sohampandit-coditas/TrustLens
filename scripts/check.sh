@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Lint, format, types and tests. CI runs this same script.
-# Usage: check.sh [backend|runner|frontend|repo ...]   (no names: all)
+# Usage: check.sh [backend|runner|frontend|e2e|repo ...]   (no names: all)
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -38,18 +38,29 @@ check_frontend() {
   )
 }
 
+check_e2e() {
+  dropdb --no-password --if-exists --force trustlens_e2e
+  createdb --no-password trustlens_e2e
+  (
+    cd frontend
+    npm ci --no-fund --no-audit
+    npx playwright install chromium
+    npx playwright test
+  )
+}
+
 check_repo() {
   ./infra/wsl/test-install-tools.sh
-  uv sync --frozen --quiet --project backend
-  uv sync --frozen --quiet --project runner
-  uv sync --frozen --quiet --project infra/wsl/python-tools
-  uv run --no-sync --project backend ruff check scripts
-  uv run --no-sync --project backend ruff format --check scripts
+  [[ -d frontend/node_modules ]] || (cd frontend && npm ci --no-fund --no-audit)
+  uv run --frozen --project backend ruff check scripts
+  uv run --frozen --project backend ruff format --check scripts
   python3 scripts/notices.py --check
+  ./scripts/generate-api.sh
+  (cd frontend && git diff --exit-code -- openapi.json src/app/core/api)
 }
 
 parts=("$@")
-((${#parts[@]})) || parts=(backend runner frontend repo)
+((${#parts[@]})) || parts=(backend runner frontend e2e repo)
 for part in "${parts[@]}"; do
   echo "== $part"
   "check_$part"

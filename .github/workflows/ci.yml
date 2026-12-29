@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [backend, runner, frontend, repo]
+        part: [backend, runner, frontend, e2e, repo]
     services:
       postgres:
         image: postgres:16
@@ -37,6 +37,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22.24.0"
+      - if: matrix.part == 'e2e'
+        run: npx --yes playwright@1.66.1 install-deps chromium
       - run: ./scripts/check.sh ${{ matrix.part }}
 
   publish:

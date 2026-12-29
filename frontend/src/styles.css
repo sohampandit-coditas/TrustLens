@@ -4,6 +4,7 @@
 @theme {
   --color-bench: #1c1f23;
   --color-plate: #24282d;
+  --color-raised: #2e3339;
   --color-line: #3a4047;
   --color-line-strong: #6b737d;
   --color-fg: #eceef0;
@@ -35,5 +36,48 @@
   :focus-visible {
     outline: 2px solid var(--color-beam-trace);
     outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .panel {
+    border: 1px solid var(--color-line);
+    border-top-color: var(--color-line-strong);
+    border-radius: 6px;
+    background: var(--color-plate);
+  }
+
+  .btn,
+  .btn-quiet {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    padding: 0 16px;
+    font-weight: 500;
+  }
+
+  .btn {
+    background: var(--color-fg);
+    color: var(--color-bench);
+  }
+
+  .btn-quiet {
+    border-color: var(--color-line-strong);
+  }
+
+  .field {
+    min-height: 44px;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 3px;
+    background: var(--color-bench);
+    padding: 0 12px;
+  }
+
+  .link {
+    color: var(--color-beam-trace);
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 }

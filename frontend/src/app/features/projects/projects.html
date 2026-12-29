@@ -1,0 +1,82 @@
+<div class="max-w-3xl">
+  <h1 class="text-2xl font-semibold">Projects</h1>
+
+  <form class="mt-6 flex flex-wrap items-end gap-3" (submit)="create($event)" novalidate>
+    <div class="grow">
+      <label for="name" class="block">New project name</label>
+      <input id="name" class="field mt-1 w-full" autocomplete="off" [formField]="createForm.name" />
+    </div>
+    <button type="submit" class="btn">Create project</button>
+  </form>
+  @if (createForm.name().touched() && createForm.name().invalid()) {
+    <p class="mt-1">{{ createForm.name().errors()[0].message }}</p>
+  }
+
+  <div role="alert">
+    @if (error(); as text) {
+      <p class="panel mt-4 px-4 py-3">{{ text }}</p>
+    }
+  </div>
+
+  <ul class="panel mt-6 divide-y divide-line" aria-label="Your projects">
+    @for (project of projects(); track project.id) {
+      <li class="px-4 py-3">
+        @if (editing()?.id === project.id && editing()?.mode === 'rename') {
+          <form class="flex flex-wrap gap-2" (submit)="rename($event, project, input.value)">
+            <input
+              #input
+              class="field grow"
+              aria-label="New name"
+              maxlength="120"
+              required
+              [value]="project.name"
+            />
+            <button type="submit" class="btn">Save name</button>
+            <button type="button" class="btn-quiet" (click)="editing.set(null)">Cancel</button>
+          </form>
+        } @else {
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <div class="min-w-0 grow">
+              <p class="font-medium break-words">{{ project.name }}</p>
+              <p class="text-fg-secondary">Created {{ project.created_at | date: 'd MMM y' }}</p>
+            </div>
+            @if (editing()?.id === project.id) {
+              <p class="w-full">Delete this project and everything in it?</p>
+              <div class="flex gap-2">
+                <button type="button" class="btn" (click)="remove(project)">Delete project</button>
+                <button type="button" class="btn-quiet" (click)="editing.set(null)">Keep it</button>
+              </div>
+            } @else {
+              <div class="flex gap-2">
+                <button
+                  type="button"
+                  class="btn-quiet"
+                  [attr.aria-label]="'Rename ' + project.name"
+                  (click)="editing.set({ id: project.id, mode: 'rename' })"
+                >
+                  Rename
+                </button>
+                <button
+                  type="button"
+                  class="btn-quiet"
+                  [attr.aria-label]="'Delete ' + project.name"
+                  (click)="editing.set({ id: project.id, mode: 'delete' })"
+                >
+                  Delete
+                </button>
+              </div>
+            }
+          </div>
+        }
+      </li>
+    } @empty {
+      <li class="px-4 py-6 text-fg-secondary">
+        {{ loaded() ? 'No projects yet. Create one above.' : 'Loading projects.' }}
+      </li>
+    }
+  </ul>
+
+  @if (nextCursor(); as cursor) {
+    <button type="button" class="btn-quiet mt-4" (click)="load(cursor)">Show more</button>
+  }
+</div>
