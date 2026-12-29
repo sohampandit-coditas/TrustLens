@@ -8,12 +8,14 @@ import ctypes
 import json
 import os
 import resource
+import signal
 import struct
 import sys
 
 SYS_LANDLOCK_CREATE_RULESET = 444
 SYS_LANDLOCK_ADD_RULE = 445
 SYS_LANDLOCK_RESTRICT_SELF = 446
+PR_SET_PDEATHSIG = 1
 PR_SET_NO_NEW_PRIVS = 38
 PR_SET_SECCOMP = 22
 SECCOMP_MODE_FILTER = 2
@@ -129,6 +131,8 @@ def main() -> None:
     if separator != "--" or not argv:
         sys.exit(126)
     try:
+        # If the scanner dies, so does this: nothing else would hold the time and memory limits.
+        check(libc.prctl(PR_SET_PDEATHSIG, signal.SIGKILL, 0, 0, 0), "death signal")
         with open(config_path, encoding="utf-8") as stream:
             config = json.load(stream)
         # The kernel counts processes per user, so the cap sits on top of what already runs.

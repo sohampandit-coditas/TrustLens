@@ -120,7 +120,7 @@ describe('ProjectCode', () => {
       }),
     ]);
 
-    expect(page.textContent).toContain('javascript, css');
+    expect(page.textContent).toContain('JavaScript, CSS');
     expect(page.textContent).toContain('3 found and blanked out');
     expect(page.textContent).toContain('No scanners have run yet.');
     expect(await accessibilityViolations(page)).toEqual([]);

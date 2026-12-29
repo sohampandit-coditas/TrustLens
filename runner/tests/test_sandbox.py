@@ -1,7 +1,10 @@
 """Every limit, for both sandboxes, by having a program try to break it."""
 
 import os
+import subprocess
 import sys
+import time
+from collections.abc import Callable
 from functools import cache
 from pathlib import Path
 
@@ -204,3 +207,41 @@ def test_a_sandbox_that_does_not_confine_is_rejected() -> None:
 
     with pytest.raises(SandboxUnavailable, match="did not enforce a memory limit"):
         choose((Open,))
+
+
+def test_a_landlock_tool_dies_with_its_scanner(tmp_path: Path) -> None:
+    if isinstance(available(Landlock), str):
+        pytest.skip(str(available(Landlock)))
+    marker = str(172800 + os.getpid())
+    program = f"""
+from pathlib import Path
+from runner.sandbox.base import Limits
+from runner.sandbox.landlock import Landlock
+Landlock().run(lambda paths: ["/usr/bin/sleep", "{marker}"], read={{}},
+               out=Path({str(tmp_path)!r}), limits=Limits(seconds=60))
+"""
+    root = Path(__file__).resolve().parents[2]
+    scanner = subprocess.Popen([sys.executable, "-c", program], cwd=root)  # noqa: S603
+    wait_until(lambda: sleeping(marker))
+
+    scanner.kill()
+    scanner.wait()
+
+    wait_until(lambda: not sleeping(marker))
+
+
+def sleeping(marker: str) -> bool:
+    for entry in Path("/proc").iterdir():
+        try:
+            if (entry / "cmdline").read_bytes() == f"/usr/bin/sleep\0{marker}\0".encode():
+                return True
+        except OSError:
+            continue
+    return False
+
+
+def wait_until(check: Callable[[], bool]) -> None:
+    deadline = time.monotonic() + 10
+    while not check():
+        assert time.monotonic() < deadline
+        time.sleep(0.05)

@@ -4,6 +4,7 @@ It only makes outgoing calls and holds one secret, its runner token.
 usage: python -m runner.client.main
 """
 
+import fcntl
 import json
 import logging
 import os
@@ -70,6 +71,36 @@ def download_commit(client: httpx.Client, job: Job, target: Path) -> None:
                 if time.monotonic() > deadline:
                     raise ToolFailed(f"The download took more than {DOWNLOAD_SECONDS} s.")
                 out.write(chunk)
+
+
+#: Kept open so the lock lasts as long as the process.
+_held: list[int] = []
+
+
+def own_work_folder(root: Path) -> Path:
+    """A locked folder of this scanner's own, after deleting what dead scanners left behind."""
+    root.mkdir(parents=True, exist_ok=True, mode=0o700)
+    for entry in root.iterdir():
+        fd = _lock(entry) if entry.is_dir() and not entry.is_symlink() else None
+        if fd is not None:
+            shutil.rmtree(entry, ignore_errors=True)
+            os.close(fd)
+    folder = Path(tempfile.mkdtemp(prefix="scanner-", dir=root))
+    fd = _lock(folder)
+    assert fd is not None  # noqa: S101  (nothing else knows the new name)
+    _held.append(fd)
+    return folder
+
+
+def _lock(folder: Path) -> int | None:
+    """The open, locked folder, or None while another scanner holds it."""
+    fd = os.open(folder, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        os.close(fd)
+        return None
+    return fd
 
 
 class Scanner:
@@ -197,9 +228,7 @@ def main() -> None:
     work_root = Path(
         os.environ.get("RUNNER_WORK_DIR", Path.home() / ".local/share/trustlens/runner-work")
     )
-    # Anything left from a scanner that was killed is deleted before new work starts.
-    shutil.rmtree(work_root, ignore_errors=True)
-    work_root.mkdir(parents=True, mode=0o700)
+    work = own_work_folder(work_root)
 
     sandbox, reason = None, None
     try:
@@ -219,7 +248,7 @@ def main() -> None:
         ) as backend,
         httpx.Client(timeout=30) as github,
     ):
-        scanner = Scanner(backend, github, sandbox, reason, tools, work_root)
+        scanner = Scanner(backend, github, sandbox, reason, tools, work)
         while True:
             try:
                 if not scanner.run_once():

@@ -189,3 +189,15 @@ def test_a_job_leaves_no_files_behind_however_it_ends(
             assert not reports
 
     assert not list(tmp_path.iterdir())
+
+
+def test_a_scanner_clears_up_after_dead_ones_and_leaves_live_ones_alone(tmp_path: Path) -> None:
+    dead = tmp_path / "scanner-dead"
+    (dead / "job-1").mkdir(parents=True)
+    live = client.own_work_folder(tmp_path)
+    (live / "job-2").mkdir()
+
+    other = client.own_work_folder(tmp_path)
+
+    assert not dead.exists()
+    assert (live / "job-2").exists() and other != live

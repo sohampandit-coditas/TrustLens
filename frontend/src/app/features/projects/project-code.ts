@@ -12,6 +12,27 @@ import { CodebaseOut } from '../../core/api/models/codebase-out';
 import { problemText } from '../../core/problem';
 
 const POLL_MS = 2000;
+/** How each language is written; the scanner sends plain lower-case keys. */
+const LANGUAGE_NAMES: Record<string, string> = {
+  javascript: 'JavaScript',
+  typescript: 'TypeScript',
+  csharp: 'C#',
+  python: 'Python',
+  java: 'Java',
+  go: 'Go',
+  ruby: 'Ruby',
+  rust: 'Rust',
+  php: 'PHP',
+  html: 'HTML',
+  css: 'CSS',
+  sql: 'SQL',
+  shell: 'Shell',
+  json: 'JSON',
+  yaml: 'YAML',
+  toml: 'TOML',
+  xml: 'XML',
+  markdown: 'Markdown',
+};
 const UPLOAD_LIMIT = 50 * 1024 * 1024;
 
 export interface State {
@@ -96,7 +117,7 @@ export class ProjectCode implements OnInit {
     return Object.entries(languages)
       .sort(([, a], [, b]) => b - a)
       .slice(0, 3)
-      .map(([name]) => name)
+      .map(([name]) => LANGUAGE_NAMES[name] ?? name)
       .join(', ');
   }
 
