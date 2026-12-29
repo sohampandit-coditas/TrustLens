@@ -323,7 +323,7 @@ export class BenchScene {
     const across = width - left - right;
     const squat = across > 800 && across / Math.max(1, height - top - bottom) > 1.9;
     const direction = new THREE.Vector3(
-      ...(squat ? [-0.6, 0.5, 0.95] : [-1.15, 0.85, 0.8]),
+      ...(squat ? [-0.6, 0.5, 0.95] : [-0.8, 0.65, 0.9]),
     ).normalize();
     const distance = 26;
     const look = new THREE.Vector3(0.2, 1, back ? -1.2 : 0);

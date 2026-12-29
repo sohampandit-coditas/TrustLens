@@ -310,7 +310,7 @@
 
   .bench-label-idle,
   .bench-label-idle .bench-label-name {
-    color: var(--color-glass-muted);
+    color: var(--color-glass-text-secondary);
     font-weight: 400;
   }
 
