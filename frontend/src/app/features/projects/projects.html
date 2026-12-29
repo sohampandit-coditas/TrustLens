@@ -1,7 +1,12 @@
 <div class="max-w-3xl">
   <h1 class="text-2xl font-semibold">Projects</h1>
 
-  <form class="mt-6 flex flex-wrap items-end gap-3" (submit)="create($event)" novalidate>
+  <form
+    class="glass mt-6 flex flex-wrap items-end gap-3 p-4"
+    data-fibre="decision"
+    (submit)="create($event)"
+    novalidate
+  >
     <div class="grow">
       <label for="name" class="block">New project name</label>
       <input id="name" class="field mt-1 w-full" autocomplete="off" [formField]="createForm.name" />
@@ -14,11 +19,11 @@
 
   <div role="alert">
     @if (error(); as text) {
-      <p class="panel mt-4 px-4 py-3">{{ text }}</p>
+      <p class="glass mt-4 px-4 py-3">{{ text }}</p>
     }
   </div>
 
-  <ul class="panel mt-6 divide-y divide-line" aria-label="Your projects">
+  <ul class="glass mt-4 divide-y divide-line" aria-label="Your projects">
     @for (project of projects(); track project.id) {
       <li class="px-4 py-3">
         @if (editing()?.id === project.id && editing()?.mode === 'rename') {

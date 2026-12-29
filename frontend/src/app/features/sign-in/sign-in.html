@@ -1,56 +1,60 @@
-<main class="mx-auto w-full max-w-sm px-4 py-12 sm:py-16">
-  <h1 class="text-2xl font-semibold">Sign in to TrustLens</h1>
-  <p class="mt-2 text-fg-secondary">For Coditas employees.</p>
+<app-backdrop />
+<main class="mx-auto w-full max-w-md px-4 py-12 sm:py-16">
+  <div class="glass p-6">
+    <h1 class="text-2xl font-semibold">Sign in to TrustLens</h1>
+    <p class="mt-2 text-fg-secondary">For Coditas employees.</p>
 
-  @if (invite()) {
-    <p class="mt-4 border-l-2 border-line-strong pl-3">
-      You have an invite. Sign in with the address it was sent to.
-    </p>
-  }
-
-  <div role="alert">
-    @if (message(); as text) {
-      <p class="panel mt-4 px-4 py-3">{{ text }}</p>
+    @if (invite()) {
+      <p class="mt-4 border-l-2 border-line-strong pl-3">
+        You have an invite. Sign in with the address it was sent to.
+      </p>
     }
-  </div>
 
-  @if (options.hasValue()) {
-    @let choices = options.value();
-    <div class="mt-6 space-y-3">
-      @for (provider of choices.providers; track provider.name) {
-        <a class="btn w-full justify-center" [href]="loginUrl(provider.name)">
-          Continue with {{ provider.label }}
-        </a>
-      } @empty {
-        @if (!choices.test_sign_in) {
-          <p>Sign-in is not set up on this installation yet.</p>
-        }
+    <div role="alert">
+      @if (message(); as text) {
+        <p class="well mt-4 px-4 py-3">{{ text }}</p>
       }
     </div>
 
-    @if (choices.test_sign_in) {
-      <form class="panel mt-6 p-4" (submit)="testSignIn($event)" novalidate>
-        <h2 class="font-semibold">Local test sign-in</h2>
-        <p class="mt-1 text-fg-secondary">
-          No password. It exists only on your own machine. The local owner is owner&#64;coditas.com.
-        </p>
-        <label class="mt-4 block" for="email">Email address</label>
-        <input
-          id="email"
-          type="email"
-          autocomplete="off"
-          class="field mt-1 w-full"
-          [formField]="testForm.email"
-        />
-        @if (testForm.email().touched() && testForm.email().invalid()) {
-          <p class="mt-1">{{ testForm.email().errors()[0].message }}</p>
+    @if (options.hasValue()) {
+      @let choices = options.value();
+      <div class="mt-6 space-y-3">
+        @for (provider of choices.providers; track provider.name) {
+          <a class="btn w-full justify-center" [href]="loginUrl(provider.name)">
+            Continue with {{ provider.label }}
+          </a>
+        } @empty {
+          @if (!choices.test_sign_in) {
+            <p>Sign-in is not set up on this installation yet.</p>
+          }
         }
-        <button type="submit" class="btn mt-4 w-full justify-center">Sign in for testing</button>
-      </form>
-    }
-  } @else if (options.error()) {
-    <p class="mt-6">TrustLens cannot be reached.</p>
-  }
+      </div>
 
-  <p class="mt-8"><a routerLink="/status" class="link">System status</a></p>
+      @if (choices.test_sign_in) {
+        <form class="mt-6 border-t border-line pt-6" (submit)="testSignIn($event)" novalidate>
+          <h2 class="font-semibold">Local test sign-in</h2>
+          <p class="mt-1 text-fg-secondary">
+            No password. It exists only on your own machine. The local owner is
+            owner&#64;coditas.com.
+          </p>
+          <label class="mt-4 block" for="email">Email address</label>
+          <input
+            id="email"
+            type="email"
+            autocomplete="off"
+            class="field mt-1 w-full"
+            [formField]="testForm.email"
+          />
+          @if (testForm.email().touched() && testForm.email().invalid()) {
+            <p class="mt-1">{{ testForm.email().errors()[0].message }}</p>
+          }
+          <button type="submit" class="btn mt-4 w-full justify-center">Sign in for testing</button>
+        </form>
+      }
+    } @else if (options.error()) {
+      <p class="mt-6">TrustLens cannot be reached.</p>
+    }
+
+    <p class="mt-8"><a routerLink="/status" class="link">System status</a></p>
+  </div>
 </main>

@@ -4,7 +4,12 @@
     Invited employees can add GitHub repositories. TrustLens does not send the link; you do.
   </p>
 
-  <form class="mt-6 flex flex-wrap items-end gap-3" (submit)="invite($event)" novalidate>
+  <form
+    class="glass mt-6 flex flex-wrap items-end gap-3 p-4"
+    data-fibre="decision"
+    (submit)="invite($event)"
+    novalidate
+  >
     <div class="grow">
       <label for="invite-email" class="block">Coditas email address</label>
       <input
@@ -23,13 +28,13 @@
 
   <div role="alert">
     @if (error(); as text) {
-      <p class="panel mt-4 px-4 py-3">{{ text }}</p>
+      <p class="glass mt-4 px-4 py-3">{{ text }}</p>
     }
   </div>
 
   <div role="status">
     @if (created(); as invite) {
-      <div class="panel mt-4 p-4">
+      <div class="glass mt-4 p-4">
         <p>Invite link for {{ invite.email }}. It works once and is not shown again.</p>
         <p class="mt-2 font-mono break-all">{{ invite.link }}</p>
         <button type="button" class="btn mt-3" (click)="copy(invite.link)">
@@ -39,7 +44,7 @@
     }
   </div>
 
-  <ul class="panel mt-6 divide-y divide-line" aria-label="Invites">
+  <ul class="glass mt-4 divide-y divide-line" aria-label="Invites">
     @for (item of invites(); track item.id) {
       <li class="flex flex-wrap justify-between gap-x-4 px-4 py-3">
         <span class="min-w-0 break-all">{{ item.email }}</span>

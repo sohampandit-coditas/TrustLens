@@ -14,6 +14,10 @@
   --color-fg: #eceef0;
   --color-fg-secondary: #b6bcc3;
   --color-fg-muted: #959ca5;
+  --color-glass-text: #f1f3f5;
+  --color-glass-text-secondary: #cdd3da;
+  --color-glass-text-muted: #b4bbc4;
+  --color-well: #0f1216;
   --color-beam-scanner: #45c4b0;
   --color-beam-trace: #6aa5ff;
   --color-beam-ai: #a890ff;
@@ -41,6 +45,10 @@
   --text-2xl--line-height: 36px;
   --text-3xl: 48px;
   --text-3xl--line-height: 50px;
+
+  --radius-glass: 14px;
+  --radius-control: 8px;
+  --radius-well: 10px;
 
   --ease-focus: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -92,11 +100,68 @@
 }
 
 @layer components {
-  .panel {
-    border: 1px solid var(--color-line);
-    border-top-color: var(--color-line-strong);
-    border-radius: 6px;
-    background: var(--color-plate);
+  /* A plate of coated glass. It blurs what is behind it and its rim carries the light
+     that enters it, at --lx --ly. Every main region is one; they are never nested. */
+  .glass {
+    --color-fg: var(--color-glass-text);
+    --color-fg-secondary: var(--color-glass-text-secondary);
+    --color-fg-muted: var(--color-glass-text-muted);
+    --color-line: rgb(255 255 255 / 12%);
+    --color-line-strong: rgb(255 255 255 / 45%);
+    position: relative;
+    border-radius: var(--radius-glass);
+    color: var(--color-fg);
+    background: linear-gradient(
+      155deg,
+      rgb(89 99 111 / 34%) 0%,
+      rgb(43 49 57 / 50%) 38%,
+      rgb(29 33 39 / 65%) 100%
+    );
+    backdrop-filter: blur(26px) saturate(1.7) brightness(1.08);
+    box-shadow:
+      0 30px 60px -18px rgb(0 0 0 / 65%),
+      inset 0 1px 0 rgb(255 255 255 / 22%);
+  }
+
+  .glass::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1.5px;
+    pointer-events: none;
+    background:
+      radial-gradient(
+        230px 230px at var(--lx, -400px) var(--ly, 0),
+        #bcd8ff,
+        rgb(106 165 255 / 70%) 30%,
+        transparent 72%
+      ),
+      linear-gradient(
+        145deg,
+        rgb(255 255 255 / 45%),
+        rgb(255 255 255 / 8%) 26%,
+        rgb(255 255 255 / 4%) 62%,
+        rgb(255 255 255 / 20%)
+      );
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+  }
+
+  @supports not (backdrop-filter: blur(1px)) {
+    .glass {
+      background: var(--color-plate);
+    }
+  }
+
+  /* A recessed dark well for code. */
+  .well {
+    border-radius: var(--radius-well);
+    background: rgb(15 18 22 / 75%);
+    box-shadow:
+      inset 0 2px 8px rgb(0 0 0 / 55%),
+      inset 0 -1px 0 rgb(255 255 255 / 12%);
   }
 
   .btn,
@@ -104,26 +169,48 @@
     display: inline-flex;
     min-height: 44px;
     align-items: center;
-    border: 1px solid transparent;
-    border-radius: 3px;
+    border-radius: var(--radius-control);
     padding: 0 16px;
+    color: var(--color-fg);
     font-weight: 500;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 30%),
+      inset 0 0 0 1px rgb(255 255 255 / 11%),
+      0 4px 12px rgb(0 0 0 / 30%);
+    transition:
+      filter 140ms var(--ease-focus),
+      translate 140ms var(--ease-focus);
   }
 
   .btn {
-    background: var(--color-fg);
-    color: var(--color-bench);
+    background: linear-gradient(rgb(255 255 255 / 24%), rgb(255 255 255 / 12%));
   }
 
   .btn-quiet {
-    border-color: var(--color-line-strong);
+    background: rgb(255 255 255 / 5%);
+  }
+
+  .btn:hover:enabled,
+  a.btn:hover,
+  .btn-quiet:hover:enabled {
+    filter: brightness(1.18);
+  }
+
+  .btn:active:enabled,
+  .btn-quiet:active:enabled {
+    translate: 0 1px;
+  }
+
+  .btn-quiet[aria-pressed='true'] {
+    background: var(--color-fg);
+    color: var(--color-bench);
   }
 
   .field {
     min-height: 44px;
     border: 1px solid var(--color-line-strong);
-    border-radius: 3px;
-    background: var(--color-bench);
+    border-radius: var(--radius-control);
+    background: rgb(15 18 22 / 70%);
     padding: 0 12px;
   }
 
@@ -150,11 +237,11 @@
   }
 
   .segment:first-of-type {
-    border-radius: 3px 0 0 3px;
+    border-radius: var(--radius-control) 0 0 var(--radius-control);
   }
 
   .segment:last-of-type {
-    border-radius: 0 3px 3px 0;
+    border-radius: 0 var(--radius-control) var(--radius-control) 0;
   }
 
   .segment:has(:checked) {
@@ -203,7 +290,7 @@
     min-width: 28px;
     min-height: 28px;
     border: 1px solid var(--color-line-strong);
-    border-radius: 3px;
+    border-radius: var(--radius-control);
     background: var(--color-plate);
     font-variant-numeric: tabular-nums;
   }
@@ -216,5 +303,30 @@
   code {
     font-family: var(--font-mono);
     font-size: 13px;
+  }
+
+  .fibre-drift {
+    animation: fibre-drift 2.6s linear infinite;
+  }
+}
+
+@keyframes fibre-drift {
+  to {
+    stroke-dashoffset: -306;
+  }
+}
+
+/* Still light, reduced motion and a hidden tab all stop moving light. */
+:root[data-still] .fibre-drift {
+  animation: none;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0ms !important;
+    animation: none !important;
   }
 }

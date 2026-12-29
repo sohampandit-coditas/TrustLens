@@ -6,6 +6,7 @@ import { Api } from '../../core/api/api';
 import { signInOptions } from '../../core/api/fn/auth/sign-in-options';
 import { SessionStore } from '../../core/auth/session';
 import { problemText } from '../../core/problem';
+import { Backdrop } from '../../ui/backdrop';
 
 const ERRORS: Record<string, string> = {
   domain: 'Only @coditas.com accounts can sign in.',
@@ -20,7 +21,7 @@ const ERRORS: Record<string, string> = {
 
 @Component({
   selector: 'app-sign-in',
-  imports: [FormField, RouterLink],
+  imports: [Backdrop, FormField, RouterLink],
   templateUrl: './sign-in.html',
 })
 export class SignIn {

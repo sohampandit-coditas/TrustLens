@@ -14,12 +14,18 @@ import { filter } from 'rxjs';
 
 import { SessionStore } from '../core/auth/session';
 import { problemText } from '../core/problem';
+import { STATUS } from '../ui/finding-status';
+import { Backdrop } from '../ui/backdrop';
+import { LightFibre } from '../ui/light-fibre';
+import { MiniBeam } from '../ui/mini-beam';
+import { StillLight } from '../ui/still-light';
+import { FindingMenu } from './finding-menu';
 
 const ROLES = { owner: 'Owner', member: 'Member', viewer: 'Not invited yet' } as const;
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [Backdrop, LightFibre, MiniBeam, RouterLink, RouterLinkActive, RouterOutlet, StillLight],
   templateUrl: './shell.html',
   host: { '(keydown.escape)': 'closeMenu()' },
 })
@@ -32,17 +38,34 @@ export class Shell {
 
   protected readonly me = this.session.me;
   protected readonly roles = ROLES;
+  protected readonly statuses = STATUS;
+  protected readonly findings = inject(FindingMenu).list;
   protected readonly menuOpen = signal(false);
   protected readonly error = signal<string | null>(null);
 
   protected readonly links = computed(() => {
     const features = this.me()?.features;
     return [
-      { path: '/', label: 'Command Centre', shown: true },
-      { path: '/projects', label: 'Projects', shown: !!features?.add_codebase },
-      { path: '/people', label: 'People', shown: !!features?.invite },
-      { path: '/gallery', label: 'Design gallery', shown: true },
-      { path: '/status', label: 'System status', shown: true },
+      { path: '/', label: 'Command Centre', icon: 'M2 14a7 7 0 1 1 14 0M9 14l3-5', shown: true },
+      {
+        path: '/projects',
+        label: 'Projects',
+        icon: 'M2 5h5l2 2h7v8H2z',
+        shown: !!features?.add_codebase,
+      },
+      {
+        path: '/people',
+        label: 'People',
+        icon: 'M9 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6M3 16c0-3 3-5 6-5s6 2 6 5',
+        shown: !!features?.invite,
+      },
+      {
+        path: '/gallery',
+        label: 'Design gallery',
+        icon: 'M3 3h5v5H3zM10 3h5v5h-5zM3 10h5v5H3zM10 10h5v5h-5z',
+        shown: true,
+      },
+      { path: '/status', label: 'System status', icon: 'M2 10h3l2-5 4 9 2-4h3', shown: true },
     ].filter((link) => link.shown);
   });
 
