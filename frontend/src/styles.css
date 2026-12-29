@@ -1,0 +1,39 @@
+@import 'tailwindcss';
+
+/* Surface and text tokens from DESIGN.md. */
+@theme {
+  --color-bench: #1c1f23;
+  --color-plate: #24282d;
+  --color-line: #3a4047;
+  --color-line-strong: #6b737d;
+  --color-fg: #eceef0;
+  --color-fg-secondary: #b6bcc3;
+  --color-beam-trace: #6aa5ff;
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  body {
+    background: var(--color-bench);
+    color: var(--color-fg);
+    font:
+      15px/22px system-ui,
+      sans-serif;
+  }
+
+  button:enabled {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    opacity: 0.6;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-beam-trace);
+    outline-offset: 2px;
+  }
+}
