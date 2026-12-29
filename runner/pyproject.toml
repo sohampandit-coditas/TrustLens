@@ -1,0 +1,23 @@
+[project]
+name = "trustlens-runner"
+version = "0.1.0"
+requires-python = "==3.12.*"
+dependencies = []
+
+[tool.uv]
+package = false
+
+[tool.ty.environment]
+extra-paths = [".."]
+
+[tool.pytest.ini_options]
+pythonpath = [".."]
+testpaths = ["tests"]
+filterwarnings = ["error"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+    "ty>=1.5.0",
+]
