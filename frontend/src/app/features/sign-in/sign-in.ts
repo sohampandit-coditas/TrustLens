@@ -1,12 +1,26 @@
-import { Component, computed, inject, input, resource, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  input,
+  resource,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { FormField, form, required, submit } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 
 import { Api } from '../../core/api/api';
 import { signInOptions } from '../../core/api/fn/auth/sign-in-options';
 import { SessionStore } from '../../core/auth/session';
+import { Motion } from '../../core/motion';
 import { problemText } from '../../core/problem';
-import { Backdrop } from '../../ui/backdrop';
+import { Bench } from '../../scene/bench';
+import { BenchStore } from '../../scene/bench-store';
+import { HOME_VIEW, STAGE_NAMES } from '../../scene/view';
 
 const ERRORS: Record<string, string> = {
   domain: 'Only @coditas.com accounts can sign in.',
@@ -21,13 +35,16 @@ const ERRORS: Record<string, string> = {
 
 @Component({
   selector: 'app-sign-in',
-  imports: [Backdrop, FormField, RouterLink],
+  imports: [Bench, FormField, RouterLink],
   templateUrl: './sign-in.html',
 })
 export class SignIn {
   private readonly api = inject(Api);
   private readonly session = inject(SessionStore);
   private readonly router = inject(Router);
+  private readonly bench = inject(BenchStore);
+  private readonly motion = inject(Motion);
+  private readonly panel = viewChild.required<ElementRef<HTMLElement>>('panel');
 
   /** Bound from the query string. */
   readonly invite = input<string>();
@@ -44,6 +61,25 @@ export class SignIn {
   protected readonly testForm = form(this.model, (path) => {
     required(path.email, { message: 'Enter an address.' });
   });
+
+  constructor() {
+    this.bench.quiet.set(false);
+    // The light runs through the lenses and ends at the sign-in card.
+    effect(() =>
+      this.bench.view.set({
+        mode: 'live',
+        done: STAGE_NAMES.length,
+        outcome: 'ready',
+        moving: this.motion.moving(),
+        entrance: true,
+      }),
+    );
+    effect(() => this.bench.panel.set(this.panel().nativeElement));
+    inject(DestroyRef).onDestroy(() => {
+      this.bench.panel.set(null);
+      this.bench.view.set(HOME_VIEW);
+    });
+  }
 
   protected loginUrl(provider: string): string {
     const query = new URLSearchParams({ provider });

@@ -1,6 +1,6 @@
 <div #host class="bench-canvas"></div>
 
-@if (store.view().mode === 'live' && !store.quiet()) {
+@if (store.view().mode === 'live' && !store.view().entrance && !store.quiet()) {
   @if (unavailable()) {
     <!-- Without WebGL the same three stages, as a line with circles. -->
     <svg class="bench-flat" viewBox="0 0 300 40" aria-hidden="true">

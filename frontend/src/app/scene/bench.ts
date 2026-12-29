@@ -68,7 +68,7 @@ export class Bench {
       const scene = this.scene();
       if (scene) {
         scene.panel = panel;
-        scene.show(view, this.first);
+        scene.show(view, this.first && !view.entrance);
         this.first = view.mode === 'home';
       }
     });

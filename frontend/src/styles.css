@@ -776,6 +776,70 @@
   }
 }
 
+/* Sign in: words above the bench, and the light ends at the card. */
+@layer components {
+  .signin {
+    display: flex;
+    min-height: 100dvh;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 240px;
+    padding: 24px 16px 16px;
+  }
+
+  .signin-words h1 {
+    margin-top: 24px;
+    max-width: 12ch;
+    font-size: 40px;
+    font-weight: 600;
+    line-height: 44px;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  .signin-words .lead {
+    margin-top: 12px;
+    max-width: 44ch;
+  }
+
+  .signin-panel.glass {
+    padding: 28px;
+  }
+
+  .signin-panel h2 {
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 32px;
+  }
+
+  .signin-go {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: center;
+  }
+
+  @media (width >= 1100px) {
+    .signin {
+      display: grid;
+      grid-template-columns: 1fr 384px;
+      align-items: center;
+      gap: 48px;
+      padding: 48px 72px;
+    }
+
+    .signin-words {
+      align-self: start;
+    }
+
+    .signin-words h1 {
+      max-width: 16ch;
+      font-size: 60px;
+      line-height: 64px;
+    }
+  }
+}
+
 /* Narrower than a laptop: the panel goes under the bench and only the current lens is named. */
 @media (max-width: 1099px) {
   .live-result.glass {

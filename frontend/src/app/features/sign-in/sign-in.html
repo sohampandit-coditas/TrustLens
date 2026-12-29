@@ -1,8 +1,30 @@
-<app-backdrop />
-<main class="mx-auto w-full max-w-md px-4 py-12 sm:py-16">
-  <div class="glass p-6">
-    <h1 class="text-2xl font-semibold">Sign in to TrustLens</h1>
-    <p class="mt-2 text-fg-secondary">For Coditas employees.</p>
+<app-bench />
+<main class="signin">
+  <section class="signin-words on-scene">
+    <p class="brand">
+      <svg
+        width="28"
+        height="28"
+        viewBox="0 0 28 28"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        aria-hidden="true"
+      >
+        <path d="M14 4c5 6 5 14 0 20M14 4c-5 6-5 14 0 20M1 8l11 6M1 20l11-6M16 14h11" />
+      </svg>
+      TrustLens
+    </p>
+    <h1>Know what you're running</h1>
+    <p class="lead">
+      Give it a GitHub repository. It finds security problems and slow code, then writes you a plain
+      report.
+    </p>
+  </section>
+
+  <section #panel class="glass signin-panel" aria-labelledby="signin-title">
+    <h2 id="signin-title">Sign in</h2>
+    <p class="mt-1 text-fg-secondary">Use your Coditas account.</p>
 
     @if (invite()) {
       <p class="mt-4 border-l-2 border-line-strong pl-3">
@@ -20,7 +42,7 @@
       @let choices = options.value();
       <div class="mt-6 space-y-3">
         @for (provider of choices.providers; track provider.name) {
-          <a class="btn w-full justify-center" [href]="loginUrl(provider.name)">
+          <a class="btn-main signin-go" [href]="loginUrl(provider.name)">
             Continue with {{ provider.label }}
           </a>
         } @empty {
@@ -32,7 +54,7 @@
 
       @if (choices.test_sign_in) {
         <form class="mt-6 border-t border-line pt-6" (submit)="testSignIn($event)" novalidate>
-          <h2 class="font-semibold">Local test sign-in</h2>
+          <h3 class="font-semibold">Local test sign-in</h3>
           <p class="mt-1 text-fg-secondary">
             No password. It exists only on your own machine. The local owner is
             owner&#64;coditas.com.
@@ -55,6 +77,6 @@
       <p class="mt-6">TrustLens cannot be reached.</p>
     }
 
-    <p class="mt-8"><a routerLink="/status" class="link">System status</a></p>
-  </div>
+    <p class="mt-6"><a routerLink="/status" class="link">System status</a></p>
+  </section>
 </main>

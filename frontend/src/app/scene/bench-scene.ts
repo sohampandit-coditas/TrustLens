@@ -130,8 +130,8 @@ export class BenchScene {
 
   /** True while something is moving: a lens being worked on, or light on its way. */
   private get busy(): boolean {
-    const { mode, outcome, moving } = this.view;
-    return moving && mode === 'live' && (outcome === 'running' || this.progress < 1);
+    const { mode, outcome, moving, entrance } = this.view;
+    return moving && mode === 'live' && (outcome === 'running' || this.progress < 1 || !!entrance);
   }
 
   private readonly tick = (now: number): void => {
@@ -140,7 +140,7 @@ export class BenchScene {
     this.last = now;
     if (this.busy) {
       this.light.time.value += step;
-      this.progress = Math.min(1, this.progress + step / 1.4);
+      this.progress = Math.min(1, this.progress + step / (this.view.entrance ? 2.8 : 1.4));
     }
     this.draw();
     if (this.busy) {
@@ -170,7 +170,7 @@ export class BenchScene {
   }
 
   private draw(): void {
-    const { mode, done, outcome, moving } = this.view;
+    const { mode, done, outcome, moving, entrance } = this.view;
     const width = window.innerWidth;
     const height = window.innerHeight;
     const narrow = width < NARROW;
@@ -193,7 +193,7 @@ export class BenchScene {
     // A ring lights only for a finished stage. The one being worked on breathes, dimly.
     this.rings.forEach((ring, index) => {
       ring.color.copy(OFF);
-      if (!home && index < done) {
+      if (!home && index < done && (!entrance || this.position >= LENSES[index])) {
         ring.color.lerp(ON, halted ? 0.4 : 1);
       } else if (!home && index === done && outcome === 'running') {
         ring.color.lerp(ON, moving ? 0.3 + 0.14 * Math.sin(this.light.time.value * 2.4) : 0.34);
@@ -214,7 +214,15 @@ export class BenchScene {
     const look = new THREE.Vector3(
       narrow ? follow : 1.1,
       // On a phone's Home the bench sits low, clear of the field.
-      narrow ? (this.view.mode === 'home' ? 4.4 : height > width ? 0.9 : 1.4) : 1.8 + short * 0.75,
+      narrow
+        ? this.view.mode === 'home'
+          ? 4.4
+          : this.view.entrance
+            ? 1.45
+            : height > width
+              ? 0.9
+              : 1.4
+        : 1.8 + short * 0.75,
       0,
     );
     this.camera.position
