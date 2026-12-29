@@ -1,0 +1,15 @@
+# Read by Coditas Lab from the root of the "trustlens-scanner" deploy branch. See ../README.md.
+version: 1
+name: trustlens-scanner
+runtime: python312
+size: small
+
+build:
+  install: uv sync --frozen --no-dev --project runner
+
+services:
+  web:
+    # The Lab needs one public port. This answers GET /health and nothing else.
+    start: uv run --no-sync --project runner python -m runner.health
+    port: 8001
+    healthcheck: /health

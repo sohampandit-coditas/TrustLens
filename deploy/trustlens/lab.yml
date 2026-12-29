@@ -1,0 +1,18 @@
+# Read by Coditas Lab from the root of the "trustlens" deploy branch. See ../README.md.
+version: 1
+name: trustlens
+runtime: python312
+size: small
+
+build:
+  # The frontend is already built by CI.
+  install: uv sync --frozen --no-dev --project backend
+
+services:
+  web:
+    start: cd backend && uv run --no-sync uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    port: 8000
+    healthcheck: /api/v1/health
+
+database:
+  postgres: 16
