@@ -182,7 +182,17 @@ The interface is one method: `complete(messages, schema, limits) -> action`. Eac
 
 ## Voice
 
-Browser records up to 30 s, `web` sends it to Sarvam `saaras:v4`, the answer is written from stored findings and the active screen's context, and `bulbul:v4-flash` speaks it. Prices listed: ₹0.49 per minute of speech and ₹2.00 per 1,000 characters, with ₹100 of free credit. A 15-second question with a 400-character answer costs about ₹0.92, so the free credit covers roughly 108 turns. It is never topped up: the app counts usage, stops at a set limit and falls back to text. Voice is off for the `private` profile, because spoken answers describe the code. A streaming adapter can be added behind the same interface.
+A spoken conversation about one report. **Proposed on 2026-12-29, waiting for the owner's approval:** Gemini 4 Live (`gemini-4-live`) in place of Sarvam, because one model listens and speaks, can be interrupted, and has a free tier.
+
+- The browser streams the microphone to `web` over a WebSocket, and `web` passes it to Gemini and returns the speech. The Gemini key stays in `web`. Audio is 16-bit PCM, 16 kHz in and 24 kHz out.
+- Gemini answers from the stored report through read-only functions in `web`: list the problems, open one problem, list the ways to make it faster, say what was not checked. `web` fixes the report for the conversation, so the model cannot ask for another one. The functions never return source code or secrets.
+- If the report does not contain the answer, it says so.
+- **Limits:** Google's page lists 65,000 tokens a minute on the free tier and "Not set" for requests per minute and per day, and says actual capacity may vary. Audio sessions are limited to 15 minutes. We stop at 5 minutes, one conversation per user. When the service is busy, the same questions work as text.
+- Google uses free-tier content to improve its products, so voice is off for the `private` profile.
+- If WebSockets do not work on the Lab, the fallback is a short-lived Gemini token that lets the browser connect directly. That needs a security review first.
+- **Sarvam** (`saaras:v4`, `bulbul:v4-flash`) remains possible behind the same interface, for example for Marathi or Hindi voices. Its voice agent costs ₹3.50 a minute and new accounts get ₹100 once, about 28 minutes in total.
+
+Prices and limits were read on 2026-12-29 from Google's and Sarvam's documentation.
 
 ## Code layout
 
@@ -216,6 +226,8 @@ evals/         labelled corpus and model comparison
 | 14 | OSV API in place of local databases on `public` | Saves 2.2 GB with identical results in our test | Keeping Trivy's and OSV's databases on the Lab |
 | 15 | `public` takes a GitHub repository name, not a ZIP | Owner's decision; simpler, and company code cannot be uploaded to the Lab by mistake | ZIP upload matched file by file against a commit |
 | 16 | Scope narrowed to vulnerabilities, optimisation, voice and the Theatre | Owner's decision | Agent-system analysis, Threat Laboratory, Attack Path Explorer and public recordings for now |
+| 17 | One simple progress screen, agents not shown | Owner's decision: the Theatre was too complex | Agent Operations Theatre |
+| 18 | Proposed: Gemini 4 Live for voice | Natural two-way conversation, free tier | Sarvam: separate listening and speaking, ₹100 of credit |
 
 Opengrep is LGPL-2.1 and runs as a separate, unmodified program.
 

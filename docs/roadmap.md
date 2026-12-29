@@ -1,6 +1,6 @@
 # Implementation roadmap
 
-**Scope, narrowed by the owner on 2026-12-29:** find vulnerabilities, suggest optimisations, answer questions by voice, and show the investigation in the Theatre. Phases 9, 10, 11 and 13 move to [Later](#later). Phase numbers do not change. The earlier plan is in `archive/roadmap-full-scope-2026-12-29.md`.
+**Scope, narrowed by the owner on 2026-12-29:** find vulnerabilities, suggest optimisations, answer questions by voice, and show progress on one simple screen. Later the same day the owner replaced the Theatre with that screen (`design/simple.html`): the agents work in the background and are not shown. Phases 9, 10, 11 and 13 move to [Later](#later). Phase numbers do not change. The earlier plan is in `archive/roadmap-full-scope-2026-12-29.md`.
 
 Phases follow dependencies. Quality is not cut for a deadline.
 
@@ -16,15 +16,15 @@ Phases follow dependencies. Quality is not cut for a deadline.
 
 Tested on 2026-12-29: a page served from WSL opens from Windows at `localhost`.
 
-**Batches.** Phase 0 runs on its own. The owner then sends the remaining phases to the implementer in five groups.
+**Batches.** Phase 0 runs on its own. The owner then sends the remaining phases to the implementer in five groups. Phase 8 is gone: its remaining work is in phases 4 and 6.
 
 | Batch | Phases | Needed from the owner first | Ends with |
 |---|---|---|---|
 | 1 | 1, 2 | Phase 0 report reviewed | Approval of the look |
-| 2 | 3, 4 | The look approved | A working scanners-only product: vulnerabilities, optimisation suggestions, report |
+| 2 | 3, then 4 | Phase 3 reviewed before phase 4 | A working scanners-only product: vulnerabilities, optimisation suggestions, report |
 | 3 | 5, 6 | A free Gemini API key with no billing, and its limits from AI Studio | Model comparison, four agents collaborating |
-| 4 | 7, 8 | Approval of batch 3 | Full team, live Theatre |
-| 5 | 12, 14 | Sarvam key for voice; switch to Opus for the review part | Voice, then ready for use |
+| 4 | 7 | Approval of batch 3 | Full team of agents |
+| 5 | 12, 14 | Choice of voice provider; switch to Opus for the review part | Voice, then ready for use |
 
 Inside a batch, phases run in order. Each one ends with its tests, evidence, commits and a short report. If a phase misses its acceptance criteria, work stops there and the next phase does not start. The full report and the owner's local check come at the end of the batch.
 
@@ -70,12 +70,12 @@ Inside a batch, phases run in order. Each one ends with its tests, evidence, com
 
 ## 4. Scanners, findings and scanners-only mode
 - **Objective:** a complete, useful product with no AI, covering vulnerabilities and optimisation.
-- **Modules:** `runner/scanners/*`, `rules/`, `backend/app/domain/findings`, Command Centre, Code Inspector, Investigation Workspace.
+- **Modules:** `runner/scanners/*`, `rules/`, `backend/app/domain/findings`, Home, live check and Report.
 - **Depends on:** 2, 3.
-- **Steps:** adapters for Opengrep, Bandit, Ruff security rules, Gitleaks, OSV-Scanner, Trivy, Syft; our own taint rules for Python, JavaScript, TypeScript and C#; optimisation checks ([list](agents.md#optimisation-suggestions)); OSV API client with cache; local OSV files for the `private` profile; normalising, fingerprints, de-duplication, status rules; event log and live stream; Markdown report, then deletion of the code; three screens.
+- **Steps:** adapters for Opengrep, Bandit, Ruff security rules, Gitleaks, OSV-Scanner, Trivy, Syft; our own taint rules for Python, JavaScript, TypeScript and C#; optimisation checks ([list](agents.md#optimisation-suggestions)); OSV API client with cache; local OSV files for the `private` profile; normalising, fingerprints, de-duplication, status rules; event log and live stream; Markdown report, then deletion of the code; the simple screens of `DESIGN.md` (Home, live check, Report) in place of the side menu, the Theatre and the design gallery.
 - **Skills:** fp-check, security-review.
 - **Tests:** golden results on PyGoat and NodeGoat; one positive and one negative case per optimisation rule; a scanner failure must show as a gap; stream reconnect; after a report no uploaded file remains on disk or in the database, and a failed report deletes nothing.
-- **Accept when:** both sample apps complete with traceable findings, optimisation suggestions are listed apart from vulnerabilities and never carry a severity, and making the OSV API unreachable gives "complete with gaps" and never "no issues".
+- **Accept when:** a lens lights up only after its stage has finished, the page and the downloaded report have the same content, both sample apps complete with traceable findings, optimisation suggestions are listed apart from vulnerabilities and never carry a severity, and making the OSV API unreachable gives "complete with gaps" and never "no issues".
 
 ## 5. Model providers and evaluation
 - **Objective:** choose models on evidence.
@@ -89,7 +89,7 @@ Inside a batch, phases run in order. Each one ends with its tests, evidence, com
 - **Objective:** real collaboration with four agents: Orchestrator, Injection, Dependency, Verification.
 - **Modules:** `backend/app/agents/{graph,router,policy,budget,actions,roles}`.
 - **Depends on:** 5.
-- **Steps:** graph and checkpointer; message router; capability policy; budgets; step loop; challenge rounds.
+- **Steps:** graph and checkpointer; message router; capability policy; budgets; step loop; challenge rounds; the Double-checking lens with real counts.
 - **Skills:** ai-security-skills (agentic-ai-risk-assess, prompt-injection-test).
 - **Tests:** permission boundaries, depth and loop limits, resume after a crash, injected instructions, the ablation tests in agents.md.
 - **Accept when:** a stored investigation shows a challenge that changed a finding's status, and the ablation tests pass.
@@ -100,19 +100,12 @@ Inside a batch, phases run in order. Each one ends with its tests, evidence, com
 - **Tests:** one labelled case set per agent; correlation test needing two agents.
 - **Accept when:** each agent contributes at least one correct finding or refutation that no other agent produced on the corpus.
 
-## 8. Agent Operations Theatre
-- **Objective:** the signature experience, driven only by stored events.
-- **Depends on:** 2, 6 (7 for the full cast).
-- **Steps:** connect the bench to the live stream; thread, evidence and task panels; timeline scrubber; replay of a finished investigation from its stored events, for signed-in users.
-- **Tests:** event-to-visual mapping; 2,000-event performance; end-to-end run.
-- **Accept when:** every movement opens its event, and closing the stream stops all motion.
-
-## 12. Voice Analyst
-- **Objective:** ask about what is on screen.
-- **Depends on:** 8.
-- **Steps:** push-to-talk; Sarvam adapter; context from the active screen; grounded answers that link to findings; text fallback.
-- **Tests:** no source code or secrets in any Sarvam request; behaviour with the key missing and with the service down.
-- **Accept when:** four example questions (the worst finding, why it was accepted, how to fix it, the best optimisation) get correct, linked answers on a real investigation.
+## 12. Voice conversation
+- **Objective:** talk about a report the way you would with a colleague.
+- **Depends on:** 7, the owner's choice of voice provider, and the WebSocket result from the Lab test.
+- **Steps:** voice adapter; the glass blob from `design/simple.html`, moved by real sound levels; captions; interrupting; read-only report functions; the same questions as text.
+- **Tests:** no source code or secrets in any request to the provider; one user cannot talk about another user's report; an instruction hidden in a report is not followed; no key, no microphone permission, service busy, connection lost.
+- **Accept when:** four spoken questions (the worst problem, why it is a problem, how to fix it, the best way to make it faster) get correct answers on a real report, a follow-up such as "and how do I fix that?" is understood, talking over it stops it, and the delay before it answers is measured and reported.
 
 ## 14. Hardening, then Phase C review with Opus
 - **Objective:** ready for public use.

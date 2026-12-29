@@ -74,11 +74,11 @@ Hitting a limit ends the task as `budget_exhausted`, which the interface shows. 
 
 AI reasoning alone can never reach Validated.
 
-The interface groups these for readers: **theoretical** (Detected, Needs Investigation), **evidence-supported** (Validated) and **false positive**.
+People see plainer words: Validated is a "problem to fix", Detected and Needs Investigation are "worth a look", and False Positive is only counted as a "false alarm removed". Agent names and messages are stored for testing and review, and are not shown on screen.
 
 ## Scanners-only mode
 
-The same pipeline runs without model calls. Rules handle planning, citation checks, de-duplication, taint-backed validation, correlation and reporting. The interface shows these as pipeline stages and never as agents talking.
+The same pipeline runs without model calls. Rules handle planning, citation checks, de-duplication, taint-backed validation, correlation and reporting. The live check then shows three stages, without Double-checking.
 
 ## Optimisation suggestions
 
@@ -97,5 +97,4 @@ A finding has a category: `security` or `optimisation`. Vulnerabilities always c
 - It has an expected effect (`large`, `moderate`, `small`) and no severity.
 - **Validated** means the pattern is really there and can run repeatedly. It never means a speed-up was measured. The interface and the report say "Not measured".
 - The Optimisation agent reads the surrounding code to drop suggestions that do not matter, such as a loop over three fixed items. The verifier challenges it like any other agent.
-- On the bench, the beam runs from where the work starts (the loop or the route) to the costly call.
 

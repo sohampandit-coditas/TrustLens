@@ -1,0 +1,64 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TrustLens, live check</title>
+<style>
+@font-face{font-family:Commit;src:url(__COMMIT__)}
+@font-face{font-family:Sofia;src:url(__SOFIA__);font-weight:1 1000}
+:root{--t:#F1F3F5;--t2:#CDD3DA;--t3:#B4BBC4;--trace:#6AA5FF}
+*{box-sizing:border-box;margin:0}html,body{height:100%;overflow:hidden;background:#14171b}
+body{color:var(--t);font:400 16px/24px Sofia,sans-serif;font-variant-numeric:tabular-nums}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+.glass{position:fixed;border-radius:14px;background:linear-gradient(155deg,#59636f4d 0%,#2b313970 38%,#1d2127a6 100%);backdrop-filter:blur(26px) saturate(1.7) brightness(1.08);box-shadow:0 30px 60px -18px #000000a6,0 2px 6px #0005,inset 0 1px 0 #ffffff40,inset 0 0 0 4px #ffffff06}
+.glass:before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;background:radial-gradient(230px 230px at var(--lx,-400px) var(--ly,0),#bcd8ff,#6aa5ffb0 30%,transparent 72%),linear-gradient(145deg,#ffffff73,#ffffff14 26%,#ffffff0a 62%,#ffffff33);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.glass:after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(320px 240px at var(--lx,-600px) var(--ly,0),#6aa5ff40,transparent 70%)}
+header{left:24px;right:24px;top:24px;height:64px;display:flex;align-items:center;gap:8px;padding:0 12px 0 20px}
+.brand{display:flex;align-items:center;gap:12px;font-size:20px;font-weight:600;margin-right:24px}
+header a{color:var(--t2);text-decoration:none;padding:8px 12px;border-radius:8px;transition:background-color .14s,color .14s}header a:hover{background:#ffffff12;color:var(--t)}
+.ask{margin-left:auto;display:flex;align-items:center;gap:12px;color:var(--t2);background:none;border:0;font:inherit;cursor:pointer;padding:4px;border-radius:24px}
+.lens{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 34% 24%,#fffffff0 0 3%,#ffffff5c 9%,transparent 30%),radial-gradient(circle at 68% 82%,#6aa5ff80,transparent 46%),#2a3038;box-shadow:inset 0 0 0 1.5px #ffffff57,inset 0 -8px 14px #0007}
+#now{position:fixed;left:44px;top:128px;max-width:640px;text-shadow:0 2px 20px #14171b}
+#now p{color:var(--t2);font-size:18px;line-height:28px}#now h1{font:500 56px/64px Sofia;letter-spacing:-.6px;margin:4px 0 8px}
+.st{position:fixed;left:0;top:0;text-align:center;white-space:nowrap;color:var(--t3);text-shadow:0 1px 8px #101317,0 0 2px #101317;transition:color .3s}
+.st b{display:block;font-weight:500;font-size:18px}.st span{font-size:14px;line-height:20px}.st.on,.st.done{color:var(--t)}
+#res{right:24px;top:50%;width:368px;padding:28px 28px 28px;opacity:0;visibility:hidden;transform:translateY(calc(-50% + 12px));transition:opacity .5s cubic-bezier(.2,.7,.2,1),transform .5s cubic-bezier(.2,.7,.2,1),visibility 0s .5s}
+#res.show{opacity:1;visibility:visible;transform:translateY(-50%);transition-delay:0s}
+#res h2{font:500 22px/28px Sofia;margin-bottom:16px}.row{display:flex;align-items:baseline;gap:16px;padding:12px 0;border-top:1px solid #ffffff1c;color:var(--t2)}.row b{font:500 32px/36px Sofia;color:var(--t);min-width:28px}
+.btn{height:48px;width:100%;border:0;border-radius:8px;color:#12161b;font:500 16px Sofia;cursor:pointer;background:#F1F3F5;transition:background-color .14s;margin-top:16px}.btn:hover{background:#fff}
+.btn.q{color:var(--t);background:linear-gradient(#ffffff24,#ffffff10);box-shadow:inset 0 1px 0 #ffffff40,inset 0 0 0 1px #ffffff1c;margin-top:12px}.btn.q:hover{background-color:#ffffff14}
+#foot{position:fixed;left:44px;bottom:28px;display:flex;align-items:center;gap:20px;color:var(--t3);font-size:14px}#foot button{white-space:nowrap;flex:none;height:40px;padding:0 20px;width:auto;margin:0;font-size:15px}
+:focus-visible{outline:2px solid var(--trace);outline-offset:2px}
+#talk{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;border:0;padding:0;color:var(--t);background:#0c0f13b8;overflow:auto}#talk::backdrop{background:none}#talk[open]{animation:in .32s cubic-bezier(.22,1,.36,1)}@keyframes in{from{opacity:0}}
+body:has(#talk[open]) :is(main,#res.show,#foot,.st,header){visibility:hidden;transition:none}#talk .in:focus{outline:none}body:has(#talk[open])>canvas{filter:blur(22px) brightness(.62)}
+#talk .in{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
+#blob{position:static;width:min(420px,78vw,48vh);height:min(420px,78vw,48vh);flex:none;cursor:pointer}#state{color:var(--t3);margin-top:4px}#say{font:500 24px/34px Sofia;min-height:102px;max-width:32ch;margin:8px 0 20px;text-wrap:balance}
+#qs{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:640px;margin-bottom:28px}#qs button{height:44px;padding:0 18px;border:0;border-radius:22px;color:var(--t);font:400 15px Sofia;cursor:pointer;background:#ffffff1a;box-shadow:inset 0 0 0 1px #ffffff26;transition:background-color .14s}#qs button:hover{background:#ffffff2b}
+#end{width:auto;padding:0 24px;margin:0 0 16px}#talk small{font-size:13px;line-height:20px;color:var(--t3)}@media(max-width:900px){#say{font-size:20px;line-height:28px;min-height:112px}}
+[data-here]{color:var(--t)!important;background:#ffffff14}
+body:not([data-view=home]) :is(#home,#recent),body:not([data-view=live]) :is(#now,#res),body:not([data-view=live]) #stop,body:not([data-view=report]) #paper,body[data-view=report] .st{display:none}
+#home{position:fixed;left:44px;top:128px;width:560px;text-shadow:0 2px 20px #14171b}#home h1{font:500 56px/64px Sofia;letter-spacing:-.6px;margin-bottom:8px}#home p{font-size:18px;line-height:28px;color:var(--t2)}
+#home form{margin-top:28px}#home label{display:block;font-weight:500;margin-bottom:8px}#home form div{display:flex;gap:12px}#home input{flex:1;min-width:0;height:48px;border:0;border-radius:8px;padding:0 16px;color:var(--t);font:400 16px Sofia;background:#0f1216c7;box-shadow:inset 0 2px 8px #0008,inset 0 0 0 1px #ffffff4d}#home .btn{width:auto;margin:0;padding:0 28px}
+#recent{right:24px;top:112px;width:368px;padding:24px 16px 16px}#recent h2{font:500 18px/24px Sofia;margin:0 12px 8px}#recent a{display:block;padding:12px;border-radius:8px;text-decoration:none;color:var(--t2);transition:background-color .14s}#recent a:hover{background:#ffffff12}#recent b{display:block;font-weight:500;color:var(--t)}#recent span{font-size:14px;line-height:20px}
+body[data-view=report]{overflow:auto}body[data-view=report] canvas{filter:blur(18px) brightness(.7)}html:has(body[data-view=report]){overflow:auto}
+#paper{position:relative;width:min(800px,calc(100% - 24px));margin:112px auto 96px;padding:36px 40px 40px}#paper .top{display:flex;justify-content:space-between;align-items:flex-start;gap:24px}#paper .btn{width:auto;padding:0 24px;margin:0;flex:none}#paper h1{font:500 32px/40px Sofia}#paper p{color:var(--t2);max-width:64ch}#paper h2{font:500 22px/28px Sofia;margin:36px 0 8px}
+details{border-top:1px solid #ffffff1c}details p,details pre{margin:0 0 12px}details>:last-child{margin-bottom:20px}summary{display:flex;justify-content:space-between;gap:16px;padding:14px 0;cursor:pointer;list-style:none}summary:before{content:"";width:7px;height:7px;margin:7px 2px 0 2px;flex:none;border:solid var(--t3);border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);transition:transform .14s}details[open] summary:before{transform:rotate(45deg)}summary b{font-weight:500;margin-right:auto}summary i{font-style:normal;color:var(--t2);white-space:nowrap}summary .crit{color:#FF9494}summary .med{color:#F2C46D}
+pre{background:#0f1216b8;border-radius:10px;padding:14px 16px;font:400 14px/22px Commit,monospace;overflow:auto;box-shadow:inset 0 2px 8px #0008}
+body[data-view=report] #foot{position:relative;justify-content:center;left:0;margin-bottom:24px;margin-top:-64px}
+@media(max-width:900px){#home{left:24px;right:24px;width:auto;top:92px}#home h1{font-size:36px;line-height:44px}#home p{font-size:16px;line-height:24px}#recent{left:12px;right:12px;width:auto;top:auto;bottom:72px;padding:16px 8px 8px}body[data-view=home] .st{display:none}#paper{padding:24px 20px;margin-top:84px}#paper .top{flex-direction:column}#paper .btn{width:100%}header a[data-go]{display:block!important;padding:8px}header{gap:0}.brand{margin-right:8px;font-size:18px;gap:8px}header{left:12px;right:12px;top:12px;height:56px;padding:0 8px 0 16px}header a,.ask span:first-child{display:none}#now{left:24px;right:24px;top:92px}#now h1{font-size:36px;line-height:44px}#now p{font-size:16px;line-height:24px}
+.st:not(.on){display:none}#res{left:12px;right:12px;width:auto;top:auto;bottom:88px;padding:20px;transform:translateY(12px)}#res.show{transform:none}.row{padding:8px 0}.row b{font-size:26px;line-height:32px}#foot{left:24px;right:24px;bottom:24px}}
+</style></head><body>
+<header class="glass"><div class="brand"><svg width="28" height="28" fill="none" stroke="#F1F3F5" stroke-width="1.5" aria-hidden="true"><path d="M14 4c5 6 5 14 0 20M14 4c-5 6-5 14 0 20M1 8l11 6M1 20l11-6M16 14h11"/></svg>TrustLens</div><a href="#" data-go="home">Home</a><button class="ask" id="ask" aria-label="Talk about this report"><span>Talk to me</span><span class="lens" style="order:-1"><svg width="18" height="18" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"><rect x="6.5" y="1.5" width="5" height="9" rx="2.5"/><path d="M3.5 8.5a5.5 5.5 0 0 0 11 0M9 14v2.5"/></svg></span></button></header>
+<main><section id="home"><h1>Check a codebase</h1><p>Finds security problems and slow code, then gives you a report.</p><form id="form"><label for="repo">Public GitHub repository</label><div><input id="repo" value="OWASP/NodeGoat" autocomplete="off" spellcheck="false"><button class="btn">Check it</button></div></form></section>
+<section id="recent" class="glass"><h2>Your reports</h2><a href="#" data-go="report"><b>OWASP/NodeGoat</b><span>5 problems, 2 ways to make it faster</span></a><a href="#" data-go="report"><b>adeyosemanputra/pygoat</b><span>9 problems, 4 ways to make it faster</span></a></section><div id="now" aria-live="polite"><p>OWASP/NodeGoat</p><h1 id="h"></h1><p id="d"></p></div>
+<section id="res" class="glass" aria-label="Result"><h2>Your report is ready</h2><div class="row"><b>5</b>problems to fix</div><div class="row"><b>2</b>ways to make it faster</div><div class="row"><b>3</b>false alarms removed</div><button class="btn" id="dl">Download report</button><button class="btn q" data-go="report">Read it here</button></section>
+<article id="paper" class="glass"><div class="top"><div><h1>OWASP/NodeGoat</h1><p>Checked 29 December 2026</p></div><button class="btn" id="dl2">Download report</button></div>
+<h2>5 problems to fix</h2>
+<details open><summary><b>Contribution amount runs as code</b><i class="crit">Critical</i></summary><p>Whatever a signed-in user types in the pre-tax box is run as code on your server.</p><pre>32  preTax = eval(req.body.preTax)</pre><p>To fix it, read the amount with parseInt instead of eval.</p></details>
+<details><summary><b>After-tax amount runs as code</b><i class="crit">Critical</i></summary><p>The same problem on line 33, in the after-tax box.</p></details>
+<details><summary><b>Roth amount runs as code</b><i class="crit">Critical</i></summary><p>The same problem on line 34, in the Roth box.</p></details>
+<details><summary><b>Redirect goes to any address</b><i class="med">Medium</i></summary><p>A link to your site can send people to someone else's site.</p></details>
+<details><summary><b>Server fetches any address</b><i class="med">Medium</i></summary><p>A user can make your server open an address they choose.</p></details>
+<h2>2 ways to make it faster</h2>
+<details><summary><b>Database query inside a loop</b><i>Large effect</i></summary><p>Ask for all the rows in one query. Not measured.</p></details>
+<details><summary><b>List loaded with no limit</b><i>Moderate effect</i></summary><p>Load one page at a time. Not measured.</p></details>
+<h2>What was not checked</h2><p>Nothing was skipped. 3 false alarms were removed.</p></article></main>
+<dialog id="talk" aria-label="Voice conversation"><div class="in" tabindex="-1" autofocus><canvas id="blob" aria-hidden="true"></canvas><p id="state" role="status"></p><p id="say" aria-live="polite"></p><div id="qs"></div><button class="btn q" id="end">End conversation</button><small>Demo: tap a question. The voice is your browser's stand-in, not the final one.</small></div></dialog>
+<div id="foot"><button class="btn q" id="stop">Stop</button><span>Design mock-up with sample numbers</span></div>
+<script type="module">__JS__</script></body></html>

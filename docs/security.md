@@ -5,7 +5,7 @@
 | Zone | Holds | Never holds |
 |---|---|---|
 | Browser | Session cookie | API keys, raw secrets |
-| `web` on Coditas Lab | Session secret, Sarvam key | Extracted code from an unvalidated archive |
+| `web` on Coditas Lab | Session secret, voice provider key | Extracted code from an unvalidated archive |
 | `worker` on Coditas Lab | Model key, redacted code snapshot | The ability to run uploaded code |
 | Scanner app (separate Lab container) | Runner token | Database credentials, model or voice keys |
 | Sandbox | One read-only codebase, one tool, one output folder | Network, credentials, home folder |
@@ -86,7 +86,7 @@ Limits: this shows the code is public and licensed. It cannot show that whoever 
 - Secrets are redacted in the runner, before anything is uploaded. Redaction runs again before each model call.
 - Source snippets are always rendered as text.
 - Retention: see below.
-- Voice: only the user's audio and the spoken answer reach Sarvam. Answers are written without source code or secrets, and a notice appears before first use. Sarvam's pages that we read do not state a retention policy.
+- Voice: the user's speech and plain-word facts from the report reach the voice provider, never source code or secrets. With Gemini's free tier, Google may use both to improve its products. A notice says this before first use, and voice is off for `private`. The microphone is on only while the voice screen is open. Report text is untrusted, so the voice model gets read-only functions for one report and nothing else.
 
 ## Retention
 
@@ -99,6 +99,6 @@ Limits: this shows the code is public and licensed. It cannot show that whoever 
 
 - The report is written and read back before anything is deleted, so a failed report never costs the user their results.
 - A failed, cancelled or stuck investigation is cleared after 24 hours. One paused for the free model allowance is kept for up to 7 days.
-- Excerpts are at most 20 lines each. After deletion the Code Inspector shows excerpts and says the full source was removed.
+- Excerpts are at most 20 lines each. After deletion only these excerpts remain, in the report.
 - Deletion is recorded in the audit log. An hourly job removes anything that was missed, and uploads are refused below 1 GB of free disk.
 - Lab backups are not documented. Until we know, we do not promise that deleted code is also gone from backups.

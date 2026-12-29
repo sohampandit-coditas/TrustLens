@@ -1,5 +1,7 @@
 # Build phases 3 and 4: a working scanner without AI
 
+**Changed on 2026-12-29: do phase 3 only, then stop.** The seven fixes are done. The screens are being simplified, so phase 4 is replaced by `phase-4-simple-screens.md`. Ignore the phase 4 section below, and do no more design work.
+
 I approve the look from phase 2 once the seven fixes below are in. It stays dark. The scope is now narrower: vulnerabilities, optimisation suggestions, voice and the Theatre.
 
 By the end of these two phases I want to sign in on my laptop, enter a GitHub repository, watch it being scanned, and read real vulnerabilities and optimisation suggestions with the code beside them. No AI yet.
@@ -48,7 +50,8 @@ Finish phase 3 with its tests and evidence before starting phase 4. If it misses
 - **Optimisation:** the checks in `docs/agents.md`. Each rule needs one case it must catch and one it must leave alone. Suggestions have an expected effect and say "Not measured". They never have a severity.
 - **Vulnerabilities and optimisations stay apart** in every list and in the report, vulnerabilities first.
 - **Report, then delete.** Write the Markdown report, read it back, then delete the code. If the report fails, delete nothing.
-- **Screens:** Command Centre, Code Inspector and Investigation Workspace, in the approved glass look and with real data. The bench shows real scanner events in scanners-only mode, as pipeline stages and never as agents.
+- **Screens:** Command Centre, Code Inspector, Investigation Workspace and Report, in the approved glass look and with real data. The bench shows real scanner events in scanners-only mode, as pipeline stages and never as agents.
+- **Report screen:** shows the stored Markdown file as a readable page, with a button to download the `.md`. The page and the file have the same content. Treat text that came from the analysed code as untrusted: no raw HTML, no remote images. Keep it dark for now; a white design for this page comes later.
 - Never invent a finding, a line number or scanner output. If a screen has no data, show its empty state.
 
 ## Tests that must pass

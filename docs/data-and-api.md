@@ -27,7 +27,7 @@ All tables have a UUID primary key, `created_at`, and `updated_at` where rows ch
 | `dependencies` | codebase_id, ecosystem, name, version, direct, licence, manifest_file_id | |
 | `dependency_vulnerabilities` | dependency_id, advisory_id, severity, fixed_version | |
 | `reports` | investigation_id, markdown, sha256, created_at | One per investigation, stored in the database. Markdown only for now |
-| `voice_turns` | user_id, investigation_id, context, seconds, status | No audio. Transcript only if the user opts in |
+| `voice_sessions` | user_id, investigation_id, seconds, status | No audio. Transcript only if the user opts in |
 | `audit_log` | actor_id, action, target, ip_hash | Append-only |
 
 ### Status transitions
@@ -59,7 +59,7 @@ All tables have a UUID primary key, `created_at`, and `updated_at` where rows ch
 | `GET /findings/{id}` | Full finding with evidence and thread | Same |
 | `GET /investigations/{id}/files/{file_id}` | Redacted source; after deletion, only the cited excerpts | Same |
 | `GET /investigations/{id}/report` | The Markdown report | Same as investigation |
-| `POST /voice/turns` | Audio in; transcript, answer, audio out | Member |
+| `WS /investigations/{id}/voice` | Two-way audio and captions about one report | Same as investigation |
 | `GET /health` | Checks the database | Public |
 
 Errors use RFC 9457 problem details. Lists use cursor paging. Uploads and starting an investigation accept an `Idempotency-Key`.

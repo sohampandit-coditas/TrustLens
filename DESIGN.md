@@ -1,34 +1,34 @@
 # TrustLens design system: the optical bench
 
-Status: the glass direction replaces the flat panels of the first phase 2 build. Reference: `design/theatre-live.html` (moving) and `design/theatre-glass.png` (still). The owner approves the final look in the running app.
+Status: simplified by the owner on 2026-12-29. Reference: `design/simple.html`, a clickable demo of all three screens. It replaces `design/theatre-live.html` and the Agent Operations Theatre; the earlier design is in `docs/archive/DESIGN-theatre-2026-12-29.md`.
+
+**Rule for every screen: one main thing, plain words, nothing that needs explaining.** If a screen needs a legend, it is too complicated.
 
 ## Idea
 
-TrustLens is an instrument for bringing a claim into focus. A vulnerability is a path of light from source to sink, and agents are the elements it passes through.
+TrustLens is an instrument for bringing a claim into focus. A codebase goes in as light. Four round lenses focus it, one for each stage, and it ends as a narrow bright line in the report.
 
 - **Audience:** developers and security engineers deciding what to fix.
 - **Character:** exact, calm, tactile.
 - **World:** an optics laboratory. Anodised metal, engraved scales, coated glass, one beam.
-- **Signature:** focus means verification. The beam does not stay inside the bench: it leaves the selected finding, crosses the bench and ends under the line of code it is about.
+- **Signature:** focus means progress. Each finished stage makes the light narrower, and the last lens sends it into the report.
 
-## Light has a meaning
+## Words
 
-| Light | Meaning |
+Use the right-hand column everywhere a person reads, including the report. The left-hand names stay in code and the database.
+
+| In the code | On screen |
 |---|---|
-| Teal | Deterministic scanner evidence |
-| Blue | Traced data flow |
-| Violet | AI interpretation |
-| White | Reserved for Reproduced, which is not in the current scope |
+| Command Centre | Home |
+| Investigation | Check |
+| Finding, category `security` | Problem |
+| Finding, category `optimisation` | Way to make it faster |
+| Validated | Problem to fix |
+| Detected, Needs Investigation | Worth a look: we could not confirm it |
+| False Positive | False alarm removed |
+| Coverage gap | What was not checked |
 
-| Finding status | Path | Marker |
-|---|---|---|
-| Detected | Wide, diffuse | Open ring |
-| Needs Investigation | Diffuse, broken where evidence is missing | Half ring |
-| Validated | Narrow and sharp | Filled disc |
-| Reproduced (later) | Narrow, white | Disc with crosshair |
-| False Positive | Scatters and stops at the element that refuted it | Struck ring |
-
-The status word always appears beside the marker. Text is never blurred. Severity has its own scale and never uses beam colours.
+Names of agents and scanners do not appear on Home or the live check. The report may name the scanner that found a problem.
 
 ## Colour tokens
 
@@ -42,12 +42,10 @@ Graphite surfaces are lighter than the near-black that generated dashboards tend
 | `line` / `line-strong` | `#3A4047` / `#6B737D` | 3.1 (`line-strong`) |
 | `text` / `text-secondary` / `text-muted` | `#ECEEF0` / `#B6BCC3` / `#959CA5` | 12.7 / 7.7 / 5.3 |
 | `glass-text` / `-secondary` / `-muted` | `#F1F3F5` / `#CDD3DA` / `#B4BBC4` | at least 4.5 where measured on glass |
-| `beam-scanner` | `#45C4B0` | 6.9 |
-| `beam-trace` | `#6AA5FF` | 6.0 |
-| `beam-ai` | `#A890FF` | 5.7 |
+| `beam` | `#6AA5FF` | 6.0 |
 | `sev-critical` / `high` / `medium` / `low` | `#FF6B6B` / `#F59A4A` / `#E6C04C` / `#93A9BD` | 5.3 / 6.8 / 8.5 / 6.1 |
 
-Primary button: `text` fill with `bench` text. Links and focus rings: `beam-trace`. Beam colours are otherwise reserved for evidence. On glass, buttons are raised glass with `glass-text`. All text pairs pass 4.5:1 on all three surfaces.
+Primary button: `text` fill with `bench` text, one per screen. Links and focus rings: `beam`. The light is one colour, blue with a white core. On glass, buttons are raised glass with `glass-text`. All text pairs pass 4.5:1 on all three surfaces.
 
 ## Type
 
@@ -63,7 +61,7 @@ Primary button: `text` fill with `bench` text. Links and focus rings: `beam-trac
 
 ### Glass
 
-Every main region is one plate of coated glass with 16 px between plates: menu, header, stage panels, timeline.
+At most two plates on a screen: the header, and one panel (your reports, the result, or the report). Everything else sits directly on the scene.
 
 - **Body:** a graphite tint at 30 to 65% over a 26 px backdrop blur, so the scene behind shows as colour and never as detail.
 - **Edge:** a 1.5 px rim, bright at the upper left. Where a beam enters a plate, the rim and the glass near that point take the beam's colour.
@@ -71,68 +69,79 @@ Every main region is one plate of coated glass with 16 px between plates: menu, 
 - **Limits:** no glass on glass. Rows, lists and tables inside a plate are flat. Dense tables use an opaque `plate` well.
 - **Machined metal** is for things you operate or read off: mounts, rails, engraved scales. It was tried for the panels and competed with the bench.
 
-### Screens without a bench
+### Background
 
-The background is a still image of the bench table, out of focus, rendered once. No live 3D. The light continues through the fibre: from the selected menu item to the panel holding the next decision.
+Home and the live check share one scene, so pressing "Check it" starts the light with no page change. The report and People use the same scene, still and out of focus.
 
 ## Motion
 
 - One curve: `cubic-bezier(0.22, 1, 0.36, 1)`. Press 140 ms, menus 180 ms, layout 320 ms, focus change 600 ms.
-- **Drift:** light flows slowly along the beam and the fibre while a screen is open. It shows direction, source to sink.
-- **Pulses:** bright pulses travel only while an investigation is running. A finished or paused one has drift alone.
-- **Change:** a beam changes width, colour or path only when a stored event says so. Drift never suggests new activity.
+- **Stage finished:** the light runs from one lens to the next in 1.4 s and lights its ring. This happens only when a stored event says the stage finished. It never moves on a timer.
+- **Working:** the ring of the current lens breathes slowly and light drifts along the beam.
+- **Home, stopped, failed or finished:** nothing pulses.
 - A "Still light" control on every screen with moving light stops it and is remembered. It is separate from pausing the investigation.
 - All motion stops when the tab is hidden.
-- Reduced motion: no drift or pulses, state changes are instant, and the bench uses its 2D view.
+- Reduced motion: a still picture. The lens lights up and the words change, with no travel.
 
 ## Screens
 
-| Screen | Main job | Key content | Empty or failed state |
+| Screen | Main job | What is on it |
+|---|---|---|
+| Home | Start a check | One field for a public GitHub repository (a ZIP on `private`), "Check it", and your reports |
+| Live check | See where it has got to | Repository, stage name, one line about what is happening, four lenses, "Stop" |
+| Result (on the same screen) | Get the report | Three numbers, "Download report", "Read it here" |
+| Report | Read it | The stored Markdown as a page: problems, ways to make it faster, worth a look, what was not checked. Each problem opens to show the lines, why it matters and how to fix it |
+| People | Invite colleagues | Owner only, reached from the account menu |
+
+The header has the logo, Home, the voice button and the account menu. There is no side menu. The voice button appears only once voice works (phase 12).
+
+### Voice
+
+"Talk to me" in the header opens a full screen over the blurred scene: a drop of liquid glass with light turning inside it, one word for what it is doing, the caption, and "End conversation". Reference: `design/simple.html`.
+
+| State | The blob |
+|---|---|
+| Listening | Calm. Ripples move inward with your voice |
+| Thinking | Draws in and swirls faster |
+| Speaking | Swells and ripples with its own voice |
+| Reconnecting, or no microphone | Still and dimmed, with one line saying what to do |
+
+- Its movement comes from real sound levels, from the microphone or from the reply. Never from a random pattern.
+- This is the one place with three light colours (blue, teal, violet), so it is the most colourful thing in the app.
+- Tapping the blob, or talking over it, stops the reply. Escape ends the conversation and turns the microphone off.
+- Captions are always on. Suggested questions can be tapped, so it works without a microphone.
+- Reduced motion: the blob keeps its shape and only its brightness follows the sound.
+- The voice sounds friendly and speaks in short sentences. It says it is an AI if asked.
+
+### Stages
+
+| Lens | Stored status | Line under the title |
+|---|---|---|
+| Getting the code | `queued`, then download and unpacking | "Waiting for the scanner" or "Downloading the public copy from GitHub" |
+| Scanning | `scanning` | "Looking for security problems and slow code" |
+| Double-checking | `investigating`, `verifying` | "3 of 8 possible problems checked", from real counts |
+| Writing the report | `reporting`, `purging` | "Putting the results in plain words", then "Deleting the code" |
+
+Without AI there is no double-checking, so that lens is left out and three remain. Never show a stage that will not run.
+
+| When | Title | Line | The light |
 |---|---|---|---|
-| Security Command Centre | Decide what to look at next | Findings that need a decision, best optimisations, running investigations, coverage gaps | Add a GitHub repository |
-| Agent Operations Theatre | Watch the investigation | Bench scene, message thread, selected agent's task and evidence, timeline scrubber | Scanners-only: pipeline stages, no agents |
-| Code Inspector | Read the evidence in place | Source with the path drawn through its lines, step-by-step trace, evidence rail | File too large, or language with limited coverage |
-| Investigation Workspace | Work a finding to a decision | Finding list, claim, evidence for and against, disagreement, status history | Nothing left to decide |
-| Report | Hand over results | Summary, vulnerabilities, optimisations, coverage and gaps, Markdown download | No completed investigation |
-| Voice Analyst | Ask about what is on screen | Push-to-talk dock on every screen, transcript, linked answers | Text input when voice is unavailable |
+| Finished | Ready | "The code has been deleted. Your report is kept." Only after deletion is confirmed | Reaches the report |
+| Finished with gaps | Ready, with gaps | Names what was not checked | Reaches the report |
+| AI allowance used up | Paused | When it continues | Stays at the current lens, dimmed |
+| Stopped | Stopped | What was kept or deleted | Dimmed |
+| Failed | Could not finish | What went wrong and what to do | Dimmed at the lens where it failed |
 
-### Agent Operations Theatre
+### Problems and ways to make it faster
 
-```
-+--------------------------------------------------------------+
-| PyGoat, investigation 4    Verifying    18 of 23    Pause     |
-+------------------------------------------+-------------------+
-|                                          | Verification to   |
-|   source o~~~[ Injection ]~~~[ Expl. ]   | Injection         |
-|                     \            |       | challenges        |
-|          [Secrets]   [ Verification ]    | finding 12        |
-|                             |            |-------------------|
-|                          sink o          | Evidence          |
-|                                          | app.py line 57    |
-+------------------------------------------+-------------------+
-| timeline  |--.--.-..--|-----.---|     scans, messages, status |
-+--------------------------------------------------------------+
-```
-
-The diagram shows regions. The look is `design/theatre-live.html`: the bench fills the window behind the plates, with the menu's findings on the left and evidence on the right.
-
-- **Finding rows** each carry a small beam shaped by status.
-- **Exchange** is a violet beam down the messages: wide at a claim, blocked at a challenge, sharp once accepted.
-- **Timeline** is an engraved scale. The beam on it is as wide as the finding was uncertain at that time.
-
-Agents are lens mounts on a rail. A delegation sends light along the rail, evidence adds its colour, a challenge inserts a filter, and a verdict sharpens or scatters the beam. Every movement maps to a stored event, and clicking it opens that event. A replay shows a permanent "Replay, date" label beside the title.
-
-### Vulnerabilities and optimisations
-
-They are separate groups in every list, vulnerabilities first. An optimisation shows "Optimisation" and its expected effect in plain text, with "Not measured". It never uses the severity colours. It uses the same beams and status markers, because the evidence rules are the same.
-
-The mock-up predates the narrower scope. Leave out its "Agent architectures" and "Threat Laboratory" menu items, its "Try to reproduce it" button and its AI Agent Security lens. The Optimisation agent takes that lens.
+Two separate lists, problems first. A problem has a severity word in its severity colour. A way to make it faster has an effect word in plain text and says "Not measured".
 
 ## Technical rules
 
-- The bench is Three.js, loaded only on its route, with an equivalent 2D SVG view. Targets on Intel Iris Xe: 60 fps at 1080p, under 200 draw calls including the glow passes (the mock-up uses about 280). Resolution drops in steps to hold the frame rate, never below 70%. Text is HTML and stays sharp. Rendering stops when the light is still and nothing changes.
-- Breakpoints: 640, 1024, 1440. Below 1024 the theatre becomes the 2D bench above the message thread.
-- WCAG 2.2 AA. Every action works from the keyboard. New messages are announced politely, in batches.
+- The scene is Three.js. Targets on Intel Iris Xe: 60 fps at 1080p and under 200 draw calls including the glow passes. The demo measured 60 fps at 1536 by 864 with 191 calls and its resolution at 88%. Resolution never drops below 70%. Text is HTML and stays sharp. Rendering stops when nothing moves.
+- Without WebGL, show the same four stages as a plain SVG line with circles.
+- Breakpoints: 640, 1024, 1440. On a phone the camera follows the current lens and only its name shows.
+- WCAG 2.2 AA. Every action works from the keyboard. A new stage is announced politely, once.
 
 ## Review for every screen
 
