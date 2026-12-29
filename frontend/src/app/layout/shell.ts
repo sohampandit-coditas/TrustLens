@@ -19,13 +19,23 @@ import { Backdrop } from '../ui/backdrop';
 import { LightFibre } from '../ui/light-fibre';
 import { MiniBeam } from '../ui/mini-beam';
 import { StillLight } from '../ui/still-light';
+import { VoiceDock } from '../ui/voice-dock';
 import { FindingMenu } from './finding-menu';
 
 const ROLES = { owner: 'Owner', member: 'Member', viewer: 'Not invited yet' } as const;
 
 @Component({
   selector: 'app-shell',
-  imports: [Backdrop, LightFibre, MiniBeam, RouterLink, RouterLinkActive, RouterOutlet, StillLight],
+  imports: [
+    Backdrop,
+    LightFibre,
+    MiniBeam,
+    RouterLink,
+    RouterLinkActive,
+    RouterOutlet,
+    StillLight,
+    VoiceDock,
+  ],
   templateUrl: './shell.html',
   host: { '(keydown.escape)': 'closeMenu()' },
 })

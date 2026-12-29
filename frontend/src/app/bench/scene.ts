@@ -304,7 +304,7 @@ export class BenchScene {
     const box = {
       left: nx(left),
       right: nx(width - right),
-      top: ny(top + (back ? 56 : 0)),
+      top: ny(top + (back ? Math.min(56, height * 0.07) : 0)),
       bottom: ny(height - bottom - 24),
     };
     const points = [
@@ -449,7 +449,7 @@ export class BenchScene {
         ),
       );
       // A lens that has had no part yet is smoked, so the lit ones stand out.
-      const clear = new THREE.Color(item.light === 'idle' ? '#59616c' : '#eef4fa');
+      const clear = new THREE.Color(item.light === 'idle' ? '#aeb8c4' : '#eef4fa');
       mesh.setColorAt(index, clear.lerp(new THREE.Color(tints[index] ?? clear), 0.3));
     });
     return mesh;

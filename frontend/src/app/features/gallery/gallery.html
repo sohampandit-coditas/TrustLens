@@ -1,5 +1,11 @@
-<div>
-  <div class="mb-4 flex flex-wrap items-end justify-between gap-4">
+<div class="lg:-mt-2">
+  <app-bench
+    heading="Sample project"
+    label="Sample events, not real findings"
+    [events]="events()"
+  />
+
+  <div class="mt-8 flex flex-wrap items-end justify-between gap-4">
     <div>
       <h1 class="text-2xl font-semibold">Design gallery</h1>
       <p class="mt-1 max-w-[65ch] text-fg-secondary">
@@ -23,12 +29,6 @@
       }
     </fieldset>
   </div>
-
-  <app-bench
-    heading="Sample project"
-    label="Sample events, not real findings"
-    [events]="events()"
-  />
 
   <section class="glass mt-8 max-w-[1200px] p-6" aria-labelledby="states-heading">
     <h2 id="states-heading" class="text-xl font-semibold">Finding states</h2>

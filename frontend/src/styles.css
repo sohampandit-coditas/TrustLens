@@ -5,6 +5,9 @@
 @import 'tailwindcss';
 
 /* Tokens from DESIGN.md. Beam colours are for evidence only. */
+/* Laptops at 150% scaling have little height to spare. */
+@custom-variant short (@media (max-height: 760px));
+
 @theme {
   --color-bench: #1c1f23;
   --color-plate: #24282d;
@@ -102,6 +105,11 @@
 @layer components {
   /* A plate of coated glass. It blurs what is behind it and its rim carries the light
      that enters it, at --lx --ly. Every main region is one; they are never nested. */
+  /* Blue on glass needs to be paler to stay readable over light. */
+  .glass .link {
+    color: #96c0ff;
+  }
+
   .glass {
     --color-fg: var(--color-glass-text);
     --color-fg-secondary: var(--color-glass-text-secondary);
@@ -113,14 +121,33 @@
     color: var(--color-fg);
     background: linear-gradient(
       155deg,
-      rgb(89 99 111 / 34%) 0%,
-      rgb(43 49 57 / 50%) 38%,
+      rgb(89 99 111 / 30%) 0%,
+      rgb(43 49 57 / 44%) 38%,
       rgb(29 33 39 / 65%) 100%
     );
     backdrop-filter: blur(26px) saturate(1.7) brightness(1.08);
+    /* A thick pane: lit top and left edges, a soft inner step and a cool floor. */
     box-shadow:
       0 30px 60px -18px rgb(0 0 0 / 65%),
-      inset 0 1px 0 rgb(255 255 255 / 22%);
+      0 2px 6px rgb(0 0 0 / 33%),
+      inset 0 1px 0 rgb(255 255 255 / 25%),
+      inset 1px 0 0 rgb(255 255 255 / 9%),
+      inset 0 0 0 4px rgb(255 255 255 / 2.5%),
+      inset 0 -30px 60px -40px rgb(156 196 255 / 18%);
+  }
+
+  /* The entering light spreads a little way into the pane. */
+  .glass::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(
+      300px 220px at var(--lx, -600px) var(--ly, 0),
+      rgb(106 165 255 / 22%),
+      transparent 70%
+    );
   }
 
   .glass::before {
@@ -153,6 +180,24 @@
     .glass {
       background: var(--color-plate);
     }
+  }
+
+  /* The voice button: a small glass lens. */
+  .voice-orb {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    flex: none;
+    place-items: center;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 34% 24%, #fffffff0 0 3%, #ffffff5c 9%, transparent 30%),
+      radial-gradient(circle at 68% 82%, #a890ff80, transparent 46%),
+      radial-gradient(circle at 26% 78%, #45c4b05c, transparent 46%), #2a3038;
+    box-shadow:
+      inset 0 0 0 1.5px #ffffff57,
+      inset 0 -8px 14px #0007,
+      0 8px 18px #0008;
   }
 
   /* A recessed dark well for code. */

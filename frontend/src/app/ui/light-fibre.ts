@@ -134,6 +134,6 @@ function onScreen(element: Element): boolean {
   const box = element.getBoundingClientRect();
   const y = box.top + box.height / 2;
   // A plate that scrolls can hide what is inside it.
-  const plate = element.parentElement?.closest('.glass')?.getBoundingClientRect();
+  const plate = element.parentElement?.closest('[data-scroll], .glass')?.getBoundingClientRect();
   return y > 0 && y < window.innerHeight && (!plate?.height || (y > plate.top && y < plate.bottom));
 }
