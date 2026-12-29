@@ -55,7 +55,8 @@ Inside a batch, phases run in order. Each one ends with its tests, evidence, com
 - **Modules:** `frontend/src/app/ui`, `frontend/src/app/bench`, tokens.
 - **Depends on:** 1.
 - **Steps:** tokens, type, core components; bench scene in Three.js and 2D SVG, driven by a typed event list; component gallery page.
-- **Tests:** component and axe tests; frame-rate measurement on this laptop; reduced-motion test.
+- **Revision:** the first build used flat panels. It is redone in the glass direction of `DESIGN.md` before phase 3 starts, across the shell and every existing screen.
+- **Tests:** component and axe tests; text contrast measured on rendered glass; frame-rate measurement on this laptop; reduced-motion and "Still light" tests.
 - **Accept when:** all five finding states read correctly in 3D, 2D and text, and **you approve the look**.
 
 ## 3. Code intake, runner and sandbox
