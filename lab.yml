@@ -29,7 +29,9 @@ env:
 secrets:
   - SESSION_SECRET               # any long random text
   - OWNER_EMAILS                 # who becomes owner when they sign in
+  # Coditas sign-in. Register a Potato client with callback ${LAB_URL}/api/v1/auth/callback
+  - POTATO_CLIENT_ID
+  - POTATO_CLIENT_SECRET
 
 # Optional, set in the Lab when ready:
-#   POTATO_CLIENT_ID and POTATO_CLIENT_SECRET  sign-in; without them nobody can sign in
-#   RUNNER_TOKEN                               lets a scanner connect, at least 32 characters
+#   RUNNER_TOKEN   lets a scanner connect, at least 32 characters
