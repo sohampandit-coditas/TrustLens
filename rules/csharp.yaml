@@ -1,0 +1,151 @@
+rules:
+  - id: tl.cs.sql-injection
+    mode: taint
+    languages: [csharp]
+    severity: ERROR
+    message: User input is built into an SQL statement.
+    metadata: { kind: sql-injection }
+    pattern-sources: &sources
+      - pattern-either:
+          - pattern: Request.Query[$KEY]
+          - pattern: Request.Form[$KEY]
+          - pattern: Request.Headers[$KEY]
+          - pattern: Request.Cookies[$KEY]
+          - patterns:
+              - pattern-inside: |
+                  $RETURN $METHOD(..., [FromQuery] $TYPE $INPUT, ...) { ... }
+              - pattern: $INPUT
+          - patterns:
+              - pattern-inside: |
+                  $RETURN $METHOD(..., [FromRoute] $TYPE $INPUT, ...) { ... }
+              - pattern: $INPUT
+          - patterns:
+              - pattern-inside: |
+                  $RETURN $METHOD(..., [FromBody] $TYPE $INPUT, ...) { ... }
+              - pattern: $INPUT
+    pattern-sanitizers: &numbers
+      - pattern: int.Parse(...)
+      - pattern: Guid.Parse(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: new SqlCommand($SINK, ...)
+              - pattern: $SET.FromSqlRaw($SINK, ...)
+              - pattern: $DB.ExecuteSqlRaw($SINK, ...)
+              - pattern: $DB.ExecuteSqlRawAsync($SINK, ...)
+          - focus-metavariable: $SINK
+
+  - id: tl.cs.command-injection
+    mode: taint
+    languages: [csharp]
+    severity: ERROR
+    message: User input reaches a program that is started on the server.
+    metadata: { kind: command-injection }
+    pattern-sources: *sources
+    pattern-sanitizers: *numbers
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: Process.Start($SINK, ...)
+              - pattern: Process.Start($FILE, $SINK)
+          - focus-metavariable: $SINK
+
+  - id: tl.cs.path-traversal
+    mode: taint
+    languages: [csharp]
+    severity: WARNING
+    message: User input chooses which file is opened.
+    metadata: { kind: path-traversal }
+    pattern-sources: *sources
+    pattern-sanitizers:
+      - pattern: Path.GetFileName(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: File.ReadAllText($SINK, ...)
+              - pattern: File.ReadAllBytes($SINK)
+              - pattern: File.OpenRead($SINK)
+              - pattern: PhysicalFile($SINK, ...)
+          - focus-metavariable: $SINK
+
+  - id: tl.cs.open-redirect
+    mode: taint
+    languages: [csharp]
+    severity: WARNING
+    message: User input chooses where the browser is sent.
+    metadata: { kind: open-redirect }
+    pattern-sources: *sources
+    pattern-sinks:
+      - patterns:
+          - pattern: Redirect($SINK)
+          - focus-metavariable: $SINK
+
+  - id: tl.cs.ssrf
+    mode: taint
+    languages: [csharp]
+    severity: WARNING
+    message: User input chooses the address the server requests.
+    metadata: { kind: ssrf }
+    pattern-sources: *sources
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $CLIENT.GetAsync($SINK, ...)
+              - pattern: $CLIENT.GetStringAsync($SINK, ...)
+          - focus-metavariable: $SINK
+
+  # Ways to make it faster.
+  - id: tl.cs.query-in-loop
+    languages: [csharp]
+    severity: INFO
+    message: A database query or network call runs once for every item.
+    metadata: { kind: query-in-loop }
+    patterns:
+      - pattern-either:
+          - pattern: $DB.SaveChanges()
+          - pattern: $DB.SaveChangesAsync(...)
+          - pattern: $SET.FindAsync(...)
+          - pattern: $SET.FirstOrDefaultAsync(...)
+          - pattern: $CLIENT.GetAsync(...)
+          - pattern: $COMMAND.ExecuteReader()
+          - pattern: $COMMAND.ExecuteNonQuery()
+      - pattern-either:
+          - pattern-inside: foreach (var $ITEM in $ITEMS) { ... }
+          - pattern-inside: foreach ($TYPE $ITEM in $ITEMS) { ... }
+          - pattern-inside: for (...;...;...) { ... }
+          - pattern-inside: while (...) { ... }
+
+  - id: tl.cs.await-in-loop
+    languages: [csharp]
+    severity: INFO
+    message: Independent calls are awaited one after another.
+    metadata: { kind: await-in-loop }
+    patterns:
+      - pattern: await $CALL(...)
+      - pattern-either:
+          - pattern-inside: foreach (var $ITEM in $ITEMS) { ... }
+          - pattern-inside: foreach ($TYPE $ITEM in $ITEMS) { ... }
+
+  - id: tl.cs.blocking-call
+    languages: [csharp]
+    severity: INFO
+    message: A blocking call inside async code holds a thread while it waits.
+    metadata: { kind: blocking-call }
+    patterns:
+      - pattern-either:
+          - pattern: Thread.Sleep(...)
+          - pattern: $CALL(...).Result
+          - pattern: $CALL(...).Wait()
+          - pattern: $CALL(...).GetAwaiter().GetResult()
+      - pattern-inside: |
+          async $RETURN $METHOD(...) { ... }
+
+  - id: tl.cs.unbounded-query
+    languages: [csharp]
+    severity: INFO
+    message: Every row is returned to the user, however many there are.
+    metadata: { kind: unbounded-query }
+    pattern-either:
+      - pattern: return Ok($DB.$SET.ToList());
+      - pattern: return Ok(await $DB.$SET.ToListAsync());
+      - pattern: return await $DB.$SET.ToListAsync();

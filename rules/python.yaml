@@ -1,0 +1,197 @@
+rules:
+  - id: tl.py.code-injection
+    mode: taint
+    languages: [python]
+    severity: ERROR
+    message: User input reaches a call that runs it as code.
+    metadata: { kind: code-injection }
+    pattern-sources: &sources
+      - pattern-either:
+          - pattern: request.GET
+          - pattern: request.POST
+          - pattern: request.COOKIES
+          - pattern: request.FILES
+          - pattern: request.META
+          - pattern: request.body
+          - pattern: request.args
+          - pattern: request.form
+          - pattern: request.values
+          - pattern: request.json
+          - pattern: request.data
+          - pattern: request.headers
+          - pattern: request.cookies
+          - pattern: request.files
+          - pattern: request.referrer
+          - pattern: request.get_json(...)
+    pattern-sanitizers: &numbers
+      - pattern: int(...)
+      - pattern: float(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: eval($SINK, ...)
+              - pattern: exec($SINK, ...)
+          - focus-metavariable: $SINK
+
+  - id: tl.py.command-injection
+    mode: taint
+    languages: [python]
+    severity: ERROR
+    message: User input reaches a shell command.
+    metadata: { kind: command-injection }
+    pattern-sources: *sources
+    pattern-sanitizers:
+      - pattern: int(...)
+      - pattern: shlex.quote(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: os.system($SINK)
+              - pattern: os.popen($SINK, ...)
+              - pattern: subprocess.$CALL($SINK, ..., shell=True, ...)
+          - focus-metavariable: $SINK
+
+  - id: tl.py.sql-injection
+    mode: taint
+    languages: [python]
+    severity: ERROR
+    message: User input is built into an SQL statement.
+    metadata: { kind: sql-injection }
+    pattern-sources: *sources
+    pattern-sanitizers: *numbers
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $CURSOR.execute($SINK, ...)
+              - pattern: $CURSOR.executescript($SINK)
+              - pattern: $MODEL.objects.raw($SINK, ...)
+          - focus-metavariable: $SINK
+
+  - id: tl.py.ssrf
+    mode: taint
+    languages: [python]
+    severity: WARNING
+    message: User input chooses the address the server requests.
+    metadata: { kind: ssrf }
+    pattern-sources: *sources
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: requests.$METHOD($SINK, ...)
+              - pattern: urllib.request.urlopen($SINK, ...)
+              - pattern: urlopen($SINK, ...)
+          - metavariable-regex:
+              metavariable: $SINK
+              regex: .*
+          - focus-metavariable: $SINK
+
+  - id: tl.py.path-traversal
+    mode: taint
+    languages: [python]
+    severity: WARNING
+    message: User input chooses which file is opened.
+    metadata: { kind: path-traversal }
+    pattern-sources: *sources
+    pattern-sanitizers:
+      - pattern: int(...)
+      - pattern: os.path.basename(...)
+      - pattern: secure_filename(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: open($SINK, ...)
+              - pattern: send_file($SINK, ...)
+          - focus-metavariable: $SINK
+
+  - id: tl.py.open-redirect
+    mode: taint
+    languages: [python]
+    severity: WARNING
+    message: User input chooses where the browser is sent.
+    metadata: { kind: open-redirect }
+    pattern-sources: *sources
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: redirect($SINK, ...)
+              - pattern: HttpResponseRedirect($SINK, ...)
+          - focus-metavariable: $SINK
+
+  - id: tl.py.deserialisation
+    mode: taint
+    languages: [python]
+    severity: ERROR
+    message: User input is turned back into objects, which can run code.
+    metadata: { kind: deserialisation }
+    pattern-sources: *sources
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: pickle.loads($SINK, ...)
+              - pattern: pickle.load($SINK, ...)
+              - pattern: yaml.unsafe_load($SINK)
+              - patterns:
+                  - pattern: yaml.load($SINK, ...)
+                  - pattern-not: yaml.load($X, Loader=yaml.SafeLoader)
+                  - pattern-not: yaml.load($X, yaml.SafeLoader)
+          - focus-metavariable: $SINK
+
+  - id: tl.py.template-injection
+    mode: taint
+    languages: [python]
+    severity: ERROR
+    message: User input becomes part of a server-side template.
+    metadata: { kind: template-injection }
+    pattern-sources: *sources
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: render_template_string($SINK, ...)
+              - pattern: jinja2.Template($SINK, ...)
+          - focus-metavariable: $SINK
+
+  # Ways to make it faster.
+  - id: tl.py.query-in-loop
+    languages: [python]
+    severity: INFO
+    message: A database query or network call runs once for every item.
+    metadata: { kind: query-in-loop }
+    patterns:
+      - pattern-either:
+          - pattern: $MODEL.objects.get(...)
+          - pattern: $MODEL.objects.filter(...)
+          - pattern: $CURSOR.execute(...)
+          - pattern: requests.$METHOD(...)
+      - pattern-either:
+          - pattern-inside: |
+              for $ITEM in $ITEMS:
+                  ...
+          - pattern-inside: |
+              while $COND:
+                  ...
+      - pattern-not-inside: |
+          for $ITEM in $CURSOR.execute(...):
+              ...
+
+  - id: tl.py.await-in-loop
+    languages: [python]
+    severity: INFO
+    message: Independent calls are awaited one after another.
+    metadata: { kind: await-in-loop }
+    patterns:
+      - pattern: await $CALL(...)
+      - pattern-inside: |
+          for $ITEM in $ITEMS:
+              ...
+
+  - id: tl.py.unbounded-query
+    languages: [python]
+    severity: INFO
+    message: Every row is returned to the user, however many there are.
+    metadata: { kind: unbounded-query }
+    pattern-either:
+      - pattern: |
+          return render($REQUEST, $TEMPLATE, {..., $KEY: $MODEL.objects.all(), ...})
+      - pattern: return JsonResponse(list($MODEL.objects.all().values(...)), ...)
+      - pattern: return JsonResponse(list($MODEL.objects.values(...)), ...)
+      - pattern: return jsonify($MODEL.query.all())
