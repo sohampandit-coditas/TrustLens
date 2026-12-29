@@ -245,6 +245,8 @@ def order(draft: Draft) -> tuple:
         draft.category != Category.SECURITY,
         rank,
         draft.basis != "trace",
+        # What ships comes before what is only used while developing.
+        draft.details.get("dev", False),
         TEST_PATH.search(draft.places[0].path) is not None,
         draft.places[0].path,
         draft.places[0].line,

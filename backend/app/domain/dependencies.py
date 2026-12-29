@@ -175,13 +175,15 @@ def vulnerable(
         worst = entries[0]["severity"]
         many = "a known vulnerability" if count == 1 else f"{count} known vulnerabilities"
         covers = "A published advisory covers" if count == 1 else "Published advisories cover"
+        dev = all(p.get("dev") for p in listed)
+        used = " It is only used while developing." if dev else ""
         drafts.append(
             Draft(
                 Category.SECURITY,
                 "vulnerable-package",
                 f"{name} {version} has {many}",
                 f"The {ecosystem} package {name}, version {version}, is listed in this project. "
-                f"{covers} this version.",
+                f"{covers} this version.{used}",
                 "Known vulnerabilities have public descriptions, so attackers can look for them. "
                 "Whether your code reaches the vulnerable part was not checked.",
                 fix,
@@ -192,6 +194,7 @@ def vulnerable(
                 basis="advisory",
                 details={
                     "key": f"{ecosystem}:{name}@{version}",
+                    "dev": dev,
                     "advisories": entries[:LISTED],
                     "more": max(0, count - LISTED),
                 },
