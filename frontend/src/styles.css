@@ -1078,3 +1078,11 @@
     border-radius: var(--radius-control);
   }
 }
+
+/* These two sit over the brightest light, so their glass is darker for the words on it. */
+@layer components {
+  .signin-panel.glass,
+  .live-result.glass {
+    background: linear-gradient(155deg, rgb(43 49 57 / 86%), rgb(29 33 39 / 92%));
+  }
+}

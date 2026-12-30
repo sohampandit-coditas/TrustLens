@@ -75,6 +75,9 @@ export class BenchScene {
   private last = 0;
   private frames = 0;
   private since = 0;
+  /** Frames in a row that took very long, and whether movement has been given up for it. */
+  private stalls = 0;
+  private slow = false;
   private quality = 1;
 
   constructor(
@@ -117,9 +120,9 @@ export class BenchScene {
     this.lay(count);
     if (moved) {
       this.from = this.position;
-      this.progress = settled || !view.moving ? 1 : 0;
+      this.progress = settled || !view.moving || this.slow ? 1 : 0;
     }
-    if (!view.moving) {
+    if (!view.moving || this.slow) {
       this.progress = 1;
     }
     this.request();
@@ -158,12 +161,20 @@ export class BenchScene {
   /** True while something is moving: a lens being worked on, or light on its way. */
   private get busy(): boolean {
     const { mode, outcome, moving, entrance } = this.view;
-    return moving && mode === 'live' && (outcome === 'running' || this.progress < 1 || !!entrance);
+    const live = mode === 'live' && (outcome === 'running' || this.progress < 1 || !!entrance);
+    return moving && !this.slow && live;
   }
 
   private readonly tick = (now: number): void => {
     this.frame = 0;
     const step = this.last ? Math.min((now - this.last) / 1000, 0.05) : 0;
+    // A computer that draws this slowly freezes the page, so it shows the light already
+    // arrived and leaves it still.
+    this.stalls = this.last && now - this.last > 300 ? this.stalls + 1 : 0;
+    if (this.stalls >= 3) {
+      this.slow = true;
+      this.progress = 1;
+    }
     this.last = now;
     if (this.busy) {
       this.light.time.value += step;
@@ -197,7 +208,8 @@ export class BenchScene {
   }
 
   private draw(): void {
-    const { mode, done, outcome, moving, entrance } = this.view;
+    const { mode, done, outcome, entrance } = this.view;
+    const moving = this.view.moving && !this.slow;
     const width = window.innerWidth;
     const height = window.innerHeight;
     const narrow = width < NARROW;
