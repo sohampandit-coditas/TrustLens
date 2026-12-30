@@ -18,7 +18,7 @@ from app.core.security import SESSION_COOKIE
 from app.db.models import AgentEvent, Codebase, Investigation, Project, Report, User
 from app.db.session import get_engine
 from app.domain.access import Role, can_add_codebase
-from app.domain.intake import RUNNING, BadName, Mode, parse_repository
+from app.domain.intake import RUNNING, BadName, Mode, kept_from_models, parse_repository
 from app.services import audit, events, intake, jobs
 from app.services.accounts import find_session
 from app.services.github import github_client
@@ -42,15 +42,34 @@ class Counts(BaseModel):
     false_alarms: int
 
 
+class Checked(BaseModel):
+    checked: int
+    total: int
+
+
+class Stack(BaseModel):
+    """What the code is written in and built with, as the scan counted it."""
+
+    #: Language name to number of files.
+    languages: dict[str, int]
+    frameworks: list[str]
+    files: int
+    lines: int
+
+
 class CheckOut(BaseModel):
     id: uuid.UUID
     repository: str
     status: str
     #: Why it failed, or what it is waiting for.
     reason: str | None
-    #: Stages that have finished: code, scan, report. Only stored events put one here.
+    #: Stages that have finished: code, scan, check, report. Only stored events put one here.
     stages: list[str]
     counts: Counts | None
+    #: Whether agents double-check this one, and how far they are.
+    double_checked: bool
+    progress: Checked | None
+    stack: Stack | None
     gaps: list[str]
     created_at: datetime
     updated_at: datetime
@@ -60,6 +79,12 @@ class CheckOut(BaseModel):
 def describe(session: Session, investigation: Investigation) -> CheckOut:
     codebase = investigation.codebase
     last = select(func.max(AgentEvent.seq)).where(AgentEvent.investigation_id == investigation.id)
+    progress = session.scalar(
+        select(AgentEvent.payload)
+        .where(AgentEvent.investigation_id == investigation.id, AgentEvent.type == "check.progress")
+        .order_by(AgentEvent.seq.desc())
+        .limit(1)
+    )
     return CheckOut(
         id=investigation.id,
         repository=codebase.source_repo or codebase.project.name,
@@ -67,6 +92,15 @@ def describe(session: Session, investigation: Investigation) -> CheckOut:
         reason=investigation.reason or codebase.reason,
         stages=events.finished_stages(session, investigation),
         counts=investigation.counts and Counts(**investigation.counts),
+        double_checked=investigation.mode == Mode.HOSTED,
+        progress=progress and Checked(**progress),
+        stack=codebase.inventory
+        and Stack(
+            languages=codebase.inventory.get("languages", {}),
+            frameworks=codebase.inventory.get("frameworks", []),
+            files=codebase.inventory.get("file_count", 0),
+            lines=codebase.inventory.get("line_count", 0),
+        ),
         gaps=investigation.gaps,
         created_at=investigation.created_at,
         updated_at=investigation.updated_at,
@@ -120,7 +154,12 @@ def start_check(
             session.flush()
         codebase = intake.from_github(session, client, project, name, None, None)
         session.flush()
-        investigation = jobs.start(session, codebase, user, Mode.SCANNERS_ONLY)
+        # A repository still waiting for GitHub has no licence yet: the worker decides then.
+        may = settings.gemini_api_key and (
+            codebase.licence is None or not kept_from_models(codebase.origin, codebase.licence)
+        )
+        mode = Mode.HOSTED if may else Mode.SCANNERS_ONLY
+        investigation = jobs.start(session, codebase, user, mode)
     except intake.Refused as refusal:
         raise HTTPException(refusal.status, str(refusal)) from refusal
     except BadName as error:

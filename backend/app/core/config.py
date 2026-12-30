@@ -37,6 +37,21 @@ class Settings(BaseSettings):
     # Known vulnerabilities. Only this address, or one on this machine for tests.
     osv_url: str = "https://api.osv.dev"
 
+    # The model that double-checks findings. Without a key the report is made without it.
+    gemini_api_key: SecretStr | None = None
+    model_name: str = "gemini-3.5-flash-lite"
+    model_thinking: Literal["minimal", "low", "medium", "high"] = "low"
+    # The free tier's real limits are shown only in Google AI Studio. These are set low.
+    model_requests_per_minute: int = Field(default=5, ge=1)
+    model_tokens_per_minute: int = Field(default=200_000, ge=1)
+    model_requests_per_day: int = Field(default=20, ge=1)
+    # Questions about a report use their own model, so they do not use up the checks' allowance.
+    talk_model_name: str = "gemini-3.1-flash-lite"
+    voice_model_name: str = "gemini-4-live"
+    voice_conversations_per_day: int = Field(default=30, ge=0)
+    # Only Google, or an address on this machine for tests.
+    model_url: str = "https://generativelanguage.googleapis.com"
+
     # public: open-source GitHub repositories only. private: ZIP uploads only.
     profile: Literal["public", "private"] = "public"
     # Shared with the scanner process, which holds nothing else. Without it no scanner can connect.
@@ -70,6 +85,10 @@ class Settings(BaseSettings):
             raise ValueError("RUNNER_TOKEN must be at least 32 characters")
         if self.osv_url != "https://api.osv.dev" and not is_loopback_url(self.osv_url):
             raise ValueError("OSV_URL may only be changed to an address on this machine")
+        if self.model_url != "https://generativelanguage.googleapis.com" and not is_loopback_url(
+            self.model_url
+        ):
+            raise ValueError("MODEL_URL may only be changed to an address on this machine")
         issuer = urlsplit(self.potato_issuer)
         if issuer.scheme != "https" and not is_loopback_url(self.potato_issuer):
             raise ValueError("POTATO_ISSUER must use https")

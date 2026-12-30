@@ -1,7 +1,7 @@
 from fastapi import APIRouter, FastAPI, HTTPException
 from fastapi.routing import APIRoute
 
-from app.api import auth, checks, codebases, health, invites, me, projects, runner
+from app.api import auth, checks, codebases, health, invites, me, projects, runner, talk
 from app.api.middleware import register_middleware
 from app.api.problems import register_problem_handlers
 from app.core.config import get_settings
@@ -28,7 +28,7 @@ register_problem_handlers(app)
 register_middleware(app)
 
 api = APIRouter(prefix="/api/v1")
-for module in (health, auth, me, invites, projects, codebases, checks):
+for module in (health, auth, me, invites, projects, codebases, checks, talk):
     api.include_router(module.router)
 app.include_router(api)
 app.include_router(runner.router, prefix="/api")

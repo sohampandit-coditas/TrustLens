@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.db.models import AgentEvent, Investigation
 
-STAGES = ("code", "scan", "report")
+STAGES = ("code", "scan", "check", "report")
 
 
 def emit(session: Session, investigation: Investigation, kind: str, data: dict[str, Any]) -> None:

@@ -1,7 +1,8 @@
 """From scanner output to a stored report, then the code is deleted.
 
-Three steps, each committed on its own, so a restarted worker carries on where it stopped:
-findings (scanning), the report (reporting), deletion (purging).
+Four steps, each committed on its own, so a restarted worker carries on where it stopped:
+findings (scanning), double-checking by agents (investigating, verifying), the report (reporting),
+deletion (purging).
 """
 
 import hashlib
@@ -16,9 +17,9 @@ from sqlalchemy.orm import Session
 
 from app.db.models import Codebase, CodeFile, Evidence, Finding, Investigation, Report
 from app.domain import dependencies, findings
-from app.domain.intake import InvestigationStatus
+from app.domain.intake import InvestigationStatus, Mode
 from app.reports import markdown
-from app.services import events, osv
+from app.services import checking, events, osv
 from app.services.storage import Storage
 
 logger = logging.getLogger("trustlens.worker")
@@ -30,14 +31,23 @@ LINE_WIDTH = 200
 MANIFEST_LIMIT = 8 * 1024 * 1024
 
 
-def run_once(session: Session, storage: Storage, client: httpx.Client) -> bool:
+CHECKING = (InvestigationStatus.INVESTIGATING, InvestigationStatus.VERIFYING)
+NO_SERVICE = "no AI service is set up on this installation."
+
+
+def run_once(
+    session: Session,
+    storage: Storage,
+    client: httpx.Client,
+    checker: checking.Checker | None = None,
+) -> bool:
     """Move one investigation forward by one step. False when there is nothing to do."""
     status = Investigation.status
     query = (
         select(Investigation)
         .where(
             ((status == InvestigationStatus.SCANNING) & Investigation.raw.is_not(None))
-            | status.in_((InvestigationStatus.REPORTING, InvestigationStatus.PURGING))
+            | status.in_((*CHECKING, InvestigationStatus.REPORTING, InvestigationStatus.PURGING))
         )
         .order_by(Investigation.updated_at)
         .limit(1)
@@ -48,7 +58,11 @@ def run_once(session: Session, storage: Storage, client: httpx.Client) -> bool:
     identifier, step = investigation.id, investigation.status
     try:
         if step == InvestigationStatus.SCANNING:
-            _analyse(session, storage, client, investigation)
+            _analyse(session, storage, client, investigation, checker)
+        elif step in CHECKING:
+            if checker is None:
+                raise RuntimeError("No checker for an investigation that is being checked.")
+            checker.step(session, storage, investigation)
         elif step == InvestigationStatus.REPORTING:
             _report(session, investigation)
         else:
@@ -72,6 +86,7 @@ def _fail(session: Session, identifier: uuid.UUID, step: str) -> None:
         session.rollback()
         return
     investigation.status = InvestigationStatus.FAILED
+    checking.forget(session, [identifier])
     investigation.reason = (
         "The report is saved but the code could not be deleted. It is removed within a day."
         if step == InvestigationStatus.PURGING
@@ -85,7 +100,11 @@ def _fail(session: Session, identifier: uuid.UUID, step: str) -> None:
 
 
 def _analyse(
-    session: Session, storage: Storage, client: httpx.Client, investigation: Investigation
+    session: Session,
+    storage: Storage,
+    client: httpx.Client,
+    investigation: Investigation,
+    checker: checking.Checker | None,
 ) -> None:
     raw = investigation.raw or {}
     codebase = investigation.codebase
@@ -129,8 +148,16 @@ def _analyse(
         for position, draft in enumerate(ordered):
             _keep(session, snapshot, investigation.id, position, draft)
 
+    reason = checker.gateway.why_not(codebase) if checker else NO_SERVICE
+    if reason:
+        gaps.append(f"AI double-checking: {reason}")
+        investigation.mode = Mode.SCANNERS_ONLY
+        investigation.status = InvestigationStatus.REPORTING
+    elif investigation.mode == Mode.HOSTED:
+        investigation.status = InvestigationStatus.INVESTIGATING
+    else:
+        investigation.status = InvestigationStatus.REPORTING
     investigation.gaps = gaps
-    investigation.status = InvestigationStatus.REPORTING
     events.stage_finished(session, investigation, "scan")
     events.status_changed(session, investigation)
     session.commit()
@@ -157,7 +184,7 @@ def _keep(
         impact=draft.why,
         remediation=draft.fix,
         discovered_by=", ".join(f"{tool} ({rule})" for tool, rule in draft.found_by)[:300],
-        details=draft.details | {"places": len(draft.places)},
+        details=draft.details | {"places": len(draft.places), "basis": draft.basis},
         fingerprint=draft.fingerprint,
     )
     session.add(finding)
@@ -294,6 +321,14 @@ def _report(session: Session, investigation: Investigation) -> None:
 def delete_code(session: Session, storage: Storage, codebase: Codebase) -> None:
     """Every copy of the analysed files. Cited excerpts live with the findings."""
     storage.remove(codebase.id)
+    checking.forget(
+        session,
+        list(
+            session.scalars(
+                select(Investigation.id).where(Investigation.codebase_id == codebase.id)
+            )
+        ),
+    )
     if (storage.root / "codebases" / str(codebase.id)).exists():
         raise OSError("The code folder is still there.")
     session.execute(delete(CodeFile).where(CodeFile.codebase_id == codebase.id))
