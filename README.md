@@ -50,7 +50,7 @@ Open **Projects**, create a project, choose **Add code**, type a repository such
 
 ### Signing in locally
 
-Real Coditas sign-in needs a registered Potato client (below). Until then `start.sh` turns on a **local test sign-in**: type any `@coditas.com` address, no password. `owner@coditas.com` is the owner; anyone else can sign in but cannot create projects until the owner creates an invite link for them on the People screen. The app refuses to start with test sign-in on any address that is not this machine, or on Coditas Lab.
+Real Coditas sign-in needs a registered Potato client (below). Until then `start.sh` turns on a **local test sign-in**: type any `@coditas.com` address, no password. `owner@coditas.com` is the owner; anyone else can sign in and check code too. The app refuses to start with test sign-in on any address that is not this machine, or on Coditas Lab.
 
 ### Coditas sign-in
 

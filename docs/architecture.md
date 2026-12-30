@@ -9,9 +9,8 @@ TrustLens analyses a codebase for vulnerabilities and optimisation opportunities
 | Who | Can do |
 |---|---|
 | Visitor | See the sign-in page |
-| Coditas employee (`@coditas.com`) | Sign in and view what is shared with them |
-| Invited employee | Add a codebase, investigate, review, report, use voice |
-| Owner | All of that, plus invite people |
+| Coditas employee (`@coditas.com`) | Sign in, add a codebase, investigate, read their own reports, use voice |
+| Owner | The same. Invites are off while every employee may check code (`can_add_codebase`) |
 
 | Mode | Where models run | Code leaves the installation |
 |---|---|---|
@@ -153,7 +152,7 @@ Read on the providers' own pages on 2026-12-29. Rejected: Z.ai's free GLM-4.7-Fl
 - **Public open-source code only.** Google's terms say not to send sensitive, confidential or personal information. The open-source gate and secret redaction both run before every call.
 - **The project must have no billing account.** With billing on, calls can cost money. The app also stops at its own daily limit.
 - **The interface says so** before a hosted run: "Google may use this code to improve its products, and people may read it."
-- **Not for users in the EEA, Switzerland or the UK.** Google requires a paid plan to offer an app there. Hosted runs stay limited to invited Coditas staff elsewhere. Replaying a finished investigation makes no model calls.
+- **Not for users in the EEA, Switzerland or the UK.** Google requires a paid plan to offer an app there. Hosted runs are meant for Coditas staff elsewhere; since 2026-12-30 every employee may start one and nothing checks where they are. Replaying a finished investigation makes no model calls.
 
 ### What free hosting can do
 

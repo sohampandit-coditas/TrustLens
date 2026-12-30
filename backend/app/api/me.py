@@ -35,7 +35,8 @@ def describe(user: User, profile: str) -> Me:
         role=role,
         features=Features(
             add_codebase=can_add_codebase(role),
-            invite=role == Role.OWNER,
+            # Invites are only of use while some employees may not check code.
+            invite=role == Role.OWNER and not can_add_codebase(Role.VIEWER),
             intake="github" if profile == "public" else "zip",
         ),
     )

@@ -20,14 +20,14 @@ test('the header works from the keyboard alone', async ({ page }) => {
 
   const account = page.getByRole('button', { name: 'Account' });
   await account.press('Enter');
-  await expect(page.getByRole('link', { name: 'People' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'System status' })).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('link', { name: 'People' })).toBeHidden();
+  await expect(page.getByRole('link', { name: 'System status' })).toBeHidden();
   await expect(account).toBeFocused();
 
   await account.press('Enter');
-  await page.getByRole('link', { name: 'People' }).press('Enter');
-  await expect(page.getByRole('heading', { name: 'People' })).toBeVisible();
+  await page.getByRole('link', { name: 'System status' }).press('Enter');
+  await expect(page.getByRole('heading', { name: 'System status' })).toBeVisible();
   await expect(page.getByRole('main')).toBeFocused();
 });
 
@@ -44,23 +44,11 @@ test('still light is kept after a reload', async ({ page }) => {
   );
 });
 
-test('an invite turns a viewer into a member', async ({ page, browser }) => {
-  await signIn(page, 'owner@coditas.com');
-  await page.goto('/people');
-  await page.getByLabel('Coditas email address').fill('newcomer@coditas.com');
-  await page.getByRole('button', { name: 'Create invite link' }).click();
-  const link = await page.getByText('/sign-in?invite=').textContent();
-
-  const context = await browser.newContext();
-  const guest = await context.newPage();
-  await signIn(guest, 'newcomer@coditas.com');
-  await expect(guest.getByText('You need an invite to check code.')).toBeVisible();
-  await guest.goto('/people');
-  await expect(guest.getByRole('heading', { name: 'Check a codebase' })).toBeVisible();
-
-  await signIn(guest, 'newcomer@coditas.com', link!.trim());
-  await expect(guest.getByLabel('Public GitHub repository')).toBeVisible();
-  await context.close();
+test('any employee can check code without an invite', async ({ page }) => {
+  await signIn(page, 'newcomer@coditas.com');
+  await expect(page.getByLabel('Public GitHub repository')).toBeVisible();
+  await expect(page.getByText('You need an invite')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Your reports' })).toBeVisible();
 });
 
 test('an outside address is refused with a reason', async ({ page }) => {
@@ -81,7 +69,7 @@ for (const width of [390, 1024, 1440]) {
     await expectReadableText(page);
 
     await signIn(page, 'owner@coditas.com');
-    for (const path of ['/', '/people', '/status']) {
+    for (const path of ['/', '/status']) {
       await page.goto(path);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       await page.waitForTimeout(1500);

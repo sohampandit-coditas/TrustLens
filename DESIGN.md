@@ -89,7 +89,7 @@ A kind is always named in words next to its colour. The main button is white, be
 | Live check | See where it has got to | Repository, stage name, one line about what is happening, one lens for each stage, "Stop" |
 | Result (on the same screen) | Get the report | The spectrum, the numbers, "Read it here", "Download report" |
 | Report | Read it | The spectrum and the number of each kind. Choosing a kind lists its findings. The open finding shows the lines, why it matters and how to fix it, and a beam from its line in the spectrum lands on the faulty line of code. Then what it is built with and what was not checked |
-| People | Invite colleagues | Owner only, reached from the account menu |
+| People | Invite colleagues | Hidden while every employee may check code |
 
 The header has the logo, Home, the voice button and the account menu. There is no side menu.
 

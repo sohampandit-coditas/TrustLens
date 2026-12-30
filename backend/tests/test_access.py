@@ -74,17 +74,20 @@ def test_signed_out_callers_get_401(client: TestClient, method: str, path: str) 
 
 
 @pytest.mark.parametrize(
-    ("method", "path"), [route for route, level in ACCESS.items() if level in ("member", "owner")]
+    ("method", "path"), [route for route, level in ACCESS.items() if level == "member"]
 )
-def test_an_uninvited_employee_gets_403(viewer: TestClient, method: str, path: str) -> None:
-    assert call(viewer, method, path).status_code == 403
+def test_any_employee_may_check_code(viewer: TestClient, method: str, path: str) -> None:
+    assert call(viewer, method, path).status_code != 403
 
 
 @pytest.mark.parametrize(
     ("method", "path"), [route for route, level in ACCESS.items() if level == "owner"]
 )
-def test_a_member_cannot_use_owner_routes(member: TestClient, method: str, path: str) -> None:
+def test_only_the_owner_can_use_owner_routes(
+    member: TestClient, viewer: TestClient, method: str, path: str
+) -> None:
     assert call(member, method, path).status_code == 403
+    assert call(viewer, method, path).status_code == 403
 
 
 @pytest.mark.parametrize(("method", "path"), UNSAFE)
@@ -104,7 +107,7 @@ def test_cross_origin_writes_are_refused(owner: TestClient, method: str, path: s
 def test_the_viewer_can_read_their_own_account(viewer: TestClient) -> None:
     body = viewer.get("/api/v1/me").json()
 
-    features = {"add_codebase": False, "invite": False, "intake": "github"}
+    features = {"add_codebase": True, "invite": False, "intake": "github"}
     assert (body["role"], body["features"]) == ("viewer", features)
 
 
