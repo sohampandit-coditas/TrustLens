@@ -3,6 +3,7 @@ import {
   DestroyRef,
   ElementRef,
   afterNextRender,
+  afterRenderEffect,
   computed,
   inject,
   input,
@@ -19,8 +20,9 @@ import { readTalkAll } from '../../core/api/fn/talk/read-talk-all';
 import { Turn } from '../../core/api/models/turn';
 import { Motion } from '../../core/motion';
 import { problemText } from '../../core/problem';
+import { BenchStore } from '../../scene/bench-store';
 import { Microphone, Speaker } from './audio';
-import { Drop, Mood } from './drop';
+import { Ball, Mood } from './ball';
 
 const AGREED = 'tl-voice-ok';
 const HISTORY = 8;
@@ -42,6 +44,8 @@ export class Talk {
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
+  private readonly captions = viewChild.required<ElementRef<HTMLElement>>('captions');
+  private readonly ball = viewChild.required<ElementRef<HTMLElement>>('ball');
 
   protected readonly questions = computed(() =>
     this.id()
@@ -87,13 +91,23 @@ export class Talk {
   private gone = false;
 
   constructor() {
+    const bench = inject(BenchStore);
+    bench.covered.set(true);
     afterNextRender(() => {
       this.dialog().nativeElement.showModal();
       this.animate();
       void this.begin();
     });
+    // A spoken reply is followed as it grows; a written one is read from its start.
+    afterRenderEffect(() => {
+      this.asked();
+      this.said();
+      const captions = this.captions().nativeElement;
+      captions.scrollTop = this.socket ? captions.scrollHeight : 0;
+    });
     inject(DestroyRef).onDestroy(() => {
       this.gone = true;
+      bench.covered.set(false);
       cancelAnimationFrame(this.frame);
       this.hangUp();
     });
@@ -127,6 +141,7 @@ export class Talk {
   protected async ask(question: string): Promise<void> {
     this.asked.set(question);
     this.said.set('');
+    this.note.set('');
     this.speaker?.stop();
     if (this.socket?.readyState === WebSocket.OPEN) {
       this.turnOver = true;
@@ -276,9 +291,9 @@ export class Talk {
   }
 
   private animate(): void {
-    let drop: Drop;
+    let ball: Ball;
     try {
-      drop = new Drop(this.canvas().nativeElement);
+      ball = new Ball(this.canvas().nativeElement, this.ball().nativeElement);
     } catch {
       return;
     }
@@ -293,7 +308,7 @@ export class Talk {
               ? 'still'
               : 'listening';
       const sound = mood === 'speaking' ? (this.speaker?.level ?? 0) : this.heard;
-      drop.paint(now, mood, sound, this.motion.moving());
+      ball.paint(now, mood, sound, this.motion.moving());
       this.frame = requestAnimationFrame(paint);
     };
     this.frame = requestAnimationFrame(paint);

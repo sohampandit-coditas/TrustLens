@@ -7,6 +7,7 @@ import { Page, WebSocketRoute, expect, test } from '@playwright/test';
 import {
   expectNoAccessibilityViolations,
   expectNoSidewaysScroll,
+  expectNothingOverlaps,
   expectReadableText,
   signIn,
 } from './support';
@@ -35,6 +36,29 @@ const REPORT = [
   '## What was not checked',
   '',
   'Nothing was skipped.',
+].join('\n');
+
+/** Many findings, each with a long line of code above the faulty one. */
+const BUSY = [
+  '# TrustLens report: acme/shop',
+  '',
+  'Checked 1 March 2026.',
+  '',
+  '## 24 problems to fix',
+  '',
+  ...Array.from({ length: 24 }, (_, at) => [
+    `### Finding ${at}`,
+    '',
+    `Severity: ${at % 2 ? 'High' : 'Critical'}. \`app/${at}.js\`, line 3`,
+    '',
+    '**What is wrong.** Text about the code.',
+    '',
+    '```',
+    `2  ${'long line of code '.repeat(20)}`,
+    '3  eval(input)',
+    '```',
+    '',
+  ]).flat(),
 ].join('\n');
 
 async function standIn(page: Page, status: string, stages: string[] = []) {
@@ -92,12 +116,16 @@ const open = async (page: Page) => {
 
 const lens = (page: Page, name: string) => page.getByRole('listitem').filter({ hasText: name });
 
-/** Two pictures of the bench, a moment apart. */
-async function moves(page: Page): Promise<boolean> {
-  const canvas = page.locator('.bench-canvas canvas');
-  const first = await canvas.screenshot();
+/** The voice button in the header has water that moves whatever the check is doing. */
+const HEADER = 88;
+
+/** Two pictures of the bench, a moment apart, from `top` pixels down. */
+async function moves(page: Page, top = 0): Promise<boolean> {
+  const box = (await page.locator('.bench-canvas canvas').boundingBox())!;
+  const clip = { ...box, y: box.y + top, height: box.height - top };
+  const first = await page.screenshot({ clip });
   await page.waitForTimeout(700);
-  return !first.equals(await canvas.screenshot());
+  return !first.equals(await page.screenshot({ clip }));
 }
 
 test('lenses follow the stored stages, also after a reload', async ({ page }) => {
@@ -119,17 +147,17 @@ test('losing the connection stops the movement until it is back', async ({ page 
   const state = await standIn(page, 'scanning', ['code']);
   await open(page);
   await expect(page.getByRole('heading', { name: 'Scanning' })).toBeVisible();
-  await expect.poll(() => moves(page)).toBe(true);
+  await expect.poll(() => moves(page, HEADER)).toBe(true);
 
   state.down = true;
   await state.socket!.close();
   await expect(page.getByText('Connection lost. Trying to reconnect.')).toBeVisible();
   await page.waitForTimeout(500);
-  expect(await moves(page)).toBe(false);
+  expect(await moves(page, HEADER)).toBe(false);
 
   state.down = false;
   await expect(page.getByText('Looking for security problems')).toBeVisible();
-  await expect.poll(() => moves(page)).toBe(true);
+  await expect.poll(() => moves(page, HEADER)).toBe(true);
 });
 
 test('nothing moves when reduced motion is asked for', async ({ page }) => {
@@ -170,7 +198,7 @@ test('a result leads to a download and to a report that stays plain text', async
   );
   await page.getByRole('link', { name: 'Read it here' }).press('Enter');
 
-  const finding = page.locator('summary', { hasText: '<img src=https://outside.example/a.png>' });
+  const finding = page.getByRole('button', { name: '<img src=https://outside.example/a.png>' });
   await finding.press('Enter');
   await expect(page.getByText('<script>alert(1)</script>')).toBeVisible();
   await expect(page.locator('article img, article script')).toHaveCount(0);
@@ -202,7 +230,61 @@ for (const width of [390, 1024, 1440]) {
       await page.waitForTimeout(1500);
       await expectNoAccessibilityViolations(page);
       await expectNoSidewaysScroll(page);
+      await expectNothingOverlaps(page);
       await expectReadableText(page);
     }
+  });
+}
+
+for (const [width, height] of [
+  [360, 640],
+  [768, 1024],
+  [1100, 800],
+  [1280, 720],
+  [1920, 1080],
+]) {
+  test(`a report and a long reply keep to their own space at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await standIn(page, 'complete', ['code', 'scan', 'report']);
+    await page.route(`**/api/v1/investigations/${ID}/talk`, (route) =>
+      route.fulfill({ json: { typed: true, voice: false } }),
+    );
+    await page.route(`**/api/v1/investigations/${ID}/ask`, (route) =>
+      route.fulfill({
+        json: { answer: 'Change the query in app/data/users.js first. '.repeat(24) },
+      }),
+    );
+    await page.route(`**/api/v1/investigations/${ID}/report`, (route) =>
+      route.fulfill({ body: BUSY, contentType: 'text/markdown' }),
+    );
+    await signIn(page, 'owner@coditas.com');
+    await page.goto(`/report/${ID}`);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await page.waitForTimeout(500);
+    await expectNoSidewaysScroll(page);
+    await expectNothingOverlaps(page);
+
+    for (const kind of await page.locator('.band:enabled').all()) {
+      await kind.click();
+      for (const finding of await page.locator('.finding-pick').all()) {
+        await finding.click();
+        await expect(page.locator('.code-lane .code-hit')).toHaveCount(1);
+        await expectNothingOverlaps(page);
+      }
+    }
+
+    await page.getByRole('button', { name: 'Ask about this report' }).click();
+    await page.getByRole('button', { name: 'What should I fix first?' }).click();
+    const captions = page.getByRole('group', { name: 'Captions' });
+    await expect(captions).toContainText('Change the query');
+    await expectNothingOverlaps(page);
+    await expectNoAccessibilityViolations(page);
+
+    const words = (await captions.boundingBox())!;
+    const question = (await page
+      .getByRole('button', { name: 'What should I fix first?' })
+      .boundingBox())!;
+    expect(words.height).toBeGreaterThan(80);
+    expect(words.y + words.height).toBeLessThanOrEqual(question.y);
   });
 }

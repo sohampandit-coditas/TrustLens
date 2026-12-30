@@ -1,5 +1,13 @@
 import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  effect,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { FormField, form, required, submit } from '@angular/forms/signals';
 
 import { Api } from '../../core/api/api';
@@ -19,6 +27,7 @@ const STATES = { pending: 'Waiting', accepted: 'Accepted', expired: 'Expired' } 
 })
 export class People {
   private readonly api = inject(Api);
+  private readonly button = viewChild.required<ElementRef<HTMLElement>>('button');
   protected readonly states = STATES;
 
   protected readonly invites = signal<InviteSummary[]>([]);
@@ -35,8 +44,8 @@ export class People {
 
   constructor() {
     const bench = inject(BenchStore);
-    bench.quiet.set(true);
-    inject(DestroyRef).onDestroy(() => bench.quiet.set(false));
+    effect(() => bench.from.set(this.button().nativeElement));
+    inject(DestroyRef).onDestroy(() => bench.reset());
     void this.load();
   }
 

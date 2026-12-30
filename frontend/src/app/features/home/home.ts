@@ -11,6 +11,7 @@ import {
   signal,
   untracked,
   viewChild,
+  viewChildren,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -25,16 +26,16 @@ import { CheckOut } from '../../core/api/models/check-out';
 import { SessionStore } from '../../core/auth/session';
 import { CheckFeed } from '../../core/check-feed';
 import { checkWords, isOver } from '../../core/check-words';
-import { Motion } from '../../core/motion';
 import { problemText } from '../../core/problem';
 import { BenchStore } from '../../scene/bench-store';
-import { Talk } from '../talk/talk';
-import { HOME_VIEW } from '../../scene/view';
+import { BALL } from '../../scene/view';
+import { ReportStrip } from '../../ui/report-strip';
+import { Spectrum } from '../../ui/spectrum';
 
 /** Home, the live check and the result are one screen, so the light starts where you are. */
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, Talk],
+  imports: [ReportStrip, RouterLink, Spectrum],
   providers: [CheckFeed],
   templateUrl: './home.html',
 })
@@ -43,7 +44,6 @@ export class Home {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
   private readonly bench = inject(BenchStore);
-  private readonly motion = inject(Motion);
   protected readonly feed = inject(CheckFeed);
   protected readonly me = inject(SessionStore).me;
 
@@ -51,8 +51,10 @@ export class Home {
   readonly check = input<string>();
 
   private readonly result = viewChild<ElementRef<HTMLElement>>('result');
+  private readonly stage = viewChild<ElementRef<HTMLElement>>('stage');
+  private readonly button = viewChild<ElementRef<HTMLElement>>('button');
+  private readonly strips = viewChildren<ElementRef<HTMLElement>>('strip');
   protected readonly starting = signal(false);
-  protected readonly talking = signal(false);
   protected readonly error = signal<string | null>(null);
 
   protected readonly recent = resource({
@@ -83,20 +85,23 @@ export class Home {
     });
     effect(() => {
       const words = this.words();
-      const moving = this.motion.moving() && !this.feed.lost();
+      const held = this.feed.lost();
       const checking = this.feed.check()?.double_checked;
       if (!this.check()) {
-        this.bench.view.set(HOME_VIEW);
+        this.bench.view.set(BALL);
       } else if (words) {
         const { done, outcome } = words;
-        this.bench.view.set({ mode: 'live', done, outcome, moving, checking });
+        this.bench.view.set({ mode: 'lenses', done, outcome, held, checking });
       }
     });
-    effect(() => this.bench.panel.set(this.result()?.nativeElement ?? null));
-    inject(DestroyRef).onDestroy(() => {
-      this.bench.panel.set(null);
-      this.bench.view.set(HOME_VIEW);
+    // The light leaves "Check it" and lands on the newest report, or crosses the lenses.
+    effect(() => {
+      const from = this.check() ? this.stage() : this.button();
+      const to = this.check() ? this.result() : this.strips()[0];
+      this.bench.from.set(from?.nativeElement ?? null);
+      this.bench.to.set(to?.nativeElement ?? null);
     });
+    inject(DestroyRef).onDestroy(() => this.bench.reset());
   }
 
   protected summary(check: CheckOut): string {

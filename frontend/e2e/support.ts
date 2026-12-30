@@ -23,7 +23,7 @@ export async function expectNoSidewaysScroll(page: Page): Promise<void> {
 }
 
 /**
- * Text over the 3D scene, which axe cannot judge. The text is hidden, the screen is
+ * Text over the light, which axe cannot judge. The text is hidden, the screen is
  * photographed, and each word is compared with the pixels that were behind it.
  */
 export async function expectReadableText(page: Page): Promise<void> {
@@ -96,4 +96,100 @@ export async function expectReadableText(page: Page): Promise<void> {
     { texts, picture },
   );
   expect(faint).toEqual([]);
+}
+
+/**
+ * Nothing may run into anything else: no words over other words, no control over another or off
+ * the edge of the screen, and no light of the report's beam across words.
+ */
+export async function expectNothingOverlaps(page: Page): Promise<void> {
+  const clashes = await page.evaluate(() => {
+    type Box = { left: number; top: number; right: number; bottom: number; name: string };
+    const root = document.querySelector('dialog[open]') ?? document.body;
+    const found: string[] = [];
+    const meet = (a: Box, b: Box) =>
+      a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+
+    const words: { box: Box; node: Node }[] = [];
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const name = node.textContent!.trim().slice(0, 40);
+      const element = node.parentElement!;
+      if (!name || !element.checkVisibility({ visibilityProperty: true })) {
+        continue;
+      }
+      if (element.closest('.skip, .sr-only')) {
+        continue;
+      }
+      // What a scrolling area hides is not on the screen.
+      const shown = { left: 0, top: -Infinity, right: innerWidth, bottom: Infinity };
+      for (let at: HTMLElement | null = element; at; at = at.parentElement) {
+        if (getComputedStyle(at).overflow !== 'visible') {
+          const edge = at.getBoundingClientRect();
+          shown.left = Math.max(shown.left, edge.left);
+          shown.top = Math.max(shown.top, edge.top);
+          shown.right = Math.min(shown.right, edge.right);
+          shown.bottom = Math.min(shown.bottom, edge.bottom);
+        }
+      }
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      for (const rect of range.getClientRects()) {
+        // The box of a line is taller than its letters.
+        const spare = rect.height * 0.14;
+        const box = {
+          name,
+          left: Math.max(rect.left, shown.left),
+          top: Math.max(rect.top + spare, shown.top),
+          right: Math.min(rect.right, shown.right),
+          bottom: Math.min(rect.bottom - spare, shown.bottom),
+        };
+        if (box.right - box.left > 1 && box.bottom - box.top > 1) {
+          words.push({ box, node });
+        }
+      }
+    }
+    words.forEach(({ box, node }, i) => {
+      for (const other of words.slice(i + 1)) {
+        if (other.node !== node && meet(box, other.box)) {
+          found.push(`"${box.name}" and "${other.box.name}"`);
+        }
+      }
+    });
+
+    const controls = [...root.querySelectorAll('.btn, .btn-main, .ask, .topbar-talk, .spectrum')]
+      .filter((element) => element.checkVisibility())
+      .map((element) => {
+        const { left, top, right, bottom } = element.getBoundingClientRect();
+        const name = element.textContent!.trim() || element.className;
+        return { element, box: { left, top, right, bottom, name } };
+      });
+    controls.forEach(({ element, box }, i) => {
+      if (box.left < -1 || box.right > innerWidth + 1) {
+        found.push(`"${box.name}" leaves the screen`);
+      }
+      for (const other of controls.slice(i + 1)) {
+        if (!element.contains(other.element) && meet(box, other.box)) {
+          found.push(`"${box.name}" and "${other.box.name}"`);
+        }
+      }
+    });
+
+    const beam = document.querySelector<SVGPathElement>('.beam-core');
+    if (beam && root === document.body) {
+      const origin = beam.ownerSVGElement!.getBoundingClientRect();
+      for (let at = 0; at < beam.getTotalLength(); at += 4) {
+        const point = beam.getPointAtLength(at);
+        const x = point.x + origin.left;
+        const y = point.y + origin.top;
+        for (const { box } of words) {
+          if (x > box.left - 4 && x < box.right + 4 && y > box.top && y < box.bottom) {
+            found.push(`the beam and "${box.name}"`);
+          }
+        }
+      }
+    }
+    return [...new Set(found)];
+  });
+  expect(clashes).toEqual([]);
 }

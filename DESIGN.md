@@ -1,17 +1,17 @@
-# TrustLens design system: the optical bench
+# TrustLens design system: the spectrum
 
-Status: simplified by the owner on 2026-12-29. Reference: `design/simple.html`, a clickable demo of all three screens. It replaces `design/theatre-live.html` and the Agent Operations Theatre; the earlier design is in `docs/archive/DESIGN-theatre-2026-12-29.md`.
+Status: approved by the owner on 2026-12-30. The app itself is the reference. It replaces the graphite and frosted glass look, which is in `docs/archive/DESIGN-glass-2026-12-30.md`.
 
 **Rule for every screen: one main thing, plain words, nothing that needs explaining.** If a screen needs a legend, it is too complicated.
 
 ## Idea
 
-TrustLens is an instrument for bringing a claim into focus. A codebase goes in as light. Four round lenses focus it, one for each stage, and it ends as a narrow bright line in the report.
+Scientists learn what a star is made of by splitting its light and reading the lines. TrustLens does that to code. White light leaves the button you press, a glass ball splits it, and every finding is one line in the spectrum that comes out.
 
 - **Audience:** developers and security engineers deciding what to fix.
-- **Character:** exact, calm, tactile.
-- **World:** an optics laboratory. Anodised metal, engraved scales, coated glass, one beam.
-- **Signature:** focus means progress. Each finished stage makes the light narrower, and the last lens sends it into the report.
+- **Character:** exact, calm, vivid in one place.
+- **World:** a dark optics room with solid glass and real light.
+- **Signature:** the spectrum. Colour means how serious a finding is, and each codebase has its own pattern of lines.
 
 ## Words
 
@@ -30,87 +30,84 @@ Use the right-hand column everywhere a person reads, including the report. The l
 
 Names of agents and scanners do not appear on Home or the live check. The report may name the scanner that found a problem.
 
-## Colour tokens
+## Colour
 
-Graphite surfaces are lighter than the near-black that generated dashboards tend to use, so the light has something to fall on. Text on glass sits on a moving background, so it uses the lighter `glass-text` values and is measured on the rendered screen.
+Colour belongs to the light. Everything else is ink and white.
 
-| Token | Value | Contrast on `plate` |
+| Token | Value | Used for |
 |---|---|---|
-| `bench` (page) | `#1C1F23` | |
-| `plate` (panel) | `#24282D` | |
-| `raised` (menu, selected row) | `#2E3339` | |
-| `line` / `line-strong` | `#3A4047` / `#6B737D` | 3.1 (`line-strong`) |
-| `text` / `text-secondary` / `text-muted` | `#ECEEF0` / `#B6BCC3` / `#959CA5` | 12.7 / 7.7 / 5.3 |
-| `glass-text` / `-secondary` / `-muted` | `#F1F3F5` / `#CDD3DA` / `#B4BBC4` | at least 4.5 where measured on glass |
-| `beam` | `#6AA5FF` | 6.0 |
-| `sev-critical` / `high` / `medium` / `low` | `#FF6B6B` / `#F59A4A` / `#E6C04C` / `#93A9BD` | 5.3 / 6.8 / 8.5 / 6.1 |
+| `ink` | `#050609` | Page |
+| `well` / `raised` | `#0B0D13` / `#171B25` | Code and the result / the selected row |
+| `line` / `line-strong` | `rgb(226 232 245 / 13%)` / `42%` | Hairlines / the edge of a field |
+| `fg` / `fg-secondary` / `fg-muted` | `#F3F5F9` / `#B7BECB` / `#949CAB` | Text, at least 4.5:1 on every surface |
 
-Primary button: `text` fill with `bench` text, one per screen. Links and focus rings: `beam`. The light is one colour, blue with a white core. On glass, buttons are raised glass with `glass-text`. All text pairs pass 4.5:1 on all three surfaces.
+| Kind of finding | Place in the spectrum |
+|---|---|
+| Worth a look | Violet |
+| Low | Blue |
+| Way to make it faster | Green |
+| Medium | Yellow |
+| High | Orange |
+| Critical | Red |
+
+A kind is always named in words next to its colour. The main button is white, because the light leaves it. There is one on each screen.
 
 ## Type
 
-- **Sofia Sans** for the interface, with its Semi Condensed width for dense tables. **Commit Mono** for code and paths only. Both are OFL and self-hosted.
-- Scale: 12/16, 13/20, 15/22 (body), 18/26, 24/30, 32/36, 48/50. Weights 400, 500 and 600. Tabular figures in tables.
+- **Mona Sans** for everything, a little wider in the large headings. **Commit Mono** for code and paths only. Both are OFL and self-hosted.
+- Headings go from 40 px on a phone to 88 px on a wide screen, at weight 500. Body is 16/24, introductions 20/30.
 - Sentence case everywhere. No tracked capitals and no small label above every heading.
 
-## Space, shape, depth
+## Space and shape
 
-- 4 px grid: 4, 8, 12, 16, 24, 32, 48, 64. Rows 36, inputs 40, touch targets at least 44 on touch screens.
-- Radius: 14 for glass panels, 8 for controls and rows, 10 for the code well.
-- One light source, upper left.
+- 4 px grid. Page edges are 48 px, and 20 px on a phone. Touch targets are at least 44 px.
+- Radius: 16 for fields, 14 for code, 10 for buttons, 8 for the button inside a field.
+- Lists have hairlines, not boxes.
+- **Nothing runs into anything else.** Rays that would land outside their strip are not drawn. The report's beam has a lane of its own at the right, which code cannot scroll into. The browser tests check every screen for words, controls and the beam overlapping.
 
-### Glass
+## The light
 
-At most two plates on a screen: the header, and one panel (your reports, the result, or the report). Everything else sits directly on the scene.
-
-- **Body:** a graphite tint at 30 to 65% over a 26 px backdrop blur, so the scene behind shows as colour and never as detail.
-- **Edge:** a 1.5 px rim, bright at the upper left. Where a beam enters a plate, the rim and the glass near that point take the beam's colour.
-- **Depth:** one soft neutral shadow under each plate. Code sits in a recessed dark well.
-- **Limits:** no glass on glass. Rows, lists and tables inside a plate are flat. Dense tables use an opaque `plate` well.
-- **Machined metal** is for things you operate or read off: mounts, rails, engraved scales. It was tried for the panels and competed with the bench.
-
-### Background
-
-Home and the live check share one scene, so pressing "Check it" starts the light with no page change. The report and People use the same scene, still and out of focus.
+- `scene/optics.ts` follows rays of single colours through round glass with the laws of refraction and reflection. The glass is tuned so that each colour lands on its own band of the newest report.
+- The glass is lit as a solid: it reflects soft lamps, shows the room upside down through it, and stands on a polished floor where there are no words below it.
+- From 1280 px wide the light crosses the screen. Below that it falls down the page, and the reports show their spectrum first. The live check has its lenses side by side from 640 px and one below the other on a phone.
+- **It keeps moving.** The ball floats a few pixels, the lamps turn, waves run along the light, and the ball leans towards the pointer. The rays are traced again for each picture, about 30 times a second.
+- On a slow computer the picture gets smaller to keep the movement smooth. Without a graphics card it is redrawn a few times a second.
 
 ## Motion
 
-- One curve: `cubic-bezier(0.22, 1, 0.36, 1)`. Press 140 ms, menus 180 ms, layout 320 ms, focus change 600 ms.
-- **Stage finished:** the light runs from one lens to the next in 1.4 s and lights its ring. This happens only when a stored event says the stage finished. It never moves on a timer.
-- **Working:** the ring of the current lens breathes slowly and light drifts along the beam.
-- **Home, stopped, failed or finished:** nothing pulses.
-- A "Still light" control on every screen with moving light stops it and is remembered. It is separate from pausing the investigation.
-- All motion stops when the tab is hidden.
-- Reduced motion: a still picture. The lens lights up and the words change, with no travel.
+- One curve: `cubic-bezier(0.22, 1, 0.36, 1)`. Press 140 ms, layout 320 ms.
+- **Stage finished:** the light runs from one lens to the next in 1.4 s. This happens only when a stored event says the stage finished. It never moves on a timer.
+- **Stopped or failed:** the light is dim and still. **Connection lost:** it stands still until the connection is back.
+- "Still light" in the account menu stops all movement and is remembered. Reduced motion does the same.
 
 ## Screens
 
 | Screen | Main job | What is on it |
 |---|---|---|
-| Home | Start a check | One field for a public GitHub repository (a ZIP on `private`), "Check it", and your reports |
-| Live check | See where it has got to | Repository, stage name, one line about what is happening, four lenses, "Stop" |
-| Result (on the same screen) | Get the report | Three numbers, "Download report", "Read it here" |
-| Report | Read it | The stored Markdown as a page: problems, ways to make it faster, worth a look, what was not checked. Each problem opens to show the lines, why it matters and how to fix it |
+| Home | Start a check | One field for a public GitHub repository (a ZIP on `private`), "Check it", and your reports, each with its spectrum |
+| Live check | See where it has got to | Repository, stage name, one line about what is happening, one lens for each stage, "Stop" |
+| Result (on the same screen) | Get the report | The spectrum, the numbers, "Read it here", "Download report" |
+| Report | Read it | The spectrum and the number of each kind. Choosing a kind lists its findings. The open finding shows the lines, why it matters and how to fix it, and a beam from its line in the spectrum lands on the faulty line of code. Then what it is built with and what was not checked |
 | People | Invite colleagues | Owner only, reached from the account menu |
 
-The header has the logo, Home, the voice button and the account menu. There is no side menu. The voice button appears only once voice works (phase 12).
+The header has the logo, Home, the voice button and the account menu. There is no side menu.
 
 ### Voice
 
-"Talk to me" in the header opens a full screen over the blurred scene: a drop of liquid glass with light turning inside it, one word for what it is doing, the caption, and "End conversation". Reference: `design/simple.html`.
+"Talk to me" in the header opens a full screen: a glass ball with sheets of coloured light turning inside it, on a floor with a line of light across the whole screen. Below it are one word for what it is doing, the captions, the suggested questions and the field. Everything is centred on the ball.
 
-| State | The blob |
+| State | The ball and the line |
 |---|---|
-| Listening | Calm. Ripples move inward with your voice |
-| Thinking | Draws in and swirls faster |
-| Speaking | Swells and ripples with its own voice |
+| Listening | Calm. The light rises with your voice and runs in to the ball |
+| Thinking | The sheets of light wind tighter and turn faster |
+| Speaking | The light rises with the voice and runs out from the ball |
 | Reconnecting, or no microphone | Still and dimmed, with one line saying what to do |
 
 - Its movement comes from real sound levels, from the microphone or from the reply. Never from a random pattern.
-- This is the one place with three light colours (blue, teal, violet), so it is the most colourful thing in the app.
-- Tapping the blob, or talking over it, stops the reply. Escape ends the conversation and turns the microphone off.
+- The captions have a space of their own between the ball and the questions. A long reply scrolls inside it and follows the voice.
+- Tapping the ball, or talking over it, stops the reply. Escape ends the conversation and turns the microphone off.
 - Captions are always on. Suggested questions can be tapped, so it works without a microphone.
-- Reduced motion: the blob keeps its shape and only its brightness follows the sound.
+- Reduced motion: the ball stands still and the line of light follows the sound less.
 - The voice sounds friendly and speaks in short sentences. It says it is an AI if asked.
 
 ### Stages
@@ -138,11 +135,11 @@ Two separate lists, problems first. A problem has a severity word in its severit
 
 ## Technical rules
 
-- The scene is Three.js. Targets on Intel Iris Xe: 60 fps at 1080p and under 200 draw calls including the glow passes. The demo measured 60 fps at 1536 by 864 with 191 calls and its resolution at 88%. Resolution never drops below 70%. Text is HTML and stays sharp. Rendering stops when nothing moves.
-- Without WebGL, show the same four stages as a plain SVG line with circles.
-- Breakpoints: 640, 1024, 1440. On a phone the camera follows the current lens and only its name shows.
+- The light is WebGL 2 with no library. Text is HTML and stays sharp. Drawing stops when the tab is hidden.
+- Without WebGL, show the same stages as a plain SVG line with circles.
+- Breakpoints: 640, 800, 1100, 1280. Checked from 360 to 2560 px.
 - WCAG 2.2 AA. Every action works from the keyboard. A new stage is announced politely, once.
 
 ## Review for every screen
 
-Build, run in the browser, take screenshots at 390, 1024 and 1440 px, then critique with impeccable, clean up with unslop, check with axe and keyboard, and refine.
+Build, run in the browser, take screenshots at 390, 1024, 1536 and 1920 px, then critique with impeccable, clean up with unslop, check with axe and keyboard, and refine.

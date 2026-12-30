@@ -1,8 +1,17 @@
 import { HttpErrorResponse, httpResource } from '@angular/common/http';
-import { Component, computed } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  viewChild,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import { Backdrop } from '../../ui/backdrop';
+import { Bench } from '../../scene/bench';
+import { BenchStore } from '../../scene/bench-store';
 
 type State = 'Checking' | 'Reachable' | 'Not reachable' | 'Unknown';
 
@@ -13,10 +22,11 @@ interface Health {
 
 @Component({
   selector: 'app-system-status',
-  imports: [Backdrop, RouterLink],
+  imports: [Bench, RouterLink],
   templateUrl: './system-status.html',
 })
 export class SystemStatus {
+  private readonly button = viewChild.required<ElementRef<HTMLElement>>('button');
   protected readonly health = httpResource<Health>(() => '/api/v1/health');
 
   protected readonly checks = computed<{ name: string; state: State }[]>(() => {
@@ -37,6 +47,12 @@ export class SystemStatus {
     }
     return null;
   });
+
+  constructor() {
+    const bench = inject(BenchStore);
+    effect(() => bench.from.set(this.button().nativeElement));
+    inject(DestroyRef).onDestroy(() => bench.reset());
+  }
 
   private states(): [api: State, database: State] {
     if (this.health.isLoading()) {

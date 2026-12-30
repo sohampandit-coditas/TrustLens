@@ -35,6 +35,7 @@ export class CheckFeed {
     };
     const online = () => {
       if (this.lost()) {
+        this.hangUp();
         void this.refresh();
       }
     };
@@ -77,7 +78,7 @@ export class CheckFeed {
       if (isOver(check.status)) {
         this.hangUp();
         this.lost.set(false);
-      } else if (!this.socket) {
+      } else if (!this.socket && !this.retry) {
         this.listen(id, check.last_seq);
       }
     } catch (error) {
@@ -105,8 +106,12 @@ export class CheckFeed {
     socket.onopen = () => {
       alive();
       if (this.lost()) {
-        this.lost.set(false);
-        void this.refresh();
+        // A line that opens and closes again at once was never back.
+        void this.refresh().then(() => {
+          if (this.socket === socket) {
+            this.lost.set(false);
+          }
+        });
       }
     };
     socket.onmessage = (message: MessageEvent<string>) => {
@@ -121,11 +126,15 @@ export class CheckFeed {
   private drop(): void {
     this.hangUp();
     this.lost.set(true);
-    this.retry = setTimeout(() => void this.refresh(), RETRY_MS);
+    this.retry = setTimeout(() => {
+      this.retry = undefined;
+      void this.refresh();
+    }, RETRY_MS);
   }
 
   private hangUp(): void {
     clearTimeout(this.retry);
+    this.retry = undefined;
     clearTimeout(this.silence);
     if (this.socket) {
       this.socket.onclose = this.socket.onmessage = this.socket.onopen = null;

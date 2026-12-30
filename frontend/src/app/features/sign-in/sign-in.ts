@@ -3,12 +3,12 @@ import {
   DestroyRef,
   ElementRef,
   computed,
-  effect,
   inject,
   input,
   resource,
   signal,
   viewChild,
+  afterRenderEffect,
 } from '@angular/core';
 import { FormField, form, required, submit } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
@@ -16,11 +16,10 @@ import { Router, RouterLink } from '@angular/router';
 import { Api } from '../../core/api/api';
 import { signInOptions } from '../../core/api/fn/auth/sign-in-options';
 import { SessionStore } from '../../core/auth/session';
-import { Motion } from '../../core/motion';
 import { problemText } from '../../core/problem';
 import { Bench } from '../../scene/bench';
 import { BenchStore } from '../../scene/bench-store';
-import { HOME_VIEW, stageNames } from '../../scene/view';
+import { BALL } from '../../scene/view';
 
 const ERRORS: Record<string, string> = {
   domain: 'Only @coditas.com accounts can sign in.',
@@ -43,7 +42,6 @@ export class SignIn {
   private readonly session = inject(SessionStore);
   private readonly router = inject(Router);
   private readonly bench = inject(BenchStore);
-  private readonly motion = inject(Motion);
   private readonly panel = viewChild.required<ElementRef<HTMLElement>>('panel');
 
   /** Bound from the query string. */
@@ -63,22 +61,14 @@ export class SignIn {
   });
 
   constructor() {
-    this.bench.quiet.set(false);
-    // The light runs through the lenses and ends at the sign-in card.
-    effect(() =>
-      this.bench.view.set({
-        mode: 'live',
-        done: stageNames().length,
-        outcome: 'ready',
-        moving: this.motion.moving(),
-        entrance: true,
-      }),
-    );
-    effect(() => this.bench.panel.set(this.panel().nativeElement));
-    inject(DestroyRef).onDestroy(() => {
-      this.bench.panel.set(null);
-      this.bench.view.set(HOME_VIEW);
+    this.bench.view.set({ ...BALL, mirrored: true });
+    // The light leaves the last button, once the ways to sign in are known.
+    afterRenderEffect(() => {
+      this.options.value();
+      const buttons = this.panel().nativeElement.querySelectorAll<HTMLElement>('.btn-main');
+      this.bench.from.set(buttons[buttons.length - 1] ?? null);
     });
+    inject(DestroyRef).onDestroy(() => this.bench.reset());
   }
 
   protected loginUrl(provider: string): string {

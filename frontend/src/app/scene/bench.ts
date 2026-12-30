@@ -11,11 +11,13 @@ import {
   viewChildren,
 } from '@angular/core';
 
+import { Motion } from '../core/motion';
+import type { BenchScene } from './bench-scene';
 import { BenchStore } from './bench-store';
-import type { BenchScene, Point } from './bench-scene';
+import type { Point } from './layout';
 import { stageNames } from './view';
 
-/** The scene behind every screen. The words under the lenses are HTML, so they stay sharp. */
+/** The light behind every screen. The names of the stages are HTML, so they stay sharp. */
 @Component({
   selector: 'app-bench',
   templateUrl: './bench.html',
@@ -23,39 +25,50 @@ import { stageNames } from './view';
 })
 export class Bench {
   protected readonly store = inject(BenchStore);
+  private readonly motion = inject(Motion);
   private readonly host = viewChild.required<ElementRef<HTMLElement>>('host');
   private readonly labels = viewChildren<ElementRef<HTMLElement>>('label');
 
   protected readonly unavailable = signal(false);
+  protected readonly upright = signal(false);
+  private readonly points = signal<Point[]>([]);
+  /** The names wait until there are lenses to stand beside. */
+  protected readonly placed = computed(() => this.points().length > 0);
   private readonly scene = signal<BenchScene | null>(null);
-  private first = true;
 
   protected readonly stages = computed(() => {
-    const { mode, done, outcome, checking } = this.store.view();
+    const { done, outcome, checking } = this.store.view();
     return stageNames(checking).map((name, index) => {
-      const finished = mode === 'live' && index < done;
-      const current = mode === 'live' && index === done && outcome === 'running';
-      return { name, finished, current, state: finished ? 'Done' : current ? 'Now' : '' };
+      const finished = index < done;
+      const current = index === done && outcome === 'running';
+      return {
+        name,
+        finished,
+        current,
+        state: finished ? 'Done' : current ? 'Now' : outcome === 'running' ? 'Next' : '',
+      };
     });
   });
 
   constructor() {
     const destroy = inject(DestroyRef);
     let gone = false;
-    const resize = () => this.scene()?.resize();
-    window.addEventListener('resize', resize);
     destroy.onDestroy(() => {
       gone = true;
-      window.removeEventListener('resize', resize);
       this.scene()?.dispose();
     });
 
     afterNextRender(async () => {
       try {
-        // Three.js is large, so the words and fields do not wait for it.
+        // The words and fields do not wait for the light.
         const { BenchScene } = await import('./bench-scene');
         if (!gone) {
-          this.scene.set(new BenchScene(this.host().nativeElement, (at) => this.place(at)));
+          this.scene.set(
+            new BenchScene(this.host().nativeElement, (points, upright) => {
+              this.upright.set(upright);
+              this.points.set(points);
+            }),
+          );
         }
       } catch {
         this.unavailable.set(true);
@@ -64,24 +77,22 @@ export class Bench {
 
     effect(() => {
       const view = this.store.view();
-      const panel = this.store.panel();
-      const scene = this.scene();
-      if (scene) {
-        scene.panel = panel;
-        scene.show(view, this.first && !view.entrance);
-        this.first = view.mode === 'home';
-      }
+      const from = this.store.from();
+      const to = this.store.to();
+      const moving =
+        this.motion.moving() && !view.held && !this.store.quiet() && !this.store.covered();
+      this.scene()?.show({ view, moving, from, to });
     });
-  }
 
-  private place(points: Point[]): void {
-    this.labels().forEach((label, index) => {
-      const point = points[index];
-      if (!point) {
-        return;
-      }
-      const { x, y } = point;
-      label.nativeElement.style.transform = `translate(${x.toFixed(1)}px, ${(y + 12).toFixed(1)}px) translateX(-50%)`;
+    effect(() => {
+      const points = this.points();
+      this.labels().forEach((label, index) => {
+        const point = points[index];
+        if (point) {
+          label.nativeElement.style.left = `${Math.round(point.x)}px`;
+          label.nativeElement.style.top = `${Math.round(point.y)}px`;
+        }
+      });
     });
   }
 }

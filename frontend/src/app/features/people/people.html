@@ -1,49 +1,38 @@
-<div class="page">
-  <h1 class="text-2xl font-semibold">People</h1>
-  <p class="mt-2 text-fg-secondary">
+<div class="plain">
+  <h1>People</h1>
+  <p class="lead">
     Invited employees can add GitHub repositories. TrustLens does not send the link; you do.
   </p>
 
-  <form class="glass mt-6 flex flex-wrap items-end gap-3 p-4" (submit)="invite($event)" novalidate>
-    <div class="grow">
-      <label for="invite-email" class="block">Coditas email address</label>
-      <input
-        id="invite-email"
-        type="email"
-        autocomplete="off"
-        class="field mt-1 w-full"
-        [formField]="inviteForm.email"
-      />
+  <form class="home-form" (submit)="invite($event)" novalidate>
+    <label for="invite-email">Coditas email address</label>
+    <div class="ask">
+      <input id="invite-email" type="email" autocomplete="off" [formField]="inviteForm.email" />
+      <button #button type="submit" class="btn-main">Create invite link</button>
     </div>
-    <button type="submit" class="btn">Create invite link</button>
   </form>
   @if (inviteForm.email().touched() && inviteForm.email().invalid()) {
-    <p class="mt-1">{{ inviteForm.email().errors()[0].message }}</p>
+    <p class="error">{{ inviteForm.email().errors()[0].message }}</p>
   }
-
-  <div role="alert">
-    @if (error(); as text) {
-      <p class="glass mt-4 px-4 py-3">{{ text }}</p>
-    }
-  </div>
+  <p class="error" role="alert">{{ error() }}</p>
 
   <div role="status">
     @if (created(); as invite) {
-      <div class="glass mt-4 p-4">
+      <div class="made">
         <p>Invite link for {{ invite.email }}. It works once and is not shown again.</p>
-        <p class="mt-2 font-mono break-all">{{ invite.link }}</p>
-        <button type="button" class="btn mt-3" (click)="copy(invite.link)">
+        <code>{{ invite.link }}</code>
+        <button type="button" class="btn" (click)="copy(invite.link)">
           {{ copied() ? 'Copied' : 'Copy link' }}
         </button>
       </div>
     }
   </div>
 
-  <ul class="glass mt-4 divide-y divide-line" aria-label="Invites">
+  <ul class="rows" aria-label="Invites">
     @for (item of invites(); track item.id) {
-      <li class="flex flex-wrap justify-between gap-x-4 px-4 py-3">
-        <span class="min-w-0 break-all">{{ item.email }}</span>
-        <span class="text-fg-secondary">
+      <li>
+        <span>{{ item.email }}</span>
+        <span class="rows-end">
           {{ states[item.state] }}
           @if (item.state === 'pending') {
             until {{ item.expires_at | date: 'd MMM' }}
@@ -51,13 +40,15 @@
         </span>
       </li>
     } @empty {
-      <li class="px-4 py-6 text-fg-secondary">
-        {{ loaded() ? 'Nobody has been invited yet.' : 'Loading invites.' }}
+      <li>
+        <span class="rows-end">
+          {{ loaded() ? 'Nobody has been invited yet.' : 'Loading invites.' }}
+        </span>
       </li>
     }
   </ul>
 
   @if (nextCursor(); as cursor) {
-    <button type="button" class="btn-quiet mt-4" (click)="load(cursor)">Show more</button>
+    <button type="button" class="btn" (click)="load(cursor)">Show more</button>
   }
 </div>

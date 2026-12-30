@@ -1,6 +1,8 @@
+<app-bench />
+
 <a href="#main" class="skip" (click)="focusMain($event)">Skip to content</a>
 
-<header class="glass topbar">
+<header class="topbar">
   <a class="brand" routerLink="/" aria-label="TrustLens home">
     <svg
       width="28"
@@ -49,7 +51,7 @@
     <button
       #menuButton
       type="button"
-      class="account-button"
+      class="btn"
       aria-controls="account-menu"
       [attr.aria-expanded]="menuOpen()"
       (click)="menuOpen.set(!menuOpen())"
@@ -83,12 +85,10 @@
 
 <p class="topbar-error" role="alert">{{ error() }}</p>
 
-<app-bench />
-
 @if (talking(); as about) {
   <app-talk [id]="about.report" (closed)="talking.set(null)" />
 }
 
-<main #main id="main" tabindex="-1">
+<main #main id="main" class="page" tabindex="-1">
   <router-outlet />
 </main>

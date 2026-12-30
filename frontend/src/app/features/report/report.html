@@ -13,11 +13,27 @@
 <ng-template #body let-blocks>
   @for (block of blocks; track $index) {
     @switch (block.kind) {
+      @case ('lines') {
+        <div class="code code-numbered">
+          <div class="code-scroll" tabindex="0" role="group" aria-label="Code">
+            @for (line of block.lines; track $index) {
+              <div class="code-line" [class.code-hit]="line.hit">
+                <span class="code-number">{{ line.number }}</span><code>{{ line.text }}</code>
+              </div>
+            }
+          </div>
+          <div class="code-lane" aria-hidden="true">
+            @for (line of block.lines; track $index) {
+              <div [class.code-hit]="line.hit"></div>
+            }
+          </div>
+        </div>
+      }
       @case ('code') {
-        <pre class="well" tabindex="0"><code>{{ block.text }}</code></pre>
+        <pre class="code" tabindex="0"><code>{{ block.text }}</code></pre>
       }
       @case ('list') {
-        <ul>
+        <ul class="bullets">
           @for (item of block.items; track $index) {
             <li><ng-container *ngTemplateOutlet="words; context: { $implicit: item }" /></li>
           }
@@ -30,15 +46,35 @@
   }
 </ng-template>
 
-<article class="glass paper">
+<ng-template #detail>
+  @if (finding(); as entry) {
+    <div
+      class="finding"
+      [style.--line]="entry.colour"
+      [style.--tint]="entry.tint"
+      [style.--end.px]="beam()?.end ?? 0"
+    >
+      <h2>{{ entry.title }}</h2>
+      <p class="finding-where">
+        @if (entry.level) {
+          <span class="finding-level">{{ entry.level }}</span>
+        }
+        <ng-container *ngTemplateOutlet="words; context: { $implicit: entry.where }" />
+      </p>
+      <ng-container *ngTemplateOutlet="body; context: { $implicit: entry.blocks }" />
+    </div>
+  }
+</ng-template>
+
+<article class="report">
   @if (page(); as report) {
-    <div class="paper-top">
+    <div class="report-top">
       <div>
-        <h1>{{ report.title }}</h1>
+        <h1>{{ repository() }}</h1>
         <ng-container *ngTemplateOutlet="body; context: { $implicit: report.intro }" />
       </div>
-      <div class="home-row">
-        <button type="button" class="btn" (click)="talking.set(true)">Talk to me</button>
+      <div class="report-actions">
+        <button type="button" class="btn" (click)="talking.set(true)">Ask about this report</button>
         <a
           class="btn-main"
           [href]="'/api/v1/investigations/' + id() + '/report?download=true'"
@@ -49,65 +85,123 @@
       </div>
     </div>
 
-    @if (stack(); as built) {
-      <section aria-labelledby="built-title">
-        <h2 id="built-title">What it is built with</h2>
-        <p>{{ built.files }} files, {{ built.lines }} lines.</p>
-        <div class="stack">
-          <div>
-            <h3>Languages</h3>
-            <ul>
-              @for (language of built.languages; track language.name) {
-                <li>
-                  {{ language.name }}: {{ language.files }}
-                  {{ language.files === 1 ? 'file' : 'files' }}
-                  <span class="stack-bar" [style.width.%]="language.share"></span>
-                </li>
-              } @empty {
-                <li>No programming language was recognised.</li>
-              }
-            </ul>
-          </div>
-          <div>
-            <h3>Frameworks</h3>
-            <ul class="stack-tags">
-              @for (framework of built.frameworks; track framework) {
-                <li>{{ framework }}</li>
-              } @empty {
-                <li>None recognised.</li>
-              }
-            </ul>
-          </div>
-        </div>
-      </section>
-    }
-
-    @for (section of report.sections; track $index) {
-      <section>
-        <h2>{{ section.title }}</h2>
-        <ng-container *ngTemplateOutlet="body; context: { $implicit: section.blocks }" />
-        @for (entry of section.entries; track $index) {
-          <details>
-            <summary>
-              <span class="entry-name">
-                <b>{{ entry.title }}</b>
-                <span class="entry-where">
-                  <ng-container *ngTemplateOutlet="words; context: { $implicit: entry.where }" />
-                </span>
-              </span>
-              <span class="entry-level {{ entry.tone }}">{{ entry.level }}</span>
-            </summary>
-            <ng-container *ngTemplateOutlet="body; context: { $implicit: entry.blocks }" />
-          </details>
+    <div #light class="report-light">
+      <app-spectrum
+        [large]="true"
+        [lines]="lines()"
+        [level]="level()"
+        [picked]="picked()"
+        (pick)="choose($event)"
+      />
+      <div class="bands" role="group" aria-label="Kinds of finding">
+        @for (kind of bands(); track kind.level) {
+          <button
+            type="button"
+            class="band"
+            [style.left.%]="kind.left"
+            [style.width.%]="kind.width"
+            [style.--line]="kind.colour"
+            [attr.aria-pressed]="kind.level === level()"
+            [disabled]="!kind.number"
+            (click)="level.set(kind.level)"
+          >
+            <b>{{ kind.number }}</b> {{ kind.label }}
+          </button>
         }
-      </section>
-    }
+      </div>
+
+      @if (notes().length) {
+        <div class="report-notes">
+          <ng-container *ngTemplateOutlet="body; context: { $implicit: notes() }" />
+        </div>
+      }
+
+      @if (band(); as open) {
+        <div class="findings">
+          <section class="findings-list" aria-labelledby="findings-title">
+            <div class="findings-scroll">
+              <h2 id="findings-title">{{ open.number }} {{ open.label }}</h2>
+              <ul>
+                @for (line of listed(); track line) {
+                  <li>
+                    <button
+                      type="button"
+                      class="finding-pick"
+                      [attr.aria-current]="line === picked()"
+                      (click)="picked.set(line)"
+                    >
+                      <b>{{ line.entry.title }}</b>
+                      <span class="finding-place">
+                        <ng-container
+                          *ngTemplateOutlet="words; context: { $implicit: line.entry.where }"
+                        />
+                      </span>
+                    </button>
+                    @if (!sideBySide() && line === picked()) {
+                      <ng-container [ngTemplateOutlet]="detail" />
+                    }
+                  </li>
+                }
+              </ul>
+            </div>
+          </section>
+          @if (sideBySide()) {
+            <section class="findings-open" aria-label="The finding" aria-live="polite">
+              <ng-container [ngTemplateOutlet]="detail" />
+            </section>
+          }
+        </div>
+      }
+
+      @if (beam(); as way) {
+        <svg class="beam" aria-hidden="true" [style.--line]="finding()?.colour">
+          <path class="beam-glow" [attr.d]="way.path" />
+          <path class="beam-core" [attr.d]="way.path" />
+          <path class="beam-flow" [attr.d]="way.path" />
+          <path class="beam-mirror" [attr.d]="way.mirrors" />
+        </svg>
+      }
+    </div>
+
+    <div class="report-rest">
+      @if (stack(); as built) {
+        <section aria-labelledby="built-title">
+          <h2 id="built-title">What it is built with</h2>
+          <p>{{ built.files | number }} files, {{ built.lines | number }} lines</p>
+          <ul class="languages">
+            @for (language of built.languages; track language.name) {
+              <li>
+                <span>{{ language.name }}</span>
+                <span class="languages-bar"><span [style.width.%]="language.share"></span></span>
+                <span class="languages-count"
+                  >{{ language.files | number }} {{ language.files === 1 ? 'file' : 'files' }}</span
+                >
+              </li>
+            } @empty {
+              <li>No programming language was recognised.</li>
+            }
+          </ul>
+          <h3>Frameworks</h3>
+          <p>{{ built.frameworks.join(', ') || 'None recognised.' }}</p>
+        </section>
+      }
+      @for (section of rest(); track $index) {
+        <section>
+          <h2>{{ section.title }}</h2>
+          <ng-container *ngTemplateOutlet="body; context: { $implicit: section.blocks }" />
+          @for (entry of section.entries; track $index) {
+            <h3>{{ entry.title }}</h3>
+            <ng-container *ngTemplateOutlet="body; context: { $implicit: entry.blocks }" />
+          }
+        </section>
+      }
+    </div>
   } @else if (markdown.error()) {
     <h1>No report here</h1>
-    <p>It does not exist, is not yours, or the check has not finished.</p>
-    <p><a class="btn" routerLink="/">Back to Home</a></p>
+    <p class="lead">It does not exist, is not yours, or the check has not finished.</p>
+    <a class="btn" routerLink="/">Back to Home</a>
   } @else {
-    <p>Loading the report.</p>
+    <p class="lead">Loading the report.</p>
   }
 </article>
 

@@ -2,7 +2,7 @@
 
 A multi-agent security analysis platform. You give it a public GitHub repository (or, on a private installation, a ZIP of a codebase or AI-agent system), specialised agents investigate and challenge each other's findings, and TrustLens reports what the evidence supports.
 
-**State: phase 3 (code intake).** You can sign in, invite colleagues, manage projects and add code to them. A separate scanner process unpacks it in a sandbox, blanks secrets and lists languages, frameworks, functions and classes. Finding vulnerabilities is not built yet. See [the roadmap](docs/roadmap.md).
+**State: in progress.** You sign in and type the name of a public GitHub repository. A separate scanner process unpacks the code in a sandbox and runs security scanners over it, without installing or running it. If the repository has an approved open-source licence, AI agents then double-check the findings. You read the report in the app or download it as Markdown, and you can talk about it. The code is deleted once the report is ready. See [the roadmap](docs/roadmap.md).
 
 ## Run it locally
 

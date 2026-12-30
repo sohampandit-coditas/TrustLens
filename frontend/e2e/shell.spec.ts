@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 import {
   expectNoAccessibilityViolations,
   expectNoSidewaysScroll,
+  expectNothingOverlaps,
   expectReadableText,
   signIn,
 } from './support';
@@ -76,6 +77,7 @@ for (const width of [390, 1024, 1440]) {
     await page.goto('/sign-in');
     await expect(page.getByLabel('Email address')).toBeVisible();
     await expectNoAccessibilityViolations(page);
+    await expectNothingOverlaps(page);
     await expectReadableText(page);
 
     await signIn(page, 'owner@coditas.com');
@@ -85,6 +87,7 @@ for (const width of [390, 1024, 1440]) {
       await page.waitForTimeout(1500);
       await expectNoAccessibilityViolations(page);
       await expectNoSidewaysScroll(page);
+      await expectNothingOverlaps(page);
       await expectReadableText(page);
     }
   });

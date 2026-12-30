@@ -1,6 +1,6 @@
 <div #host class="bench-canvas"></div>
 
-@if (store.view().mode === 'live' && !store.view().entrance && !store.quiet()) {
+@if (store.view().mode === 'lenses' && !store.quiet()) {
   @if (unavailable()) {
     <!-- Without WebGL the same stages, as a line with circles. -->
     <svg
@@ -26,7 +26,12 @@
       }
     </svg>
   }
-  <ol aria-label="Stages" [class]="unavailable() ? 'bench-list' : 'bench-labels'">
+  <ol
+    aria-label="Stages"
+    [class]="unavailable() ? 'bench-list' : 'bench-labels'"
+    [class.bench-upright]="upright()"
+    [hidden]="!unavailable() && !placed()"
+  >
     @for (stage of stages(); track stage.name) {
       <li
         #label

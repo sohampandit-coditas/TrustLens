@@ -204,7 +204,6 @@ texts for the code it bundles to `3rdpartylicenses.txt`.
 | @bufbuild/protobuf | 2.17.0 | (Apache-2.0 AND BSD-3-Clause) | build and test |
 | @cacheable/memory | 2.2.2 | MIT | build and test |
 | @cacheable/utils | 2.5.2 | MIT | build and test |
-| @dimforge/rapier3d-compat | 0.21.0 | Apache-2.0 | build and test |
 | @emnapi/core | 1.11.3 | MIT | build and test |
 | @emnapi/core | 2.0.0-alpha.6 | MIT | build and test |
 | @emnapi/core | 2.0.0-beta.2 | MIT | build and test |
@@ -248,9 +247,8 @@ texts for the code it bundles to `3rdpartylicenses.txt`.
 | @eslint/object-schema | 3.0.5 | Apache-2.0 | build and test |
 | @eslint/plugin-kit | 0.7.3 | Apache-2.0 | build and test |
 | @exodus/bytes | 1.16.0 | MIT | build and test |
-| @fontsource-variable/sofia-sans | 6.0.0 | OFL-1.1 | shipped |
+| @fontsource-variable/mona-sans | 6.0.1 | OFL-1.1 | shipped |
 | @fontsource/commit-mono | 6.0.1 | OFL-1.1 | shipped |
-| @fontsource/sofia-sans-semi-condensed | 6.0.0 | OFL-1.1 | shipped |
 | @harperfast/extended-iterable | 1.0.7 | Apache-2.0 | build and test |
 | @humanfs/core | 0.19.2 | Apache-2.0 | build and test |
 | @humanfs/node | 0.16.8 | Apache-2.0 | build and test |
@@ -424,7 +422,6 @@ texts for the code it bundles to `3rdpartylicenses.txt`.
 | @tailwindcss/oxide-win32-arm64-msvc | 4.3.5 | MIT | build and test |
 | @tailwindcss/oxide-win32-x64-msvc | 4.3.5 | MIT | build and test |
 | @tailwindcss/postcss | 4.3.5 | MIT | build and test |
-| @tweenjs/tween.js | 23.1.3 | MIT | build and test |
 | @tybys/wasm-util | 0.10.3 | MIT | build and test |
 | @tybys/wasm-util | 0.10.5 | MIT | build and test |
 | @types/chai | 5.2.3 | MIT | build and test |
@@ -435,9 +432,6 @@ texts for the code it bundles to `3rdpartylicenses.txt`.
 | @types/jsesc | 3.0.3 | MIT | build and test |
 | @types/json-schema | 7.0.15 | MIT | build and test |
 | @types/node | 22.20.8 | MIT | build and test |
-| @types/stats.js | 0.17.4 | MIT | build and test |
-| @types/three | 0.188.0 | MIT | build and test |
-| @types/webxr | 0.5.24 | MIT | build and test |
 | @typescript-eslint/eslint-plugin | 8.73.0 | MIT | build and test |
 | @typescript-eslint/parser | 8.73.0 | MIT | build and test |
 | @typescript-eslint/project-service | 8.73.0 | MIT | build and test |
@@ -550,7 +544,6 @@ texts for the code it bundles to `3rdpartylicenses.txt`.
 | fast-uri | 3.1.9 | BSD-3-Clause | build and test |
 | fast-wrap-ansi | 0.2.4 | MIT | build and test |
 | fdir | 6.5.0 | MIT | build and test |
-| fflate | 0.8.4 | MIT | build and test |
 | file-entry-cache | 11.1.7 | MIT | build and test |
 | find-up | 5.0.0 | MIT | build and test |
 | flat-cache | 6.1.25 | MIT | build and test |
@@ -623,7 +616,6 @@ texts for the code it bundles to `3rdpartylicenses.txt`.
 | log-update | 8.0.0 | MIT | build and test |
 | lru-cache | 11.6.8 | BlueOak-1.0.0 | build and test |
 | magic-string | 1.4.5 | MIT | build and test |
-| meshoptimizer | 1.1.1 | MIT | build and test |
 | mimic-function | 5.0.1 | MIT | build and test |
 | minimatch | 11.0.30 | BlueOak-1.0.0 | build and test |
 | minimist | 1.2.8 | MIT | build and test |
@@ -725,7 +717,6 @@ texts for the code it bundles to `3rdpartylicenses.txt`.
 | sync-message-port | 1.2.0 | MIT | build and test |
 | tailwindcss | 4.3.5 | MIT | build and test |
 | tapable | 2.3.6 | MIT | build and test |
-| three | 0.188.0 | MIT | shipped |
 | tinybench | 6.2.6 | MIT | build and test |
 | tinyexec | 1.6.0 | MIT | build and test |
 | tinyglobby | 0.2.17 | MIT | build and test |
