@@ -49,3 +49,7 @@ export type { ReadCheck$Params as ReadCheck$Params } from './fn/checks/read-chec
 export { readCheck as readCheck } from './fn/checks/read-check';
 export type { ReadReport$Params as ReadReport$Params } from './fn/checks/read-report';
 export { readReport as readReport } from './fn/checks/read-report';
+export type { ReadTalk$Params as ReadTalk$Params } from './fn/talk/read-talk';
+export { readTalk as readTalk } from './fn/talk/read-talk';
+export type { AskReport$Params as AskReport$Params } from './fn/talk/ask-report';
+export { askReport as askReport } from './fn/talk/ask-report';

@@ -146,7 +146,8 @@ def test_only_the_gateway_setup_reaches_the_provider() -> None:
         for path in APP.rglob("*.py")
         if "models.gemini" in path.read_text() or ".send(" in path.read_text()
     }
-    assert users == {"models/gateway.py", "models/setup.py"}
+    # The voice relay has its own socket and sends a report's words, never code.
+    assert users - {"services/voice.py"} == {"models/gateway.py", "models/setup.py"}
 
 
 def test_secrets_are_redacted_before_every_request() -> None:

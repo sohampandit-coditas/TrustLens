@@ -3,6 +3,7 @@
 
 import { Checked } from '../models/checked';
 import { Counts } from '../models/counts';
+import { Stack } from '../models/stack';
 export interface CheckOut {
   counts: (Counts | null);
   created_at: string;
@@ -13,6 +14,7 @@ export interface CheckOut {
   progress: (Checked | null);
   reason: (string | null);
   repository: string;
+  stack: (Stack | null);
   stages: Array<string>;
   status: string;
   updated_at: string;

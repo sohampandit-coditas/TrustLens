@@ -78,7 +78,30 @@ class Gateway:
     ) -> Answer:
         if reason := self.why_not(source):
             raise NoAnswer(reason)
-        assert self.provider and self.ledger and self.model  # noqa: S101  (why_not has checked)
+        return self._request(instructions, data, answer, investigation_id, PATIENCE)
+
+    def about_report[Answer: BaseModel](
+        self,
+        instructions: str,
+        data: Any,
+        answer: type[Answer],
+        investigation_id: uuid.UUID,
+    ) -> Answer:
+        """A question about a written report. It carries the report's words and no code, so the
+        licence rule does not apply. Someone is waiting, so it does not queue for long."""
+        if self.provider is None or self.ledger is None:
+            raise NoAnswer("no AI service is set up on this installation.")
+        return self._request(instructions, data, answer, investigation_id, 8.0)
+
+    def _request[Answer: BaseModel](
+        self,
+        instructions: str,
+        data: Any,
+        answer: type[Answer],
+        investigation_id: uuid.UUID | None,
+        patience: float,
+    ) -> Answer:
+        assert self.provider and self.ledger and self.model  # noqa: S101  (callers have checked)
         system = f"{instructions}\n\n{DATA_IS_DATA}"
         prompt = json.dumps(cleaned(data), ensure_ascii=False)
         schema = inlined(answer.model_json_schema())
@@ -87,7 +110,7 @@ class Gateway:
         problem = "the AI service did not answer."
         for attempt in range(RETRIES + 1):
             try:
-                call = self.ledger.reserve(self.model, tokens, PATIENCE, investigation_id)
+                call = self.ledger.reserve(self.model, tokens, patience, investigation_id)
             except Spent as error:
                 raise NoAnswer(str(error)) from error
             pause = 2.0 * (attempt + 1)
@@ -99,7 +122,7 @@ class Gateway:
                     raise NoAnswer("today's free allowance of the AI service is used up.") from None
                 problem = "the AI service said its limit was reached."
                 pause = error.retry_after if error.retry_after is not None else 30.0
-                if pause > PATIENCE:
+                if pause > patience:
                     break
             except Unavailable as error:
                 self.ledger.settle(call, "unavailable")

@@ -11,6 +11,7 @@ const check = (status: string, stages: string[] = [], more: Partial<CheckOut> = 
   counts: null,
   double_checked: false,
   progress: null,
+  stack: null,
   last_seq: 0,
   created_at: '',
   updated_at: '',

@@ -1095,6 +1095,102 @@
           }
         }
       }
+    },
+    "/api/v1/investigations/{investigation_id}/talk": {
+      "get": {
+        "tags": [
+          "talk"
+        ],
+        "summary": "Read Talk",
+        "operationId": "read_talk",
+        "parameters": [
+          {
+            "name": "investigation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Investigation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TalkState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/investigations/{investigation_id}/ask": {
+      "post": {
+        "tags": [
+          "talk"
+        ],
+        "summary": "Ask Report",
+        "operationId": "ask_report",
+        "parameters": [
+          {
+            "name": "investigation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Investigation Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Question"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reply"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1171,6 +1267,16 @@
               }
             ]
           },
+          "stack": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Stack"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "gaps": {
             "items": {
               "type": "string"
@@ -1203,6 +1309,7 @@
           "counts",
           "double_checked",
           "progress",
+          "stack",
           "gaps",
           "created_at",
           "updated_at",
@@ -1857,6 +1964,44 @@
         ],
         "title": "Provider"
       },
+      "Question": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Question"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/Turn"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "History",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "question"
+        ],
+        "title": "Question"
+      },
+      "Reply": {
+        "properties": {
+          "answer": {
+            "type": "string",
+            "maxLength": 1200,
+            "title": "Answer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "answer"
+        ],
+        "title": "Reply"
+      },
       "Role": {
         "type": "string",
         "enum": [
@@ -1912,6 +2057,41 @@
         ],
         "title": "SignInOptions"
       },
+      "Stack": {
+        "properties": {
+          "languages": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Languages"
+          },
+          "frameworks": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Frameworks"
+          },
+          "files": {
+            "type": "integer",
+            "title": "Files"
+          },
+          "lines": {
+            "type": "integer",
+            "title": "Lines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "languages",
+          "frameworks",
+          "files",
+          "lines"
+        ],
+        "title": "Stack",
+        "description": "What the code is written in and built with, as the scan counted it."
+      },
       "Summary": {
         "properties": {
           "file_count": {
@@ -1957,6 +2137,24 @@
         "title": "Summary",
         "description": "What the scanner saw, once it has."
       },
+      "TalkState": {
+        "properties": {
+          "typed": {
+            "type": "boolean",
+            "title": "Typed"
+          },
+          "voice": {
+            "type": "boolean",
+            "title": "Voice"
+          }
+        },
+        "type": "object",
+        "required": [
+          "typed",
+          "voice"
+        ],
+        "title": "TalkState"
+      },
       "TestSignIn": {
         "properties": {
           "email": {
@@ -1983,6 +2181,29 @@
           "email"
         ],
         "title": "TestSignIn"
+      },
+      "Turn": {
+        "properties": {
+          "who": {
+            "type": "string",
+            "enum": [
+              "you",
+              "trustlens"
+            ],
+            "title": "Who"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 1200,
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "who",
+          "text"
+        ],
+        "title": "Turn"
       },
       "ValidationError": {
         "properties": {

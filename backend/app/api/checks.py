@@ -47,6 +47,16 @@ class Checked(BaseModel):
     total: int
 
 
+class Stack(BaseModel):
+    """What the code is written in and built with, as the scan counted it."""
+
+    #: Language name to number of files.
+    languages: dict[str, int]
+    frameworks: list[str]
+    files: int
+    lines: int
+
+
 class CheckOut(BaseModel):
     id: uuid.UUID
     repository: str
@@ -59,6 +69,7 @@ class CheckOut(BaseModel):
     #: Whether agents double-check this one, and how far they are.
     double_checked: bool
     progress: Checked | None
+    stack: Stack | None
     gaps: list[str]
     created_at: datetime
     updated_at: datetime
@@ -83,6 +94,13 @@ def describe(session: Session, investigation: Investigation) -> CheckOut:
         counts=investigation.counts and Counts(**investigation.counts),
         double_checked=investigation.mode == Mode.HOSTED,
         progress=progress and Checked(**progress),
+        stack=codebase.inventory
+        and Stack(
+            languages=codebase.inventory.get("languages", {}),
+            frameworks=codebase.inventory.get("frameworks", []),
+            files=codebase.inventory.get("file_count", 0),
+            lines=codebase.inventory.get("line_count", 0),
+        ),
         gaps=investigation.gaps,
         created_at=investigation.created_at,
         updated_at=investigation.updated_at,

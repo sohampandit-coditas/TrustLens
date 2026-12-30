@@ -45,6 +45,10 @@ class Settings(BaseSettings):
     model_requests_per_minute: int = Field(default=5, ge=1)
     model_tokens_per_minute: int = Field(default=200_000, ge=1)
     model_requests_per_day: int = Field(default=20, ge=1)
+    # Questions about a report use their own model, so they do not use up the checks' allowance.
+    talk_model_name: str = "gemini-3.1-flash-lite"
+    voice_model_name: str = "gemini-4-live"
+    voice_conversations_per_day: int = Field(default=30, ge=0)
     # Only Google, or an address on this machine for tests.
     model_url: str = "https://generativelanguage.googleapis.com"
 
