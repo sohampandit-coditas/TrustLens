@@ -26,6 +26,7 @@
   :root {
     color-scheme: dark;
     --edge: 48px;
+    --bar: 88px;
     scrollbar-color: rgb(226 232 245 / 28%) transparent;
   }
 
@@ -325,7 +326,7 @@
     position: relative;
     z-index: 20;
     display: flex;
-    height: 88px;
+    height: var(--bar);
     align-items: center;
     gap: 12px;
     padding: 0 var(--edge);
@@ -525,8 +526,10 @@
 
 /* Home. */
 @layer components {
+  /* As tall as the window leaves it, with room for the ball under the form. */
   .home-start {
-    padding-top: 40px;
+    min-height: calc(100dvh - var(--bar) - min(188px, 26dvh));
+    padding: 40px 0 100px;
   }
 
   .home-form {
@@ -539,12 +542,9 @@
     font-weight: 500;
   }
 
-  /* Room for the ball, then the reports as the floor the light lands on. */
+  /* The reports are the floor the light lands on. */
   .home-reports {
-    position: absolute;
-    top: max(100dvh - 88px - 188px, 520px);
-    right: var(--edge);
-    left: var(--edge);
+    position: relative;
     padding-bottom: 32px;
   }
 
@@ -601,7 +601,7 @@
 @layer components {
   .live {
     display: grid;
-    min-height: calc(100dvh - 88px);
+    min-height: calc(100dvh - var(--bar));
     grid-template-rows: auto minmax(360px, 1fr);
     padding-bottom: 24px;
   }
@@ -679,7 +679,7 @@
     min-height: 48px;
   }
 
-  @media (width >= 1100px) {
+  @media (width >= 1100px), (width >= 800px) and (min-aspect-ratio: 4001/3000) {
     .live-over {
       grid-template-columns: minmax(0, 1fr) 380px;
       column-gap: 56px;
@@ -1128,7 +1128,7 @@
 @layer components {
   .signin {
     display: grid;
-    min-height: max(100dvh - 88px, 620px);
+    min-height: calc(100dvh - var(--bar));
     grid-template-columns: minmax(0, 1fr) 360px;
     align-content: start;
     gap: 48px;
@@ -1190,7 +1190,8 @@
    long replies scroll inside, the questions and the field. All of it shares one middle line. */
 @layer components {
   .talk {
-    --head: 88px;
+    --head: var(--bar);
+    --gap: 56px;
     --ball: min(300px, 30dvh, 56vw);
     width: 100%;
     max-width: 100%;
@@ -1214,7 +1215,7 @@
     top: 0;
     left: 0;
     width: 100%;
-    height: calc(var(--head) + var(--ball) + 56px);
+    height: calc(var(--head) + var(--ball) + var(--gap));
     pointer-events: none;
   }
 
@@ -1250,7 +1251,7 @@
     min-height: 0;
     flex-direction: column;
     align-items: center;
-    padding: 56px var(--edge) 20px;
+    padding: var(--gap) var(--edge) 20px;
     text-align: center;
   }
 
@@ -1330,9 +1331,13 @@
 }
 
 /* Below this the light falls down the page instead of crossing it. */
-@media (width < 1280px) {
+@media (width < 800px), (width < 1280px) and (max-aspect-ratio: 4/3) {
+  .home-start {
+    min-height: 0;
+    padding-bottom: 0;
+  }
+
   .home-reports {
-    position: static;
     margin-top: 380px;
   }
 
@@ -1374,7 +1379,7 @@
   }
 }
 
-@media (width < 1100px) {
+@media (width < 800px), (width < 1100px) and (max-aspect-ratio: 4/3) {
   .live {
     grid-template-rows: auto auto auto;
   }
@@ -1391,7 +1396,9 @@
     max-width: 560px;
     margin-top: 32px;
   }
+}
 
+@media (width < 1100px) {
   .report-top {
     flex-direction: column;
     align-items: flex-start;
@@ -1455,10 +1462,10 @@
 @media (width < 640px) {
   :root {
     --edge: 20px;
+    --bar: 72px;
   }
 
   .topbar {
-    height: 72px;
     gap: 8px;
   }
 
@@ -1535,10 +1542,6 @@
     flex-basis: 44px;
   }
 
-  .talk {
-    --head: 72px;
-  }
-
   .talk-words {
     padding-bottom: 16px;
   }
@@ -1587,6 +1590,180 @@
 
   to {
     stroke-dashoffset: 0;
+  }
+}
+
+/* A wide window that is not tall: a laptop with large text, or a browser zoomed in. Everything
+   keeps its place and gets closer together, so a screen still fits without scrolling. */
+@media (width >= 800px) and (height < 700px) and (min-aspect-ratio: 4001/3000) {
+  :root {
+    --bar: 68px;
+  }
+
+  h1,
+  .live-words h1 {
+    font-size: clamp(36px, min(5.4vw, 11dvh), 72px);
+  }
+
+  .lead {
+    margin-top: 12px;
+    font-size: 18px;
+    line-height: 26px;
+  }
+
+  .home-start {
+    padding-top: clamp(4px, 3dvh, 24px);
+  }
+
+  .home-form {
+    margin-top: clamp(14px, 4dvh, 28px);
+  }
+
+  .home-form label {
+    margin-bottom: 8px;
+  }
+
+  .home-form .ask {
+    width: min(520px, 40vw);
+  }
+
+  .ask {
+    height: 60px;
+    padding: 6px;
+  }
+
+  .ask .btn-main {
+    height: 48px;
+    border-radius: 10px;
+    padding: 0 20px;
+  }
+
+  .home-reports {
+    padding-bottom: 16px;
+  }
+
+  .row {
+    height: 64px;
+  }
+
+  .row-strip {
+    height: 63px;
+  }
+
+  .signin {
+    grid-template-columns: minmax(0, 1fr) min(360px, 32vw);
+    padding-top: clamp(4px, 3dvh, 24px);
+  }
+
+  .signin-words .lead {
+    max-width: min(420px, 36vw);
+  }
+
+  .signin-panel {
+    padding-top: 14dvh;
+  }
+
+  .signin-go {
+    min-height: 60px;
+    margin-top: 16px;
+  }
+
+  .live {
+    grid-template-rows: auto minmax(190px, 1fr);
+    padding-bottom: 16px;
+  }
+
+  .live-top {
+    padding-top: 4px;
+  }
+
+  .live-words .lead {
+    margin-bottom: 4px;
+  }
+
+  .live-line {
+    margin-top: 6px;
+    font-size: 18px;
+    line-height: 26px;
+  }
+
+  .live-stage {
+    margin-top: 16px;
+  }
+
+  .live-over {
+    grid-template-columns: minmax(0, 1fr) min(380px, 34vw);
+    column-gap: 24px;
+  }
+
+  .live-result {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 16px 20px 20px;
+  }
+
+  .live-result > :not(.btn, .btn-main) {
+    grid-column: 1 / -1;
+  }
+
+  .live-result h2 {
+    font-size: 22px;
+    line-height: 28px;
+  }
+
+  .live-strip {
+    height: clamp(28px, 8dvh, 56px);
+  }
+
+  .live-result li {
+    padding: 4px 0;
+    font-size: 15px;
+  }
+
+  .live-result li b {
+    font-size: 22px;
+    line-height: 28px;
+  }
+
+  .live-result .btn-main,
+  .live-result .btn {
+    min-height: 44px;
+    padding: 0 8px;
+    font-size: 15px;
+  }
+
+  .spectrum-large {
+    height: max(34dvh, 140px);
+  }
+
+  .talk {
+    --gap: 44px;
+    --ball: clamp(60px, 100dvh - 344px, 30dvh);
+  }
+
+  .talk[open] {
+    grid-template-rows: var(--head) var(--ball) minmax(124px, 1fr) auto;
+  }
+
+  .talk-words {
+    padding-bottom: 12px;
+  }
+
+  .talk-ask {
+    gap: 12px;
+    padding-bottom: 16px;
+  }
+
+  .talk-questions .btn {
+    padding: 0 12px;
+    font-size: 14px;
+  }
+}
+
+/* Too narrow for both the lenses and the result. */
+@media (800px <= width < 1000px) and (height < 700px) {
+  .live-over .live-stage {
+    display: none;
   }
 }
 

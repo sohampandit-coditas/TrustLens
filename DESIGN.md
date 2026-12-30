@@ -63,6 +63,7 @@ A kind is always named in words next to its colour. The main button is white, be
 - 4 px grid. Page edges are 48 px, and 20 px on a phone. Touch targets are at least 44 px.
 - Radius: 16 for fields, 14 for code, 10 for buttons, 8 for the button inside a field.
 - Lists have hairlines, not boxes.
+- **Screens fit the window's height.** Below 700 pixels high (a laptop with large text, or a browser zoomed in) the same composition gets closer together. A wide window keeps the wide layout when zoomed.
 - **Nothing runs into anything else.** Rays that would land outside their strip are not drawn. The report's beam has a lane of its own at the right, which code cannot scroll into. The browser tests check every screen for words, controls and the beam overlapping.
 
 ## The light

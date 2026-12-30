@@ -3,7 +3,7 @@
  * picture, through glass that drifts a little, so the light really bends as it moves.
  */
 import { Program, Target, drawnByProcessor, target } from './gl';
-import { Box, EVERYWHERE, Plan, Point, ballPlan, lensPlan } from './layout';
+import { Box, EVERYWHERE, FALLS, Plan, Point, ballPlan, lensPlan } from './layout';
 import { STRIDE, roomFor, trace } from './optics';
 import { FADE, GLOW, LINES, SHOW, SHRINK } from './shaders';
 import { BenchView } from './view';
@@ -179,7 +179,11 @@ export class BenchScene {
           }
         : null;
     };
-    const size = { width: this.host.clientWidth, height: window.innerHeight };
+    const size = {
+      width: this.host.clientWidth,
+      height: window.innerHeight,
+      across: !window.matchMedia(FALLS).matches,
+    };
     const boxes = [box(from), box(to)] as const;
     const shape = { ...view, held: undefined };
     const measured = JSON.stringify([size, boxes, shape, window.devicePixelRatio]);

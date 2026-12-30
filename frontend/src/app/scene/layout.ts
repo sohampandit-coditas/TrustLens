@@ -2,8 +2,11 @@
 import { Frame, Optics, REST, lensArcs, tunedGlass } from './optics';
 import { BenchView, stageNames } from './view';
 
-/** From this width the light crosses the screen. Below it, the light falls down the page. */
-export const WIDE = 1280;
+/**
+ * Where the light falls down the page instead of crossing it. The same words as in styles.css.
+ * A wide window stays wide when the browser is zoomed in.
+ */
+export const FALLS = '(width < 800px), (width < 1280px) and (max-aspect-ratio: 4/3)';
 const LENSES_ACROSS = 600;
 
 export interface Box {
@@ -46,13 +49,12 @@ export const onScreen = ({ ax, bx, x0, ay, by, y0 }: Frame, x: number, y: number
 
 /** Light leaves a button, splits in the ball and lands on `to`, or on the floor. */
 export function ballPlan(
-  size: { width: number; height: number },
+  size: { width: number; height: number; across: boolean },
   from: Box | null,
   to: Box | null,
   mirrored: boolean,
 ): Plan | null {
-  const { width, height } = size;
-  const across = width >= WIDE;
+  const { width, height, across } = size;
   if (!from || (!across && !to && !mirrored)) {
     return null;
   }
@@ -66,7 +68,7 @@ export function ballPlan(
   if (across) {
     const way = mirrored ? -1 : 1;
     const x0 = mirrored ? from.left : from.left + from.width;
-    floor = to ? to.top : Math.max(height - 84, middle + 230);
+    floor = to ? to.top : Math.max(height - Math.min(84, height * 0.13), middle + 150);
     const r = clamp((floor - middle - 14) / (1 + REST), 60, mirrored ? 212 : 168);
     frame = { ax: way, bx: 0, x0, ay: 0, by: 1, y0: middle };
     ball = { x: r + 60, y: r * REST, r };
@@ -91,7 +93,7 @@ export function ballPlan(
   const centre = onScreen(frame, ball.x, ball.y);
   return {
     frame,
-    height: to ? floor : Math.max(height, floor + 84),
+    height: to ? floor : Math.max(height, floor + Math.min(84, height * 0.13)),
     optics: {
       arcs: [{ ...ball, id: 0 }],
       wall,
