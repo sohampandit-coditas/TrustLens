@@ -1084,3 +1084,56 @@
     border-radius: var(--radius-control);
   }
 }
+
+/* The microphone: a small pill of the same coated glass, always in the top bar. */
+@layer components {
+  .topbar-talk {
+    display: inline-flex;
+    min-height: 44px;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+    padding: 0 18px 0 14px;
+    border-radius: 22px;
+    color: var(--color-fg);
+    font-weight: 500;
+    white-space: nowrap;
+    background: linear-gradient(155deg, rgb(188 216 255 / 26%), rgb(106 165 255 / 10%) 55%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 45%),
+      inset 0 0 0 1px rgb(188 216 255 / 28%),
+      0 4px 12px rgb(0 0 0 / 30%);
+  }
+
+  .topbar-talk:hover {
+    filter: brightness(1.18);
+  }
+
+  .topbar .account {
+    margin-left: 8px;
+  }
+
+  /* The actions beside a report and in its result: tall, and as wide as each other. */
+  .paper-top .home-row {
+    flex: none;
+  }
+
+  .paper-top .home-row > *,
+  .live-result > .btn,
+  .live-result > .btn-main {
+    display: inline-flex;
+    min-height: 52px;
+    min-width: 180px;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 640px) {
+  .paper-top .home-row {
+    flex-direction: column;
+    width: 100%;
+  }
+}
