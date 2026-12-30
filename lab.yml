@@ -33,3 +33,4 @@ secrets:
   - POTATO_CLIENT_ID
   - POTATO_CLIENT_SECRET
   - RUNNER_TOKEN                 # shared with the scanner, at least 32 characters
+  - GEMINI_API_KEY               # Google AI Studio key, for AI double-checking and Talk to me
