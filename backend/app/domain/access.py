@@ -8,7 +8,7 @@ COMPANY_DOMAIN = "coditas.com"
 class Role(StrEnum):
     OWNER = "owner"
     MEMBER = "member"
-    VIEWER = "viewer"  # a signed-in employee who has not been invited
+    VIEWER = "viewer"  # a signed-in employee, from their first sign-in
 
 
 class UserStatus(StrEnum):
@@ -28,4 +28,5 @@ def is_company_email(email: str) -> bool:
 
 
 def can_add_codebase(role: Role) -> bool:
-    return role in (Role.OWNER, Role.MEMBER)
+    """Every employee may. To go back to invites only, take the viewer out."""
+    return role in (Role.OWNER, Role.MEMBER, Role.VIEWER)
