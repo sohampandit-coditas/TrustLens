@@ -3,12 +3,13 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  afterNextRender,
   computed,
   effect,
   inject,
   viewChild,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 
 import { Bench } from '../../scene/bench';
 import { BenchStore } from '../../scene/bench-store';
@@ -27,6 +28,7 @@ interface Health {
 })
 export class SystemStatus {
   private readonly button = viewChild.required<ElementRef<HTMLElement>>('button');
+  private readonly main = viewChild.required<ElementRef<HTMLElement>>('main');
   protected readonly health = httpResource<Health>(() => '/api/v1/health');
 
   protected readonly checks = computed<{ name: string; state: State }[]>(() => {
@@ -52,6 +54,10 @@ export class SystemStatus {
     const bench = inject(BenchStore);
     effect(() => bench.from.set(this.button().nativeElement));
     inject(DestroyRef).onDestroy(() => bench.reset());
+    // Coming from another screen, keyboard and screen reader users start here, as in the shell.
+    if (inject(Router).navigated) {
+      afterNextRender(() => this.main().nativeElement.focus({ preventScroll: true }));
+    }
   }
 
   private states(): [api: State, database: State] {

@@ -17,7 +17,7 @@
   <a routerLink="/" class="btn topbar-end">Back to TrustLens</a>
 </header>
 
-<main class="page plain">
+<main #main class="page plain" tabindex="-1">
   <h1>System status</h1>
   <dl class="rows" aria-live="polite">
     @for (check of checks(); track check.name) {
