@@ -47,7 +47,16 @@ export interface BeamShape {
 export function beam(light: Light, shape: BeamShape): THREE.Mesh {
   const material = new THREE.ShaderMaterial({
     ...additive,
-    uniforms: { ...light, color: { value: new THREE.Color(shape.color) } },
+    // The shape is passed in, not written into the code, so all beams share one program.
+    uniforms: {
+      ...light,
+      color: { value: new THREE.Color(shape.color) },
+      falloff: { value: shape.falloff },
+      smoke: { value: shape.smoke },
+      glow: { value: shape.strength },
+      surge: { value: shape.pulse },
+      ahead: { value: shape.ahead },
+    },
     vertexShader: /* glsl */ `
       varying vec3 n, v, w;
       void main() {
@@ -60,18 +69,19 @@ export function beam(light: Light, shape: BeamShape): THREE.Mesh {
     fragmentShader: /* glsl */ `
       ${NOISE}
       uniform vec3 color;
-      uniform float time, head, pulse, arrived, strength;
+      uniform float time, head, pulse, arrived, strength, falloff, smoke, glow, surge;
+      uniform bool ahead;
       varying vec3 n, v, w;
       void main() {
-        if (${shape.ahead ? 'w.x < head' : 'w.x > head'}) discard;
-        float body = pow(clamp(abs(dot(normalize(n), normalize(v))), 0., 1.), ${shape.falloff.toFixed(2)});
+        if (ahead ? w.x < head : w.x > head) discard;
+        float body = pow(clamp(abs(dot(normalize(n), normalize(v))), 0., 1.), falloff);
         float mist = noise(w * vec3(1.2, 2.6, 2.6) - vec3(time * .8, 0., time * .15)) * .65
                    + noise(w * vec3(3.2, 7., 7.) - vec3(time * 1.4, time * .2, 0.)) * .35;
         float x = fract((w.x + 7.4 - time * 2.4) / 6.2);
         float wave = exp(-pow((x - .5) * 9., 2.)) * pulse;
-        float reach = ${shape.ahead ? 'exp(-(w.x - head) * .42) * (1. - arrived) * strength' : 'strength'};
-        gl_FragColor = vec4(color * body * reach * ${shape.strength.toFixed(2)}
-          * (mix(1., mist * 1.9, ${shape.smoke.toFixed(2)}) + wave * ${shape.pulse.toFixed(2)}), 1.);
+        float reach = ahead ? exp(-(w.x - head) * .42) * (1. - arrived) * strength : strength;
+        gl_FragColor = vec4(color * body * reach * glow
+          * (mix(1., mist * 1.9, smoke) + wave * surge), 1.);
         ${FINISH}
       }`,
   });

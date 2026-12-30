@@ -7,6 +7,9 @@ export default defineConfig({
   // One database is shared, so the specs run one at a time.
   workers: 1,
   reporter: 'list',
+  // CI has no graphics card: the processor draws the 3D scene, a few seconds for each page.
+  timeout: 90_000,
+  expect: { timeout: 15_000 },
   use: { baseURL: `http://localhost:${PORT}` },
   projects: [{ name: 'chromium', use: devices['Desktop Chrome'] }],
   webServer: {
