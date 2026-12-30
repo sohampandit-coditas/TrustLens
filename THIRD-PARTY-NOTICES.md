@@ -39,6 +39,7 @@ texts for the code it bundles to `3rdpartylicenses.txt`.
 | charset-normalizer | 3.5.3 | MIT |
 | click | 8.5.1 | BSD-3-Clause |
 | cryptography | 51.0.1 | Apache-2.0 OR BSD-3-Clause |
+| distro | 1.9.0 | Apache Software License |
 | dnspython | 2.9.2 | ISC |
 | email-validator | 2.4.0 | The Unlicense (Unlicense) |
 | fastapi | 0.170.1 | MIT |
@@ -53,10 +54,21 @@ texts for the code it bundles to `3rdpartylicenses.txt`.
 | idna | 3.22 | BSD-3-Clause |
 | iniconfig | 2.3.1 | MIT |
 | jinja2 | 3.1.6 | BSD License |
+| jsonpatch | 1.49 | BSD-3-Clause |
+| jsonpointer | 3.13 | BSD-3-Clause |
+| langchain-core | 1.9.8 | MIT License |
+| langchain-protocol | 0.0.22 | MIT License |
+| langgraph | 1.3.6 | MIT |
+| langgraph-checkpoint | 4.4.2 | MIT |
+| langgraph-checkpoint-postgres | 3.3.1 | MIT |
+| langgraph-prebuilt | 1.2.0 | MIT |
+| langgraph-sdk | 0.4.17 | MIT |
+| langsmith | 0.18.3 | MIT |
 | mako | 1.4.3 | MIT |
 | markdown-it-py | 4.4.0 | MIT License |
 | markupsafe | 3.0.4 | BSD-3-Clause |
 | mdurl | 0.1.2 | MIT License |
+| meteorjson | 3.13.0 | MPL-2.0 AND (Apache-2.0 OR MIT) |
 | opentelemetry-api | 1.46.2 | Apache-2.0 |
 | opentelemetry-exporter-http-transport | 0.67b2 | Apache-2.0 |
 | opentelemetry-exporter-otlp-common | 0.67b2 | Apache-2.0 |
@@ -65,11 +77,13 @@ texts for the code it bundles to `3rdpartylicenses.txt`.
 | opentelemetry-proto | 1.46.2 | Apache-2.0 |
 | opentelemetry-sdk | 1.46.2 | Apache-2.0 |
 | opentelemetry-semantic-conventions | 0.67b2 | Apache-2.0 |
+| ormsgpack | 1.13.1 | Apache-2.0 OR MIT |
 | packaging | 26.4 | Apache-2.0 OR BSD-2-Clause |
 | pluggy | 1.7.0 | MIT License |
 | protobuf | 7.37.1 | BSD-3-Clause |
 | psycopg | 3.3.11 | LGPL-3.0-only |
 | psycopg-binary | 3.3.11 | LGPL-3.0-only |
+| psycopg-pool | 3.3.4 | LGPL-3.0-only |
 | pycparser | 3.12 | BSD-3-Clause |
 | pydantic | 2.14.4 | MIT |
 | pydantic-extra-types | 2.11.1 | MIT |
@@ -82,22 +96,28 @@ texts for the code it bundles to `3rdpartylicenses.txt`.
 | python-multipart | 0.0.37 | Apache-2.0 |
 | pyyaml | 6.0.5 | MIT License |
 | requests | 2.34.2 | Apache Software License |
+| requests-toolbelt | 1.0.0 | Apache Software License |
 | rich | 15.0.0 | MIT License |
 | rich-toolkit | 0.20.6 | MIT |
 | ruff | 0.17.8 | MIT |
 | shellingham | 1.5.4 | ISC License (ISCL) |
+| sniffio | 1.3.1 | MIT License / Apache Software License |
 | sqlalchemy | 2.1.10 | MIT |
 | starlette | 1.11.2 | BSD-3-Clause |
+| tenacity | 9.2.1 | Apache-2.0 |
 | truststore | 0.10.5 | MIT |
 | ty | 1.5.0 | MIT License |
 | typer | 0.30.3 | MIT |
 | typing-inspection | 0.4.5 | MIT |
 | typing_extensions | 4.16.0 | PSF-2.0 |
 | urllib3 | 2.8.1 | MIT |
+| uuid_utils | 1.3.0 | BSD-3-Clause |
 | uvicorn | 0.58.0 | BSD-3-Clause |
 | uvloop | 0.24.0 | Apache Software License / MIT License |
 | watchfiles | 1.3.0 | MIT License |
 | websockets | 17.4 | BSD-3-Clause |
+| xxhash | 4.1.0 | BSD-2-Clause |
+| zstandard | 0.26.0 | BSD-3-Clause |
 
 ## Scanner app (Python)
 
@@ -184,7 +204,6 @@ texts for the code it bundles to `3rdpartylicenses.txt`.
 | @bufbuild/protobuf | 2.17.0 | (Apache-2.0 AND BSD-3-Clause) | build and test |
 | @cacheable/memory | 2.2.2 | MIT | build and test |
 | @cacheable/utils | 2.5.2 | MIT | build and test |
-| @dimforge/rapier3d-compat | 0.21.0 | Apache-2.0 | build and test |
 | @emnapi/core | 1.11.3 | MIT | build and test |
 | @emnapi/core | 2.0.0-alpha.6 | MIT | build and test |
 | @emnapi/core | 2.0.0-beta.2 | MIT | build and test |
@@ -228,9 +247,8 @@ texts for the code it bundles to `3rdpartylicenses.txt`.
 | @eslint/object-schema | 3.0.5 | Apache-2.0 | build and test |
 | @eslint/plugin-kit | 0.7.3 | Apache-2.0 | build and test |
 | @exodus/bytes | 1.16.0 | MIT | build and test |
-| @fontsource-variable/sofia-sans | 6.0.0 | OFL-1.1 | shipped |
+| @fontsource-variable/mona-sans | 6.0.1 | OFL-1.1 | shipped |
 | @fontsource/commit-mono | 6.0.1 | OFL-1.1 | shipped |
-| @fontsource/sofia-sans-semi-condensed | 6.0.0 | OFL-1.1 | shipped |
 | @harperfast/extended-iterable | 1.0.7 | Apache-2.0 | build and test |
 | @humanfs/core | 0.19.2 | Apache-2.0 | build and test |
 | @humanfs/node | 0.16.8 | Apache-2.0 | build and test |
@@ -404,7 +422,6 @@ texts for the code it bundles to `3rdpartylicenses.txt`.
 | @tailwindcss/oxide-win32-arm64-msvc | 4.3.5 | MIT | build and test |
 | @tailwindcss/oxide-win32-x64-msvc | 4.3.5 | MIT | build and test |
 | @tailwindcss/postcss | 4.3.5 | MIT | build and test |
-| @tweenjs/tween.js | 23.1.3 | MIT | build and test |
 | @tybys/wasm-util | 0.10.3 | MIT | build and test |
 | @tybys/wasm-util | 0.10.5 | MIT | build and test |
 | @types/chai | 5.2.3 | MIT | build and test |
@@ -415,9 +432,6 @@ texts for the code it bundles to `3rdpartylicenses.txt`.
 | @types/jsesc | 3.0.3 | MIT | build and test |
 | @types/json-schema | 7.0.15 | MIT | build and test |
 | @types/node | 22.20.8 | MIT | build and test |
-| @types/stats.js | 0.17.4 | MIT | build and test |
-| @types/three | 0.188.0 | MIT | build and test |
-| @types/webxr | 0.5.24 | MIT | build and test |
 | @typescript-eslint/eslint-plugin | 8.73.0 | MIT | build and test |
 | @typescript-eslint/parser | 8.73.0 | MIT | build and test |
 | @typescript-eslint/project-service | 8.73.0 | MIT | build and test |
@@ -530,7 +544,6 @@ texts for the code it bundles to `3rdpartylicenses.txt`.
 | fast-uri | 3.1.9 | BSD-3-Clause | build and test |
 | fast-wrap-ansi | 0.2.4 | MIT | build and test |
 | fdir | 6.5.0 | MIT | build and test |
-| fflate | 0.8.4 | MIT | build and test |
 | file-entry-cache | 11.1.7 | MIT | build and test |
 | find-up | 5.0.0 | MIT | build and test |
 | flat-cache | 6.1.25 | MIT | build and test |
@@ -603,7 +616,6 @@ texts for the code it bundles to `3rdpartylicenses.txt`.
 | log-update | 8.0.0 | MIT | build and test |
 | lru-cache | 11.6.8 | BlueOak-1.0.0 | build and test |
 | magic-string | 1.4.5 | MIT | build and test |
-| meshoptimizer | 1.1.1 | MIT | build and test |
 | mimic-function | 5.0.1 | MIT | build and test |
 | minimatch | 11.0.30 | BlueOak-1.0.0 | build and test |
 | minimist | 1.2.8 | MIT | build and test |
@@ -705,7 +717,6 @@ texts for the code it bundles to `3rdpartylicenses.txt`.
 | sync-message-port | 1.2.0 | MIT | build and test |
 | tailwindcss | 4.3.5 | MIT | build and test |
 | tapable | 2.3.6 | MIT | build and test |
-| three | 0.188.0 | MIT | shipped |
 | tinybench | 6.2.6 | MIT | build and test |
 | tinyexec | 1.6.0 | MIT | build and test |
 | tinyglobby | 0.2.17 | MIT | build and test |
