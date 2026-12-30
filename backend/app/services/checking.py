@@ -58,6 +58,14 @@ class Checker:
         self.budget = budget or Budget()
         self._ready = False
 
+    def prepare(self) -> None:
+        """Make the checkpoint tables. Not while this process has a transaction open: one of the
+        indexes waits for every other transaction to end, so it would wait forever."""
+        if not self._ready:
+            with self.saver() as saver:
+                saver.setup()
+            self._ready = True
+
     @contextmanager
     def saver(self) -> Generator[PostgresSaver]:
         with psycopg.Connection[DictRow].connect(
@@ -67,11 +75,7 @@ class Checker:
             row_factory=dict_row,
             options=f"-c search_path={SCHEMA}",
         ) as connection:
-            saver = PostgresSaver(connection)
-            if not self._ready:
-                saver.setup()
-                self._ready = True
-            yield saver
+            yield PostgresSaver(connection)
 
     def step(self, session: Session, storage: Storage, investigation: Investigation) -> None:
         """Run one superstep, or store what the agents decided once the graph has ended."""

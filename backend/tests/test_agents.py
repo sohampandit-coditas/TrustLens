@@ -42,7 +42,8 @@ def keyed(settings: Settings) -> Settings:
 
 
 def two_findings() -> dict:
-    """A traced finding and a pattern finding on the same line, plus the vulnerable package."""
+    """A traced finding and a pattern finding on the same line, plus the vulnerable package.
+    Neither package is imported, so the Optimisation agent gets two findings as well."""
     body = result()
     body["tools"][1]["findings"] = [{"rule": "B311", "path": "app.py", "line": 6, "end_line": 6}]
     return body
@@ -59,7 +60,7 @@ class Script:
     def __call__(self, system: str, prompt: str) -> str:
         role = next(
             r
-            for r in ("Injection", "Dependency", "Verification", "Exploitability")
+            for r in ("Injection", "Dependency", "Optimisation", "Verification", "Exploitability")
             if f"the {r} agent" in system
         )
         data = json.loads(prompt)
@@ -83,7 +84,9 @@ def checker(
     fake = Fake(answer)
     ledger = Ledger(get_engine(), Limits(1000, 10**8, 1000))
     gateway = Gateway(fake, ledger, sleep=lambda _: None)
-    return Checker(gateway, get_settings().database_url, budget), fake
+    made = Checker(gateway, get_settings().database_url, budget)
+    made.prepare()
+    return made, fake
 
 
 def run(
@@ -134,7 +137,7 @@ def test_a_challenge_changes_a_status(
     assert found["status"] == "complete"
     assert found["stages"] == ["code", "scan", "check", "report"]
     assert found["double_checked"] is True
-    assert found["progress"] == {"checked": 3, "total": 3}
+    assert found["progress"] == {"checked": 5, "total": 5}
     assert found["counts"]["false_alarms"] == 1
     pattern = kinds(db)["weak-random"]
     assert pattern.status == "false_positive"
@@ -161,7 +164,7 @@ def test_a_dispute_that_is_not_settled_is_worth_a_look(
     assert found["command-injection"].details["ai"]["outcome"] == "disputed"
     # An advisory is a fact about the version.
     assert found["vulnerable-package"].status == "validated"
-    assert sum(m.kind == "challenge" for m in messages(db)) == 3
+    assert sum(m.kind == "challenge" for m in messages(db)) == 5
 
 
 def test_an_invented_quote_counts_for_nothing(
@@ -222,7 +225,7 @@ def test_an_agent_that_never_finishes_is_stopped(
 
     check, fake = run(member, scanner, db, storage, lambda *_: again)
 
-    assert len(fake.sent) == 2 * budget.steps_per_task
+    assert len(fake.sent) == 3 * budget.steps_per_task
     found = read(member, check)
     assert found["status"] == "complete_with_gaps"
     assert any("ran out of steps" in gap for gap in found["gaps"])
@@ -291,7 +294,7 @@ def test_the_report_is_made_when_the_model_stops_answering(
 
     found = read(member, check)
     assert found["status"] == "complete_with_gaps"
-    assert any("did not answer. 0 of 3" in gap for gap in found["gaps"])
+    assert any("did not answer. 0 of 5" in gap for gap in found["gaps"])
     assert "Checked by AI" not in report(member, check)
     assert not storage.stored()
 
@@ -299,7 +302,7 @@ def test_the_report_is_made_when_the_model_stops_answering(
 def test_an_unapproved_licence_is_scanned_and_never_sent(
     keyed: Settings, member: TestClient, github, scanner: Scanner, db: Session, storage: Storage
 ) -> None:
-    github.licence = None
+    github.repository["license"] = None
 
     check, fake = run(member, scanner, db, storage, Script(lambda *_: "real"))
 

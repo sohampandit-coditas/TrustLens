@@ -4,6 +4,7 @@ import logging
 import time
 
 import httpx
+import psycopg
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
@@ -30,9 +31,10 @@ def main() -> None:
         checker = Checker(gateway(settings, model), settings.database_url)
         while True:
             try:
+                checker.prepare()
                 with Session(get_engine()) as session:
                     busy = pipeline.run_once(session, storage, osv, checker)
-            except OperationalError as error:
+            except (OperationalError, psycopg.OperationalError) as error:
                 logger.warning("database not reachable: %s", error)
                 busy = False
             if not busy:
