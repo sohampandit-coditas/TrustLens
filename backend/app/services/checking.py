@@ -2,7 +2,7 @@
 
 import logging
 import uuid
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from typing import Any
@@ -59,7 +59,7 @@ class Checker:
         self._ready = False
 
     @contextmanager
-    def saver(self) -> Iterator[PostgresSaver]:
+    def saver(self) -> Generator[PostgresSaver]:
         with psycopg.Connection[DictRow].connect(
             self.database_url,
             autocommit=True,
