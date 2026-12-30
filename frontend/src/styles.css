@@ -1085,25 +1085,89 @@
   }
 }
 
-/* The microphone: a small pill of the same coated glass, always in the top bar. */
+/* The microphone: clear glass with water and light moving in it, around a small crystal ball. */
 @layer components {
   .topbar-talk {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
     display: inline-flex;
-    min-height: 44px;
+    min-height: 48px;
     flex: none;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
     margin-left: auto;
-    padding: 0 18px 0 14px;
-    border-radius: 22px;
-    color: var(--color-fg);
+    padding: 0 20px 0 6px;
+    border-radius: 24px;
+    color: #fff;
     font-weight: 500;
     white-space: nowrap;
-    background: linear-gradient(155deg, rgb(188 216 255 / 26%), rgb(106 165 255 / 10%) 55%);
+    background: linear-gradient(
+      160deg,
+      rgb(150 200 255 / 30%),
+      rgb(40 90 170 / 30%) 55%,
+      rgb(90 220 230 / 26%)
+    );
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 45%),
-      inset 0 0 0 1px rgb(188 216 255 / 28%),
-      0 4px 12px rgb(0 0 0 / 30%);
+      inset 0 1px 1px rgb(255 255 255 / 75%),
+      inset 0 -8px 14px -6px rgb(140 210 255 / 55%),
+      inset 0 0 0 1px rgb(200 228 255 / 40%),
+      0 6px 16px rgb(0 0 0 / 35%);
+  }
+
+  /* Water: two soft bands of light that drift across each other. */
+  .topbar-talk::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: -60% -30%;
+    background:
+      radial-gradient(40% 26% at 30% 55%, rgb(130 235 240 / 45%), transparent 70%),
+      radial-gradient(34% 30% at 70% 42%, rgb(150 180 255 / 50%), transparent 70%),
+      repeating-linear-gradient(
+        105deg,
+        transparent 0 18px,
+        rgb(255 255 255 / 9%) 24px,
+        transparent 32px
+      );
+    animation: talk-water 7s ease-in-out infinite alternate;
+  }
+
+  /* The shimmer that passes over the surface now and then. */
+  .topbar-talk::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+        115deg,
+        transparent 40%,
+        rgb(255 255 255 / 45%) 50%,
+        transparent 60%
+      )
+      200% 0 / 250% 100% no-repeat;
+    animation: talk-shimmer 4.5s ease-in-out infinite;
+  }
+
+  .talk-orb {
+    display: grid;
+    width: 36px;
+    height: 36px;
+    place-items: center;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 32% 26%, #fff 0 5%, rgb(255 255 255 / 35%) 14%, transparent 30%),
+      radial-gradient(circle at 62% 76%, rgb(130 240 240 / 85%), transparent 45%),
+      radial-gradient(circle at 50% 45%, rgb(90 150 255 / 55%), rgb(20 40 90 / 85%) 72%);
+    box-shadow:
+      inset 0 0 0 1px rgb(220 238 255 / 55%),
+      inset 0 -3px 6px rgb(170 225 255 / 60%),
+      0 2px 6px rgb(0 0 0 / 40%);
+  }
+
+  [data-still] .topbar-talk::before,
+  [data-still] .topbar-talk::after {
+    animation: none;
   }
 
   .topbar-talk:hover {
@@ -1135,5 +1199,24 @@
   .paper-top .home-row {
     flex-direction: column;
     width: 100%;
+  }
+}
+
+@keyframes talk-water {
+  from {
+    transform: translate(-12%, 4%) rotate(-4deg);
+  }
+  to {
+    transform: translate(12%, -4%) rotate(4deg);
+  }
+}
+
+@keyframes talk-shimmer {
+  0%,
+  55% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -100% 0;
   }
 }
