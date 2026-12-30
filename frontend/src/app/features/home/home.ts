@@ -82,11 +82,12 @@ export class Home {
     effect(() => {
       const words = this.words();
       const moving = this.motion.moving() && !this.feed.lost();
+      const checking = this.feed.check()?.double_checked;
       if (!this.check()) {
         this.bench.view.set(HOME_VIEW);
       } else if (words) {
         const { done, outcome } = words;
-        this.bench.view.set({ mode: 'live', done, outcome, moving });
+        this.bench.view.set({ mode: 'live', done, outcome, moving, checking });
       }
     });
     effect(() => this.bench.panel.set(this.result()?.nativeElement ?? null));

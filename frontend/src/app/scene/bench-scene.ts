@@ -9,7 +9,25 @@ import { Light, beam, spill } from './light';
 import { Parts, canvasTexture, materials, studio } from './parts';
 import { BenchView, HOME_VIEW } from './view';
 
-const LENSES = [-4.3, -0.4, 3.5];
+/** Where the lenses stand: one for each stage, so three, or four with double-checking. */
+const RAILS = { 3: [-4.3, -0.4, 3.5], 4: [-4.8, -1.7, 1.4, 4.5] } as const;
+type Count = keyof typeof RAILS;
+/** Beam width at the start and end of each stretch between lamp, lenses and the far end. */
+const BEAMS: Record<Count, [number, number][]> = {
+  3: [
+    [0.1, 0.72],
+    [0.66, 0.4],
+    [0.38, 0.18],
+    [0.11, 0.07],
+  ],
+  4: [
+    [0.1, 0.72],
+    [0.66, 0.46],
+    [0.44, 0.28],
+    [0.26, 0.15],
+    [0.11, 0.07],
+  ],
+};
 const HEIGHT = 1.95;
 const SOURCE = -7.4;
 const END = 9.5;
@@ -33,7 +51,10 @@ export class BenchScene {
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(26, 1, 0.1, 90);
   private readonly composer: EffectComposer;
-  private readonly rings: THREE.MeshBasicMaterial[] = [];
+  /** Lenses and beam for each count, made when first needed. */
+  private readonly layouts = new Map<Count, { group: THREE.Group; rings: THREE.MeshBasicMaterial[] }>();
+  private count: Count = 3;
+  private surfaces!: ReturnType<typeof materials>;
   private readonly light: Light = {
     time: { value: 0 },
     head: { value: SOURCE },
@@ -83,11 +104,14 @@ export class BenchScene {
 
   /** A change of stage moves the light. The first view after opening is shown as it stands. */
   show(view: BenchView, settled: boolean): void {
+    const count: Count = view.checking ? 4 : 3;
     const moved =
+      count !== this.count ||
       view.done !== this.view.done ||
       view.mode !== this.view.mode ||
       (view.outcome === 'ready') !== (this.view.outcome === 'ready');
     this.view = view;
+    this.lay(count);
     if (moved) {
       this.from = this.position;
       this.progress = settled || !view.moving ? 1 : 0;
@@ -181,7 +205,7 @@ export class BenchScene {
       ? SOURCE
       : outcome === 'ready'
         ? this.end(narrow)
-        : LENSES[Math.min(done, LENSES.length - 1)];
+        : this.lenses_at[Math.min(done, this.count - 1)];
     const k = ease(this.progress);
     this.position = this.from + (wanted - this.from) * k;
 
@@ -191,9 +215,9 @@ export class BenchScene {
     this.light.arrived.value = !home && outcome === 'ready' ? k : 0;
 
     // A ring lights only for a finished stage. The one being worked on breathes, dimly.
-    this.rings.forEach((ring, index) => {
+    this.layouts.get(this.count)?.rings.forEach((ring, index) => {
       ring.color.copy(OFF);
-      if (!home && index < done && (!entrance || this.position >= LENSES[index])) {
+      if (!home && index < done && (!entrance || this.position >= this.lenses_at[index])) {
         ring.color.lerp(ON, halted ? 0.4 : 1);
       } else if (!home && index === done && outcome === 'running') {
         ring.color.lerp(ON, moving ? 0.3 + 0.14 * Math.sin(this.light.time.value * 2.4) : 0.34);
@@ -201,7 +225,7 @@ export class BenchScene {
     });
 
     this.aim(narrow, width, height);
-    this.labelled(LENSES.map((x) => this.project(x, 0, 1)));
+    this.labelled(this.lenses_at.map((x) => this.project(x, 0, 1)));
     this.light.head.value = this.position;
     this.composer.render();
     this.throwOnPanel(narrow);
@@ -213,7 +237,8 @@ export class BenchScene {
     const lift = this.view.mode === 'home' ? 1.7 : this.view.entrance ? 0.8 : 0;
     const low = lift * Math.max(0, Math.min(1, (800 - height) / 210));
     const distance = narrow ? 21 : Math.max(21.4 + short * 2.5, 47 / this.camera.aspect);
-    const follow = Math.min(Math.max(this.position, -4.3), 3.5) + 0.2;
+    const [first, last] = [this.lenses_at[0], this.lenses_at[this.count - 1]];
+    const follow = Math.min(Math.max(this.position, first), last) + 0.2;
     const look = new THREE.Vector3(
       narrow ? follow : 1.1,
       // On a phone's Home the bench sits low, clear of the field.
@@ -246,7 +271,7 @@ export class BenchScene {
     if (narrow || !box?.width) {
       return narrow ? END + 8 : END;
     }
-    let low = LENSES[LENSES.length - 1];
+    let low: number = this.lenses_at[this.count - 1];
     let high = 16;
     for (let step = 0; step < 18; step++) {
       const middle = (low + high) / 2;
@@ -271,7 +296,7 @@ export class BenchScene {
       return;
     }
     const box = panel.getBoundingClientRect();
-    const a = this.project(LENSES[2], HEIGHT, 0);
+    const a = this.project(this.lenses_at[this.count - 1], HEIGHT, 0);
     const b = this.project(16, HEIGHT, 0);
     const y = a.y + ((box.left - a.x) * (b.y - a.y)) / (b.x - a.x);
     panel.style.setProperty('--lx', '0px');
@@ -294,7 +319,7 @@ export class BenchScene {
     key.shadow.normalBias = 0.03;
     scene.add(key);
 
-    const surfaces = materials();
+    const surfaces = (this.surfaces = materials());
     const parts = new Parts();
     const turned: [number, number, number] = [0, 0, Math.PI / 2];
 
@@ -321,13 +346,35 @@ export class BenchScene {
     glow.rotation.z = Math.PI / 2;
     scene.add(glow);
 
-    this.lenses(parts, surfaces);
     scene.add(...parts.build());
-    this.beams();
+    this.lay(this.count);
     this.table();
   }
 
-  private lenses(parts: Parts, surfaces: ReturnType<typeof materials>): void {
+  private get lenses_at(): readonly number[] {
+    return RAILS[this.count];
+  }
+
+  /** Shows the rail with this many lenses. */
+  private lay(count: Count): void {
+    this.count = count;
+    let layout = this.layouts.get(count);
+    if (!layout) {
+      layout = { group: new THREE.Group(), rings: [] };
+      const parts = new Parts();
+      this.lenses(parts, layout);
+      layout.group.add(...parts.build());
+      this.beams(layout.group);
+      this.layouts.set(count, layout);
+      this.scene.add(layout.group);
+    }
+    for (const [each, { group }] of this.layouts) {
+      group.visible = each === count;
+    }
+  }
+
+  private lenses(parts: Parts, layout: { group: THREE.Group; rings: THREE.MeshBasicMaterial[] }): void {
+    const surfaces = this.surfaces;
     const profile: THREE.Vector2[] = [];
     for (let step = 0; step <= 28; step++) {
       const a = step / 28;
@@ -362,7 +409,7 @@ export class BenchScene {
       envMapIntensity: 1.5,
     });
 
-    for (const x of LENSES) {
+    for (const x of this.lenses_at) {
       parts.add(new THREE.BoxGeometry(0.95, 0.26, 1.1), surfaces.dark, [x, 0.38, 0]);
       const knob = new THREE.CylinderGeometry(0.12, 0.12, 0.16, 32);
       parts.add(knob, surfaces.steel, [x, 0.38, 0.62], [Math.PI / 2, 0, 0]);
@@ -378,23 +425,23 @@ export class BenchScene {
       }
 
       const lit = new THREE.MeshBasicMaterial({ color: OFF });
-      this.rings.push(lit);
+      layout.rings.push(lit);
       for (const y of [-0.222, 0.222]) {
         const ring = new THREE.Mesh(new THREE.TorusGeometry(1.03, 0.02, 12, 128), lit);
         ring.position.set(x - y, HEIGHT, 0);
         ring.rotation.y = Math.PI / 2;
-        this.scene.add(ring);
+        layout.group.add(ring);
       }
       const lens = new THREE.Mesh(glass, lensMaterial);
       lens.position.set(x, HEIGHT, 0);
       lens.rotation.z = Math.PI / 2;
-      this.scene.add(lens);
+      layout.group.add(lens);
     }
   }
 
-  private beams(): void {
+  private beams(group: THREE.Group): void {
     const base = { height: HEIGHT, color: '#4a8dff' };
-    this.scene.add(
+    group.add(
       beam(this.light, {
         ...base,
         from: SOURCE,
@@ -408,29 +455,26 @@ export class BenchScene {
       }),
     );
     // Every lens focuses the light a little more.
-    const edges = [SOURCE, ...LENSES, 23.6];
-    const radii: [number, number][] = [
-      [0.1, 0.72],
-      [0.66, 0.4],
-      [0.38, 0.18],
-      [0.11, 0.07],
-    ];
-    radii.forEach(([start, end], index) => {
+    const edges = [SOURCE, ...this.lenses_at, 23.6];
+    const steps = this.count;
+    BEAMS[this.count].forEach(([start, end], index) => {
       const part = { ...base, from: edges[index], to: edges[index + 1], ahead: false };
-      this.scene.add(
+      // How far along the rail, from 0 at the lamp to 3 past the last lens.
+      const focus = (index * 3) / steps;
+      group.add(
         beam(this.light, {
           ...part,
           radii: [start, end],
-          strength: 0.42 + index * 0.12,
-          falloff: 2.2 - index * 0.32,
-          smoke: 0.85 - index * 0.22,
+          strength: 0.42 + focus * 0.12,
+          falloff: 2.2 - focus * 0.32,
+          smoke: 0.85 - focus * 0.22,
           pulse: 0.5,
         }),
         beam(this.light, {
           ...part,
           radii: [start * 0.32 + 0.02, end * 0.32 + 0.02],
           color: '#a9ccff',
-          strength: 0.7 + index * 0.24,
+          strength: 0.7 + focus * 0.24,
           falloff: 1,
           smoke: 0.3,
           pulse: 1,

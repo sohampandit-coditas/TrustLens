@@ -20,7 +20,7 @@ import { Motion } from '../../core/motion';
 import { problemText } from '../../core/problem';
 import { Bench } from '../../scene/bench';
 import { BenchStore } from '../../scene/bench-store';
-import { HOME_VIEW, STAGE_NAMES } from '../../scene/view';
+import { HOME_VIEW, stageNames } from '../../scene/view';
 
 const ERRORS: Record<string, string> = {
   domain: 'Only @coditas.com accounts can sign in.',
@@ -68,7 +68,7 @@ export class SignIn {
     effect(() =>
       this.bench.view.set({
         mode: 'live',
-        done: STAGE_NAMES.length,
+        done: stageNames().length,
         outcome: 'ready',
         moving: this.motion.moving(),
         entrance: true,

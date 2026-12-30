@@ -10,7 +10,9 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.db.session import get_engine
+from app.models.setup import gateway
 from app.services import pipeline
+from app.services.checking import Checker
 from app.services.storage import Storage
 
 logger = logging.getLogger("trustlens.worker")
@@ -21,11 +23,15 @@ def main() -> None:
     configure_logging(settings.log_level)
     logging.getLogger("httpx").setLevel(logging.WARNING)
     storage = Storage(settings.data_dir)
-    with httpx.Client(base_url=settings.osv_url, timeout=15) as osv:
+    with (
+        httpx.Client(base_url=settings.osv_url, timeout=15) as osv,
+        httpx.Client(base_url=settings.model_url) as model,
+    ):
+        checker = Checker(gateway(settings, model), settings.database_url)
         while True:
             try:
                 with Session(get_engine()) as session:
-                    busy = pipeline.run_once(session, storage, osv)
+                    busy = pipeline.run_once(session, storage, osv, checker)
             except OperationalError as error:
                 logger.warning("database not reachable: %s", error)
                 busy = False

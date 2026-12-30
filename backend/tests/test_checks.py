@@ -15,6 +15,7 @@ from starlette.websockets import WebSocketDisconnect
 
 from app.db.models import CodeFile, Finding, Investigation, Report
 from app.services import pipeline
+from app.services.checking import Checker
 from app.services.storage import Storage
 
 from .conftest import invite_token, sign_in
@@ -142,12 +143,14 @@ def start(client: TestClient, repository: str = "octo/app") -> str:
     return response.json()["id"]
 
 
-def work(db: Session, storage: Storage, osv: Osv, steps: int = 5) -> None:
+def work(
+    db: Session, storage: Storage, osv: Osv, steps: int = 5, checker: Checker | None = None
+) -> None:
     transport = httpx.MockTransport(osv)
     with httpx.Client(transport=transport, base_url="https://api.osv.dev") as client:
         for _ in range(steps):
             db.rollback()
-            if not pipeline.run_once(db, storage, client):
+            if not pipeline.run_once(db, storage, client, checker):
                 return
 
 
@@ -177,7 +180,10 @@ def test_one_press_ends_in_a_report(
     work(db, storage, osv)
 
     found = read(member, check)
-    assert (found["status"], found["stages"]) == ("complete", ["code", "scan", "report"])
+    # No AI service is set up here, and the report says so.
+    assert (found["status"], found["stages"]) == ("complete_with_gaps", ["code", "scan", "report"])
+    assert found["gaps"] == ["AI double-checking: no AI service is set up on this installation."]
+    assert found["double_checked"] is False
     assert found["counts"] == {"problems": 2, "faster": 0, "worth_a_look": 2, "false_alarms": 0}
     text_ = report(member, check)
     assert "`app.py`, line 6" in text_

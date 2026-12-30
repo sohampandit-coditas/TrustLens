@@ -6,10 +6,15 @@ export interface BenchView {
   outcome: 'running' | 'ready' | 'stopped' | 'failed';
   /** False for still light, reduced motion or a lost connection. */
   moving: boolean;
+  /** True when agents double-check, which puts a fourth lens on the rail. */
+  checking?: boolean;
   /** The sign-in page: light runs the whole bench once, then keeps drifting. No stage names. */
   entrance?: boolean;
 }
 
-export const STAGE_NAMES = ['Getting the code', 'Scanning', 'Writing the report'] as const;
+export const stageNames = (checking?: boolean): string[] =>
+  checking
+    ? ['Getting the code', 'Scanning', 'Double-checking', 'Writing the report']
+    : ['Getting the code', 'Scanning', 'Writing the report'];
 
 export const HOME_VIEW: BenchView = { mode: 'home', done: 0, outcome: 'running', moving: false };

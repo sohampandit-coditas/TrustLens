@@ -9,6 +9,8 @@ const check = (status: string, stages: string[] = [], more: Partial<CheckOut> = 
   gaps: [],
   reason: null,
   counts: null,
+  double_checked: false,
+  progress: null,
   last_seq: 0,
   created_at: '',
   updated_at: '',
@@ -25,6 +27,14 @@ describe('checkWords', () => {
       title: 'Scanning',
       done: 1,
     });
+  });
+
+  it('counts what has been double-checked', () => {
+    const progress = { checked: 3, total: 8 };
+
+    expect(checkWords(check('investigating', [], { progress }), false).line).toBe(
+      '3 of 8 possible problems checked',
+    );
   });
 
   it('says the connection is lost only while work goes on', () => {

@@ -1157,6 +1157,20 @@
               }
             ]
           },
+          "double_checked": {
+            "type": "boolean",
+            "title": "Double Checked"
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Checked"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "gaps": {
             "items": {
               "type": "string"
@@ -1187,12 +1201,32 @@
           "reason",
           "stages",
           "counts",
+          "double_checked",
+          "progress",
           "gaps",
           "created_at",
           "updated_at",
           "last_seq"
         ],
         "title": "CheckOut"
+      },
+      "Checked": {
+        "properties": {
+          "checked": {
+            "type": "integer",
+            "title": "Checked"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "checked",
+          "total"
+        ],
+        "title": "Checked"
       },
       "CodebaseOut": {
         "properties": {

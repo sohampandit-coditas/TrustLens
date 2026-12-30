@@ -34,8 +34,10 @@ ORPHAN_AFTER = timedelta(hours=1)
 
 def start(session: Session, codebase: Codebase, user: User, mode: Mode) -> Investigation:
     """Queue one investigation: one at a time per project, three per person."""
-    if mode != Mode.SCANNERS_ONLY:
-        raise Refused(422, "Only scanners-only investigations exist so far.")
+    if mode == Mode.LOCAL:
+        raise Refused(422, "Local models are not built.")
+    if mode == Mode.HOSTED and codebase.origin != Origin.GITHUB:
+        raise Refused(422, "Only public GitHub repositories are sent to an AI service.")
     if codebase.status == CodebaseStatus.REJECTED:
         raise Refused(409, "That codebase was refused and cannot be investigated.")
     used = codebase.status == CodebaseStatus.READY or codebase.purged_at

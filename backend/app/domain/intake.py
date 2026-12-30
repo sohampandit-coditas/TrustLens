@@ -26,7 +26,11 @@ class Mode(StrEnum):
 class InvestigationStatus(StrEnum):
     QUEUED = "queued"
     SCANNING = "scanning"
-    #: The scanners are done; the report is being written.
+    #: The scanners are done and agents are checking what they found.
+    INVESTIGATING = "investigating"
+    #: The agents' answers are being challenged and decided.
+    VERIFYING = "verifying"
+    #: The checking is done; the report is being written.
     REPORTING = "reporting"
     #: The report is stored and the code is being deleted.
     PURGING = "purging"
@@ -46,6 +50,8 @@ class JobStatus(StrEnum):
 RUNNING = (
     InvestigationStatus.QUEUED,
     InvestigationStatus.SCANNING,
+    InvestigationStatus.INVESTIGATING,
+    InvestigationStatus.VERIFYING,
     InvestigationStatus.REPORTING,
     InvestigationStatus.PURGING,
 )

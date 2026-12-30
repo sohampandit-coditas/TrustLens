@@ -29,6 +29,22 @@ export function checkWords(check: CheckOut, lost: boolean): CheckWords {
       return done
         ? words('Scanning', 'Looking for security problems and slow code')
         : words('Getting the code', 'Downloading the public copy from GitHub');
+    case 'investigating': {
+      const far = check.progress;
+      return words(
+        'Double-checking',
+        far?.checked
+          ? `${far.checked} of ${far.total} possible problems checked`
+          : 'Taking a second look at what the scanners found',
+      );
+    }
+    case 'verifying':
+      return words(
+        'Double-checking',
+        check.progress
+          ? `Trying to disprove ${check.progress.checked} of ${check.progress.total} answers`
+          : 'Trying to disprove the answers',
+      );
     case 'reporting':
       return words('Writing the report', 'Putting the results in plain words');
     case 'purging':

@@ -13,7 +13,7 @@ import {
 
 import { BenchStore } from './bench-store';
 import type { BenchScene, Point } from './bench-scene';
-import { STAGE_NAMES } from './view';
+import { stageNames } from './view';
 
 /** The scene behind every screen. The words under the lenses are HTML, so they stay sharp. */
 @Component({
@@ -31,8 +31,8 @@ export class Bench {
   private first = true;
 
   protected readonly stages = computed(() => {
-    const { mode, done, outcome } = this.store.view();
-    return STAGE_NAMES.map((name, index) => {
+    const { mode, done, outcome, checking } = this.store.view();
+    return stageNames(checking).map((name, index) => {
       const finished = mode === 'live' && index < done;
       const current = mode === 'live' && index === done && outcome === 'running';
       return { name, finished, current, state: finished ? 'Done' : current ? 'Now' : '' };
@@ -76,7 +76,11 @@ export class Bench {
 
   private place(points: Point[]): void {
     this.labels().forEach((label, index) => {
-      const { x, y } = points[index];
+      const point = points[index];
+      if (!point) {
+        return;
+      }
+      const { x, y } = point;
       label.nativeElement.style.transform = `translate(${x.toFixed(1)}px, ${(y + 12).toFixed(1)}px) translateX(-50%)`;
     });
   }

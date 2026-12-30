@@ -58,6 +58,8 @@ async function standIn(page: Page, status: string, stages: string[] = []) {
     reason: null,
     counts: state.status.startsWith('complete') ? COUNTS : null,
     gaps: state.status === 'complete_with_gaps' ? [GAP] : [],
+    double_checked: false,
+    progress: null,
     last_seq: 1,
     created_at: '2026-03-01T10:00:00Z',
     updated_at: '2026-03-01T10:00:00Z',
