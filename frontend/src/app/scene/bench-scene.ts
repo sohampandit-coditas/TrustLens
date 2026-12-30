@@ -52,7 +52,10 @@ export class BenchScene {
   private readonly camera = new THREE.PerspectiveCamera(26, 1, 0.1, 90);
   private readonly composer: EffectComposer;
   /** Lenses and beam for each count, made when first needed. */
-  private readonly layouts = new Map<Count, { group: THREE.Group; rings: THREE.MeshBasicMaterial[] }>();
+  private readonly layouts = new Map<
+    Count,
+    { group: THREE.Group; rings: THREE.MeshBasicMaterial[] }
+  >();
   private count: Count = 3;
   private surfaces!: ReturnType<typeof materials>;
   private readonly light: Light = {
@@ -373,7 +376,10 @@ export class BenchScene {
     }
   }
 
-  private lenses(parts: Parts, layout: { group: THREE.Group; rings: THREE.MeshBasicMaterial[] }): void {
+  private lenses(
+    parts: Parts,
+    layout: { group: THREE.Group; rings: THREE.MeshBasicMaterial[] },
+  ): void {
     const surfaces = this.surfaces;
     const profile: THREE.Vector2[] = [];
     for (let step = 0; step <= 28; step++) {

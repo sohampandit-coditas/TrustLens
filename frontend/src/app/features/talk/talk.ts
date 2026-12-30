@@ -1,0 +1,286 @@
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  afterNextRender,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
+
+import { Api } from '../../core/api/api';
+import { askReport } from '../../core/api/fn/talk/ask-report';
+import { readTalk } from '../../core/api/fn/talk/read-talk';
+import { Turn } from '../../core/api/models/turn';
+import { Motion } from '../../core/motion';
+import { problemText } from '../../core/problem';
+import { Microphone, Speaker } from './audio';
+import { Drop, Mood } from './drop';
+
+const AGREED = 'tl-voice-ok';
+const HISTORY = 8;
+
+type State = 'idle' | 'connecting' | 'listening' | 'thinking' | 'speaking' | 'still';
+
+/** A conversation about one report, by voice or by typing. */
+@Component({
+  selector: 'app-talk',
+  templateUrl: './talk.html',
+})
+export class Talk {
+  private readonly api = inject(Api);
+  private readonly motion = inject(Motion);
+
+  readonly id = input.required<string>();
+  readonly closed = output<void>();
+
+  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
+
+  protected readonly questions = [
+    'What should I fix first?',
+    'Why is it a problem?',
+    'How do I fix that?',
+    'What would make it faster?',
+  ];
+  protected readonly state = signal<State>('idle');
+  protected readonly note = signal('');
+  protected readonly asked = signal('');
+  protected readonly said = signal('');
+  /** Voice is offered and not yet started: the notice about Google is shown first. */
+  protected readonly offer = signal(false);
+  protected readonly busy = signal(false);
+  protected readonly word = computed(
+    () =>
+      ({
+        idle: '',
+        connecting: 'Connecting',
+        listening: 'Listening',
+        thinking: 'Thinking',
+        speaking: 'Speaking',
+        still: '',
+      })[this.state()],
+  );
+
+  private socket: WebSocket | null = null;
+  private microphone: Microphone | null = null;
+  private speaker: Speaker | null = null;
+  private heard = 0;
+  private turnOver = true;
+  private history: Turn[] = [];
+  private frame = 0;
+  private gone = false;
+
+  constructor() {
+    afterNextRender(() => {
+      this.dialog().nativeElement.showModal();
+      this.animate();
+      void this.begin();
+    });
+    inject(DestroyRef).onDestroy(() => {
+      this.gone = true;
+      cancelAnimationFrame(this.frame);
+      this.hangUp();
+    });
+  }
+
+  protected agree(): void {
+    localStorage.setItem(AGREED, 'yes');
+    void this.startVoice();
+  }
+
+  protected end(): void {
+    this.dialog().nativeElement.close();
+  }
+
+  protected interrupt(): void {
+    this.speaker?.stop();
+    if (this.socket) {
+      this.state.set('listening');
+    }
+  }
+
+  protected submit(event: Event, field: HTMLInputElement): void {
+    event.preventDefault();
+    const question = field.value.trim();
+    if (question) {
+      field.value = '';
+      void this.ask(question);
+    }
+  }
+
+  protected async ask(question: string): Promise<void> {
+    this.asked.set(question);
+    this.said.set('');
+    this.speaker?.stop();
+    if (this.socket?.readyState === WebSocket.OPEN) {
+      this.turnOver = true;
+      this.state.set('thinking');
+      this.socket.send(JSON.stringify({ type: 'text', text: question }));
+      return;
+    }
+    this.busy.set(true);
+    this.state.set('thinking');
+    try {
+      const reply = await this.api.invoke(askReport, {
+        investigation_id: this.id(),
+        body: { question, history: this.history },
+      });
+      this.said.set(reply.answer);
+      this.remember('you', question);
+      this.remember('trustlens', reply.answer);
+    } catch (error) {
+      this.note.set(problemText(error));
+    } finally {
+      this.busy.set(false);
+      this.state.set('idle');
+    }
+  }
+
+  private async begin(): Promise<void> {
+    try {
+      const can = await this.api.invoke(readTalk, { investigation_id: this.id() });
+      if (!can.typed) {
+        this.note.set('No AI service is set up here, so questions cannot be answered.');
+        this.state.set('still');
+      } else if (!can.voice) {
+        this.note.set('Voice is off here. Type or tap a question.');
+      } else if (localStorage.getItem(AGREED)) {
+        await this.startVoice();
+      } else {
+        this.offer.set(true);
+      }
+    } catch (error) {
+      this.note.set(problemText(error));
+      this.state.set('still');
+    }
+  }
+
+  private async startVoice(): Promise<void> {
+    this.offer.set(false);
+    this.note.set('');
+    this.state.set('connecting');
+    // Made during the press, so the browser lets it play.
+    this.speaker = new Speaker();
+    try {
+      this.microphone = await Microphone.open((pcm, level) => {
+        this.heard = level;
+        if (this.socket?.readyState === WebSocket.OPEN && this.state() !== 'connecting') {
+          this.socket.send(pcm);
+        }
+      });
+    } catch {
+      this.fail('No microphone. You can type or tap a question.');
+      return;
+    }
+    if (this.gone) {
+      this.hangUp();
+      return;
+    }
+    const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
+    const socket = new WebSocket(
+      `${scheme}://${location.host}/api/v1/investigations/${this.id()}/talk`,
+    );
+    socket.binaryType = 'arraybuffer';
+    socket.onmessage = (message) => this.receive(message.data);
+    socket.onclose = () => this.fail('The connection was lost. You can type or tap a question.');
+    this.socket = socket;
+  }
+
+  private receive(data: string | ArrayBuffer): void {
+    if (typeof data !== 'string') {
+      this.state.set('speaking');
+      this.speaker?.play(data, () => {
+        if (this.turnOver) {
+          this.state.set('listening');
+        }
+      });
+      return;
+    }
+    const message: { type: string; text?: string; reason?: string } = JSON.parse(data);
+    switch (message.type) {
+      case 'ready':
+        this.state.set('listening');
+        break;
+      case 'you':
+        if (this.turnOver) {
+          this.turnOver = false;
+          this.asked.set('');
+          this.said.set('');
+        }
+        this.asked.update((text) => text + message.text);
+        break;
+      case 'said':
+        this.turnOver = false;
+        this.said.update((text) => text + message.text);
+        break;
+      case 'interrupted':
+        this.speaker?.stop();
+        this.state.set('listening');
+        break;
+      case 'done':
+        this.turnOver = true;
+        this.remember('you', this.asked());
+        this.remember('trustlens', this.said());
+        if (!this.speaker?.speaking) {
+          this.state.set('listening');
+        }
+        break;
+      case 'over':
+        this.fail(message.reason ?? 'The conversation has ended.');
+        break;
+    }
+  }
+
+  private remember(who: Turn['who'], text: string): void {
+    if (text) {
+      this.history = [...this.history, { who, text: text.slice(0, 1200) }].slice(-HISTORY);
+    }
+  }
+
+  /** Voice stops; typing still works. */
+  private fail(reason: string): void {
+    this.hangUp();
+    this.note.set(reason);
+    this.state.set('still');
+  }
+
+  private hangUp(): void {
+    if (this.socket) {
+      this.socket.onclose = this.socket.onmessage = null;
+      this.socket.close();
+      this.socket = null;
+    }
+    this.microphone?.close();
+    this.speaker?.close();
+    this.microphone = this.speaker = null;
+    this.heard = 0;
+  }
+
+  private animate(): void {
+    let drop: Drop;
+    try {
+      drop = new Drop(this.canvas().nativeElement);
+    } catch {
+      return;
+    }
+    const paint = (now: number) => {
+      const state = this.state();
+      const mood: Mood =
+        state === 'thinking' || state === 'connecting'
+          ? 'thinking'
+          : state === 'speaking'
+            ? 'speaking'
+            : state === 'still'
+              ? 'still'
+              : 'listening';
+      const sound = mood === 'speaking' ? (this.speaker?.level ?? 0) : this.heard;
+      drop.paint(now, mood, sound, this.motion.moving());
+      this.frame = requestAnimationFrame(paint);
+    };
+    this.frame = requestAnimationFrame(paint);
+  }
+}

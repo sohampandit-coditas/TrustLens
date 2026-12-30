@@ -105,7 +105,12 @@
         Download report
       </a>
       <a class="btn" [routerLink]="['/report', check()]">Read it here</a>
+      <button type="button" class="btn" (click)="talking.set(true)">Talk to me</button>
     </section>
+  }
+
+  @if (talking()) {
+    <app-talk [id]="check()!" (closed)="talking.set(false)" />
   }
 
   <div class="live-actions">

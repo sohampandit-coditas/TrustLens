@@ -28,12 +28,13 @@ import { checkWords, isOver } from '../../core/check-words';
 import { Motion } from '../../core/motion';
 import { problemText } from '../../core/problem';
 import { BenchStore } from '../../scene/bench-store';
+import { Talk } from '../talk/talk';
 import { HOME_VIEW } from '../../scene/view';
 
 /** Home, the live check and the result are one screen, so the light starts where you are. */
 @Component({
   selector: 'app-home',
-  imports: [RouterLink],
+  imports: [RouterLink, Talk],
   providers: [CheckFeed],
   templateUrl: './home.html',
 })
@@ -51,6 +52,7 @@ export class Home {
 
   private readonly result = viewChild<ElementRef<HTMLElement>>('result');
   protected readonly starting = signal(false);
+  protected readonly talking = signal(false);
   protected readonly error = signal<string | null>(null);
 
   protected readonly recent = resource({

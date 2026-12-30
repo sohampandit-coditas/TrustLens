@@ -1,0 +1,41 @@
+<dialog #dialog class="talk" aria-labelledby="talk-title" (close)="closed.emit()">
+  <h2 id="talk-title" class="talk-title">Talk about this report</h2>
+
+  <button type="button" class="talk-drop" aria-label="Stop the reply" (click)="interrupt()">
+    <canvas #canvas [class.talk-dim]="state() === 'still'" aria-hidden="true"></canvas>
+  </button>
+  <p class="talk-word" role="status">{{ word() }}</p>
+
+  <div class="talk-caption" aria-live="polite">
+    @if (asked()) {
+      <p class="talk-asked">{{ asked() }}</p>
+    }
+    <p class="talk-said">{{ said() }}</p>
+  </div>
+  <p class="talk-note" role="alert">{{ note() }}</p>
+
+  @if (offer()) {
+    <div class="talk-offer">
+      <p>Google processes your voice and may use it to improve its products.</p>
+      <button type="button" class="btn-main" (click)="agree()">Start talking</button>
+    </div>
+  }
+
+  <div class="talk-questions">
+    @for (question of questions; track question) {
+      <button type="button" class="btn" [disabled]="busy()" (click)="ask(question)">
+        {{ question }}
+      </button>
+    }
+  </div>
+
+  <form class="talk-form" (submit)="submit($event, field)">
+    <label for="question">Your question</label>
+    <div class="home-row">
+      <input #field id="question" class="field home-field" maxlength="300" autocomplete="off" />
+      <button type="submit" class="btn" [disabled]="busy()">Ask</button>
+    </div>
+  </form>
+
+  <button type="button" class="btn" (click)="end()">End conversation</button>
+</dialog>

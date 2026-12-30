@@ -37,14 +37,50 @@
         <h1>{{ report.title }}</h1>
         <ng-container *ngTemplateOutlet="body; context: { $implicit: report.intro }" />
       </div>
-      <a
-        class="btn-main"
-        [href]="'/api/v1/investigations/' + id() + '/report?download=true'"
-        download
-      >
-        Download report
-      </a>
+      <div class="home-row">
+        <button type="button" class="btn" (click)="talking.set(true)">Talk to me</button>
+        <a
+          class="btn-main"
+          [href]="'/api/v1/investigations/' + id() + '/report?download=true'"
+          download
+        >
+          Download report
+        </a>
+      </div>
     </div>
+
+    @if (stack(); as built) {
+      <section aria-labelledby="built-title">
+        <h2 id="built-title">What it is built with</h2>
+        <p>{{ built.files }} files, {{ built.lines }} lines.</p>
+        <div class="stack">
+          <div>
+            <h3>Languages</h3>
+            <ul>
+              @for (language of built.languages; track language.name) {
+                <li>
+                  {{ language.name }}: {{ language.files }}
+                  {{ language.files === 1 ? 'file' : 'files' }}
+                  <span class="stack-bar" [style.width.%]="language.share"></span>
+                </li>
+              } @empty {
+                <li>No programming language was recognised.</li>
+              }
+            </ul>
+          </div>
+          <div>
+            <h3>Frameworks</h3>
+            <ul class="stack-tags">
+              @for (framework of built.frameworks; track framework) {
+                <li>{{ framework }}</li>
+              } @empty {
+                <li>None recognised.</li>
+              }
+            </ul>
+          </div>
+        </div>
+      </section>
+    }
 
     @for (section of report.sections; track $index) {
       <section>
@@ -74,3 +110,7 @@
     <p>Loading the report.</p>
   }
 </article>
+
+@if (talking()) {
+  <app-talk [id]="id()" (closed)="talking.set(false)" />
+}
