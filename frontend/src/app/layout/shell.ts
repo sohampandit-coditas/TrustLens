@@ -11,8 +11,6 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, skip } from 'rxjs';
 
-import { Api } from '../core/api/api';
-import { listChecks } from '../core/api/fn/checks/list-checks';
 import { SessionStore } from '../core/auth/session';
 import { Motion } from '../core/motion';
 import { problemText } from '../core/problem';
@@ -32,7 +30,6 @@ import { Bench } from '../scene/bench';
 export class Shell {
   private readonly router = inject(Router);
   private readonly session = inject(SessionStore);
-  private readonly api = inject(Api);
   private readonly injector = inject(Injector);
   private readonly main = viewChild.required<ElementRef<HTMLElement>>('main');
   private readonly account = viewChild.required<ElementRef<HTMLElement>>('account');
@@ -42,8 +39,8 @@ export class Shell {
   protected readonly me = this.session.me;
   protected readonly menuOpen = signal(false);
   protected readonly error = signal<string | null>(null);
-  /** The report being talked about, while the conversation is open. */
-  protected readonly talking = signal<string | null>(null);
+  /** Set while a conversation is open. No report means all of them. */
+  protected readonly talking = signal<{ report: string | null } | null>(null);
 
   constructor() {
     // After moving to another screen, put keyboard and screen reader users at its start.
@@ -61,25 +58,10 @@ export class Shell {
       });
   }
 
-  /** The report on screen, or else the newest one. */
-  protected async talk(): Promise<void> {
-    this.error.set(null);
+  /** Inside a report the talk is about it; anywhere else, about all of them. */
+  protected talk(): void {
     const open = /^\/report\/([^/?#]+)/.exec(this.router.url)?.[1];
-    if (open) {
-      this.talking.set(open);
-      return;
-    }
-    try {
-      const page = await this.api.invoke(listChecks, {});
-      const written = page.items.find((check) => check.status.startsWith('complete'));
-      if (written) {
-        this.talking.set(written.id);
-      } else {
-        this.error.set('Check a repository first. Then you can talk about its report.');
-      }
-    } catch (error) {
-      this.error.set(problemText(error));
-    }
+    this.talking.set({ report: open ?? null });
   }
 
   protected focusMain(event?: Event): void {

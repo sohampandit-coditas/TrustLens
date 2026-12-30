@@ -83,8 +83,8 @@
 
 <app-bench />
 
-@if (talking(); as report) {
-  <app-talk [id]="report" (closed)="talking.set(null)" />
+@if (talking(); as about) {
+  <app-talk [id]="about.report" (closed)="talking.set(null)" />
 }
 
 <main #main id="main" tabindex="-1">

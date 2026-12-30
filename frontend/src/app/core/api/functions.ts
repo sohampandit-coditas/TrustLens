@@ -53,3 +53,7 @@ export type { ReadTalk$Params as ReadTalk$Params } from './fn/talk/read-talk';
 export { readTalk as readTalk } from './fn/talk/read-talk';
 export type { AskReport$Params as AskReport$Params } from './fn/talk/ask-report';
 export { askReport as askReport } from './fn/talk/ask-report';
+export type { ReadTalkAll$Params as ReadTalkAll$Params } from './fn/talk/read-talk-all';
+export { readTalkAll as readTalkAll } from './fn/talk/read-talk-all';
+export type { AskAll$Params as AskAll$Params } from './fn/talk/ask-all';
+export { askAll as askAll } from './fn/talk/ask-all';

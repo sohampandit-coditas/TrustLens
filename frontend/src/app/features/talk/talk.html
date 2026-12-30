@@ -1,5 +1,7 @@
 <dialog #dialog class="talk" aria-labelledby="talk-title" (close)="closed.emit()">
-  <h2 id="talk-title" class="talk-title">Talk about this report</h2>
+  <h2 id="talk-title" class="talk-title">
+    {{ id() ? 'Talk about this report' : 'Talk about your reports' }}
+  </h2>
 
   <button type="button" class="talk-drop" aria-label="Stop the reply" (click)="interrupt()">
     <canvas #canvas [class.talk-dim]="state() === 'still'" aria-hidden="true"></canvas>
@@ -22,7 +24,7 @@
   }
 
   <div class="talk-questions">
-    @for (question of questions; track question) {
+    @for (question of questions(); track question) {
       <button type="button" class="btn" [disabled]="busy()" (click)="ask(question)">
         {{ question }}
       </button>

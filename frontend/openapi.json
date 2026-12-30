@@ -1191,6 +1191,68 @@
           }
         }
       }
+    },
+    "/api/v1/talk": {
+      "get": {
+        "tags": [
+          "talk"
+        ],
+        "summary": "Read Talk All",
+        "operationId": "read_talk_all",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TalkState"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/talk/ask": {
+      "post": {
+        "tags": [
+          "talk"
+        ],
+        "summary": "Ask All",
+        "operationId": "ask_all",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Question"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reply"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {

@@ -14,11 +14,12 @@ from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
 from app.api.checks import may_watch
-from app.api.deps import InvestigationDep, SessionDep, SettingsDep
+from app.api.deps import InvestigationDep, MemberDep, SessionDep, SettingsDep
 from app.core.config import Settings, get_settings
 from app.core.security import SESSION_COOKIE
 from app.db.models import Report
 from app.db.session import get_engine
+from app.domain.access import Role, can_add_codebase
 from app.models.gateway import Gateway, NoAnswer
 from app.models.ledger import Ledger, Limits, Spent
 from app.models.setup import gateway
@@ -98,14 +99,51 @@ def ask_report(
         raise HTTPException(503, f"No answer: {error}") from error
 
 
-def _prepare(token: str, investigation_id: uuid.UUID, settings: Settings) -> tuple[uuid.UUID, str]:
+@router.get("/talk")
+def read_talk_all(user: MemberDep, settings: SettingsDep) -> TalkState:
+    enabled = _enabled(settings)
+    return TalkState(typed=enabled, voice=enabled and settings.voice_conversations_per_day > 0)
+
+
+@router.post("/talk/ask")
+def ask_all(
+    body: Question,
+    user: MemberDep,
+    session: SessionDep,
+    model: Annotated[Gateway, Depends(talk_gateway)],
+) -> Reply:
+    data = {
+        "reports": talk.overview(session, user.id),
+        "conversation_so_far": [turn.model_dump() for turn in body.history],
+        "question": body.question,
+    }
+    session.commit()
+    try:
+        return model.about_report(talk.INSTRUCTIONS + talk.ACROSS, data, Reply, None)
+    except NoAnswer as error:
+        raise HTTPException(503, f"No answer: {error}") from error
+
+
+def _member(token: str) -> bool:
+    with Session(get_engine()) as session:
+        login = find_session(session, token)
+        return login is not None and can_add_codebase(Role(login.user.role))
+
+
+def _prepare(
+    token: str, investigation_id: uuid.UUID | None, settings: Settings
+) -> tuple[uuid.UUID, str]:
     """Who is talking and what the model is told. Counts one conversation."""
     with Session(get_engine()) as session:
         login = find_session(session, token)
         assert login is not None  # noqa: S101  (may_watch has checked)
-        _written(session, investigation_id)
-        instructions = f"{talk.INSTRUCTIONS}\n\nReport:\n{talk.digest(session, investigation_id)}"
         user = login.user_id
+        if investigation_id is None:
+            told = f"{talk.ACROSS}\n\nReports:\n{talk.overview(session, user)}"
+        else:
+            _written(session, investigation_id)
+            told = f"\n\nReport:\n{talk.digest(session, investigation_id)}"
+        instructions = talk.INSTRUCTIONS + told
     limits = Limits(3, 60_000, settings.voice_conversations_per_day)
     Ledger(get_engine(), limits).reserve(
         settings.voice_model_name, len(instructions) // 3, 0, investigation_id
@@ -113,14 +151,27 @@ def _prepare(token: str, investigation_id: uuid.UUID, settings: Settings) -> tup
     return user, instructions
 
 
+@router.websocket("/talk")
+async def talk_live_all(websocket: WebSocket) -> None:
+    await _live(websocket, None)
+
+
 @router.websocket("/investigations/{investigation_id}/talk")
 async def talk_live(websocket: WebSocket, investigation_id: uuid.UUID) -> None:
+    await _live(websocket, investigation_id)
+
+
+async def _live(websocket: WebSocket, investigation_id: uuid.UUID | None) -> None:
     settings = websocket.app.dependency_overrides.get(get_settings, get_settings)()
     origin, host = websocket.headers.get("origin"), websocket.headers.get("host")
     # Browsers do not apply CORS to sockets, so another site's page is turned away here.
     cross = origin is not None and origin.partition("://")[2] != host
     token = websocket.cookies.get(SESSION_COOKIE)
-    if cross or not token or not await run_in_threadpool(may_watch, token, investigation_id):
+    if investigation_id is None:
+        allowed = bool(token) and await run_in_threadpool(_member, token)
+    else:
+        allowed = bool(token) and await run_in_threadpool(may_watch, token, investigation_id)
+    if cross or not token or not allowed:
         await websocket.close(code=4404)
         return
     await websocket.accept()

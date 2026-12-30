@@ -1,4 +1,4 @@
-/** A drop of liquid glass with light turning inside it. Taken from design/simple.html. */
+/** A crystal ball of liquid glass: water and light turning inside. From design/simple.html. */
 
 const VERTEX = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
 const FRAGMENT = `precision highp float;uniform vec2 res;uniform float t,sp,lv,tight,heard;
@@ -7,7 +7,7 @@ float N(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h(
 mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
 float ribbon(vec3 q,float ph,float amp){float y=amp*sin(q.x*2.3+sp*1.3+ph)*cos(q.z*1.7-sp*.8+ph*1.7);return exp(-pow((q.y-y)*(9.-lv*3.),2.));}
 void main(){vec2 p=(gl_FragCoord.xy*2.-res)/res.y*1.28;float l=length(p);vec2 u=p/max(l,1e-4);
-float w=N(vec3(u*1.5,t*.55))-.5,w2=N(vec3(u*3.4+7.,t*1.3))-.5;float R=.84-tight*.12+w*(.10+lv*.17)+w2*(.006+lv*.07)+lv*.05;float d=l/R;
+float w=N(vec3(u*1.5,t*.55))-.5,w2=N(vec3(u*3.4+7.,t*1.3))-.5;float R=.84-tight*.10+w*(.025+lv*.09)+w2*(.003+lv*.035)+lv*.05;float d=l/R;
 float px=2.56/res.y/R;float a=1.-smoothstep(1.-px*1.5,1.+px*.5,d);vec3 c=vec3(0);
 float halo=exp(-max(d-1.,0.)*7.)*(1.-a)*(.10+lv*.22);
 if(d<1.02){float z=sqrt(max(0.,1.-d*d));vec3 n=vec3(p/R,z);vec3 rd=refract(vec3(0,0,-1),n,.72);float len=2.*max(0.,-dot(n,rd));
@@ -15,11 +15,21 @@ vec3 A=vec3(.16,.46,1.),B=vec3(.25,.92,.86),V=vec3(.52,.40,1.);
 for(int i=0;i<18;i++){float f=(float(i)+.5)/18.;vec3 q=n+rd*len*f;float r=length(q);q.xz=rot(sp*.9+r*1.6)*q.xz;q.xy=rot(sp*.45+(1.-r)*1.4)*q.xy;float e=smoothstep(1.,.62,r);float am=.34+lv*.34;
 c+=(A*ribbon(q,0.,am)*1.25+B*ribbon(q.yzx,2.1,am)*.62+V*ribbon(q.zxy,4.2,am)*.55+vec3(.8,.9,1.)*exp(-r*r*(13.-lv*6.))*(.35+lv*.9))*e*(.105+lv*.05);}
 c+=vec3(.05,.09,.17)*(1.-z*.55);
-float fr=pow(1.-z,3.2);c+=vec3(.62,.8,1.)*fr*(.55+.35*n.y-.25*n.x);
-float hi=smoothstep(.16,.0,length((n.xy-vec2(-.42,.55))*rot(.7)*vec2(1.,2.3)));c+=hi*.75;float lo=smoothstep(.5,.0,length((n.xy-vec2(.45,-.62))*rot(.72)*vec2(.8,3.2)));c+=vec3(.5,.75,1.)*lo*.28;
+// Water: bright caustic threads that drift and cross, bent by the curve of the ball.
+vec3 m=n*(2.6+z*.8)+rd*len*.5;m.xy+=.35*vec2(N(m*1.3+t*.35),N(m*1.3-t*.3+4.));
+float c1=abs(N(m*1.7+vec3(0,t*.42,sp*.3))-.5),c2=abs(N(m*2.6-vec3(t*.33,0,sp*.2))-.5);
+c+=vec3(.55,.82,1.)*(pow(1.-c1*2.,11.)+pow(1.-c2*2.,14.)*.7)*(.20+lv*.35)*(.35+.65*z);
+// Shimmer: small points of light that come and go, quicker with the voice.
+vec3 g=n*17.+vec3(0,-t*.5,sp*.4),cell=floor(g);float k=h(cell);
+float tw=pow(.5+.5*sin(t*(2.+k*3.)+sp*2.+k*40.),6.);
+c+=vec3(.9,.96,1.)*step(.9,k)*tw*smoothstep(.45,.0,length(fract(g)-.5))*(.7+lv*1.4);
+float fr=pow(1.-z,2.6);c+=vec3(.66,.84,1.)*fr*(.75+.35*n.y-.25*n.x);
+c+=vec3(.55,.75,1.)*exp(-pow((d-.93)*38.,2.))*(.10+.14*max(0.,-n.y+n.x));
+float hi=smoothstep(.16,.0,length((n.xy-vec2(-.42,.55))*rot(.7)*vec2(1.,2.3)));c+=hi*1.15;c+=smoothstep(.055,.0,length(n.xy-vec2(-.27,.66)))*1.3;
+c+=vec3(.8,.9,1.)*exp(-pow((length(n.xy)-.78)*14.,2.))*smoothstep(.2,.9,dot(u,vec2(-.55,.83)))*.45;float lo=smoothstep(.5,.0,length((n.xy-vec2(.45,-.62))*rot(.72)*vec2(.8,3.2)));c+=vec3(.5,.75,1.)*lo*.28;
 float rg=fract(d*1.4+t*.9);c+=vec3(.6,.8,1.)*heard*lv*.35*exp(-pow((rg-.5)*7.,2.))*d;
 c=1.-exp(-c*1.6);}
-float al=a*.9+halo;gl_FragColor=vec4(c*a+vec3(.22,.5,1.)*halo,al);}`;
+float al=a*(.86+.14*pow(1.-sqrt(max(0.,1.-d*d)),2.))+halo;gl_FragColor=vec4(c*a+vec3(.22,.5,1.)*halo,al);}`;
 const NAMES = ['res', 't', 'sp', 'lv', 'tight', 'heard'] as const;
 
 export type Mood = 'listening' | 'thinking' | 'speaking' | 'still';

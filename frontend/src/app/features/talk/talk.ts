@@ -12,8 +12,10 @@ import {
 } from '@angular/core';
 
 import { Api } from '../../core/api/api';
+import { askAll } from '../../core/api/fn/talk/ask-all';
 import { askReport } from '../../core/api/fn/talk/ask-report';
 import { readTalk } from '../../core/api/fn/talk/read-talk';
+import { readTalkAll } from '../../core/api/fn/talk/read-talk-all';
 import { Turn } from '../../core/api/models/turn';
 import { Motion } from '../../core/motion';
 import { problemText } from '../../core/problem';
@@ -25,7 +27,7 @@ const HISTORY = 8;
 
 type State = 'idle' | 'connecting' | 'listening' | 'thinking' | 'speaking' | 'still';
 
-/** A conversation about one report, by voice or by typing. */
+/** A conversation about one report, or about all of them, by voice or by typing. */
 @Component({
   selector: 'app-talk',
   templateUrl: './talk.html',
@@ -34,18 +36,28 @@ export class Talk {
   private readonly api = inject(Api);
   private readonly motion = inject(Motion);
 
-  readonly id = input.required<string>();
+  /** The report to talk about. Without one, all of this person's reports. */
+  readonly id = input<string | null>(null);
   readonly closed = output<void>();
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
 
-  protected readonly questions = [
-    'What should I fix first?',
-    'Why is it a problem?',
-    'How do I fix that?',
-    'What would make it faster?',
-  ];
+  protected readonly questions = computed(() =>
+    this.id()
+      ? [
+          'What should I fix first?',
+          'Why is it a problem?',
+          'How do I fix that?',
+          'What would make it faster?',
+        ]
+      : [
+          'Which repository needs work first?',
+          'What is the worst problem I have?',
+          'How do I fix that?',
+          'What did I check last?',
+        ],
+  );
   protected readonly state = signal<State>('idle');
   protected readonly note = signal('');
   protected readonly asked = signal('');
@@ -125,10 +137,11 @@ export class Talk {
     this.busy.set(true);
     this.state.set('thinking');
     try {
-      const reply = await this.api.invoke(askReport, {
-        investigation_id: this.id(),
-        body: { question, history: this.history },
-      });
+      const id = this.id();
+      const body = { question, history: this.history };
+      const reply = id
+        ? await this.api.invoke(askReport, { investigation_id: id, body })
+        : await this.api.invoke(askAll, { body });
       this.said.set(reply.answer);
       this.remember('you', question);
       this.remember('trustlens', reply.answer);
@@ -142,7 +155,10 @@ export class Talk {
 
   private async begin(): Promise<void> {
     try {
-      const can = await this.api.invoke(readTalk, { investigation_id: this.id() });
+      const id = this.id();
+      const can = id
+        ? await this.api.invoke(readTalk, { investigation_id: id })
+        : await this.api.invoke(readTalkAll, {});
       if (!can.typed) {
         this.note.set('No AI service is set up here, so questions cannot be answered.');
         this.state.set('still');
@@ -181,9 +197,8 @@ export class Talk {
       return;
     }
     const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
-    const socket = new WebSocket(
-      `${scheme}://${location.host}/api/v1/investigations/${this.id()}/talk`,
-    );
+    const about = this.id() ? `investigations/${this.id()}/` : '';
+    const socket = new WebSocket(`${scheme}://${location.host}/api/v1/${about}talk`);
     socket.binaryType = 'arraybuffer';
     socket.onmessage = (message) => this.receive(message.data);
     socket.onclose = () => this.fail('The connection was lost. You can type or tap a question.');

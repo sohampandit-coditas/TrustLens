@@ -85,7 +85,7 @@ class Gateway:
         instructions: str,
         data: Any,
         answer: type[Answer],
-        investigation_id: uuid.UUID,
+        investigation_id: uuid.UUID | None,
     ) -> Answer:
         """A question about a written report. It carries the report's words and no code, so the
         licence rule does not apply. Someone is waiting, so it does not queue for long."""
