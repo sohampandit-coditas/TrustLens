@@ -15,7 +15,15 @@ from sqlalchemy.orm import Session
 
 from app.agents.code import Code
 from app.agents.graph import Agents, start_state
-from app.agents.protocol import DEPENDENCY, INJECTION, VERIFICATION, Budget
+from app.agents.protocol import (
+    ARCHITECTURE,
+    DEPENDENCY,
+    INJECTION,
+    OPTIMISATION,
+    SECRETS,
+    SPECIALISTS,
+    Budget,
+)
 from app.db.models import AgentMessage, Evidence, Finding, Investigation
 from app.domain.findings import Category, FindingStatus
 from app.domain.intake import InvestigationStatus
@@ -28,6 +36,19 @@ logger = logging.getLogger("trustlens.worker")
 SCHEMA = "agents"
 CHECKPOINT_TABLES = ("checkpoints", "checkpoint_blobs", "checkpoint_writes")
 VULNERABLE_PACKAGE = "vulnerable-package"
+SETTINGS = frozenset({"debug-on", "bind-all"})
+
+
+def agent_for(category: str, kind: str) -> str:
+    if category == Category.OPTIMISATION:
+        return OPTIMISATION
+    if kind == VULNERABLE_PACKAGE:
+        return DEPENDENCY
+    if kind == "hardcoded-secret":
+        return SECRETS
+    if kind in SETTINGS or kind.startswith("config-"):
+        return ARCHITECTURE
+    return INJECTION
 
 
 class Checker:
@@ -108,27 +129,28 @@ def chosen(session: Session, investigation_id: uuid.UUID, budget: Budget) -> dic
     rows = session.execute(
         select(Finding, Evidence)
         .join(Evidence, (Evidence.finding_id == Finding.id) & (Evidence.position == 0))
-        .where(
-            Finding.investigation_id == investigation_id,
-            Finding.category == Category.SECURITY,
-        )
+        .where(Finding.investigation_id == investigation_id)
         .order_by(Finding.status != FindingStatus.NEEDS_INVESTIGATION, Finding.position)
     ).all()
-    code = [r for r in rows if r.Finding.kind != VULNERABLE_PACKAGE and r.Evidence.line]
-    packages = [r for r in rows if r.Finding.kind == VULNERABLE_PACKAGE][: budget.packages]
-    picked = code[: budget.findings - len(packages)] + packages
+    security = [r for r in rows if r.Finding.category == Category.SECURITY]
+    code = [r for r in security if r.Finding.kind != VULNERABLE_PACKAGE and r.Evidence.line]
+    packages = [r for r in security if r.Finding.kind == VULNERABLE_PACKAGE][: budget.packages]
+    faster = [r for r in rows if r.Finding.category == Category.OPTIMISATION and r.Evidence.line][
+        : budget.faster
+    ]
+    picked = code[: budget.findings - len(packages) - len(faster)] + packages + faster
     found = {}
     for number, (finding, evidence) in enumerate(picked, 1):
-        package = finding.kind == VULNERABLE_PACKAGE
+        agent = agent_for(finding.category, finding.kind)
         found[f"F{number}"] = {
             "row": str(finding.id),
             "claim": f"{finding.title}. {finding.description}"[:600],
             "path": evidence.path,
             "line": evidence.line,
             "kind": finding.kind,
-            "basis": "advisory" if package else finding.details.get("basis", "pattern"),
+            "basis": "advisory" if agent == DEPENDENCY else finding.details.get("basis", "pattern"),
             "status": finding.status,
-            "agent": DEPENDENCY if package else INJECTION,
+            "agent": agent,
         }
     return found
 
@@ -137,7 +159,7 @@ def progress(session: Session, investigation: Investigation, state: dict) -> Non
     answered = {
         key
         for name, task in state["tasks"].items()
-        if name != VERIFICATION
+        if name in SPECIALISTS
         for key in task["answers"]
     }
     events.emit(
@@ -157,7 +179,7 @@ def keep(session: Session, investigation: Investigation, state: dict) -> None:
             continue
         row.status = outcome["status"]
         row.details = row.details | {
-            "ai": {k: outcome[k] for k in ("outcome", "challenged", "first", "second")}
+            "ai": {k: outcome[k] for k in ("outcome", "challenged", "first", "second", "reach")}
         }
     session.execute(delete(AgentMessage).where(AgentMessage.investigation_id == investigation.id))
     for number, message in enumerate(state["messages"], 1):
@@ -179,11 +201,11 @@ def keep(session: Session, investigation: Investigation, state: dict) -> None:
     others = session.scalar(
         select(func.count())
         .select_from(Finding)
-        .where(Finding.investigation_id == investigation.id, Finding.category == Category.SECURITY)
+        .where(Finding.investigation_id == investigation.id)
     )
     if others and others > total:
         investigation.notes = [
             *investigation.notes,
-            f"AI double-checking looked at {total} of {others} security findings, "
+            f"AI double-checking looked at {total} of {others} findings, "
             "to stay within its free limits.",
         ]

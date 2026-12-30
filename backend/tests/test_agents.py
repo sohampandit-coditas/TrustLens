@@ -22,7 +22,7 @@ from app.db.session import get_engine
 from app.models.base import Unavailable
 from app.models.gateway import Gateway
 from app.models.ledger import Ledger, Limits
-from app.services.checking import Checker
+from app.services.checking import Checker, agent_for
 from app.services.storage import Storage
 
 from .fake_model import Fake
@@ -58,7 +58,9 @@ class Script:
 
     def __call__(self, system: str, prompt: str) -> str:
         role = next(
-            r for r in ("Injection", "Dependency", "Verification") if f"the {r} agent" in system
+            r
+            for r in ("Injection", "Dependency", "Verification", "Exploitability")
+            if f"the {r} agent" in system
         )
         data = json.loads(prompt)
         self.asked.append((role, data))
@@ -273,8 +275,8 @@ def test_a_check_stopped_halfway_carries_on(
     work(db, storage, Osv(), steps=40, checker=second)
 
     assert read(member, check)["status"] == "complete"
-    # Only verification was left to ask.
-    assert len(fake.sent) == 1
+    # Only verification and what follows it were left to ask.
+    assert len(fake.sent) == 2
     assert "the Verification agent" in fake.sent[0][0]
     assert checkpoints(db) == 0
 
@@ -290,7 +292,7 @@ def test_the_report_is_made_when_the_model_stops_answering(
     found = read(member, check)
     assert found["status"] == "complete_with_gaps"
     assert any("did not answer. 0 of 3" in gap for gap in found["gaps"])
-    assert "Checked by two" not in report(member, check)
+    assert "Checked by AI" not in report(member, check)
     assert not storage.stored()
 
 
@@ -364,3 +366,30 @@ def test_a_quote_must_be_in_the_code() -> None:
     assert quoted(code, "  os.system(cmd) ")
     assert not quoted(code, "os.system(safe)")
     assert not quoted(code, "})")
+
+
+@pytest.mark.parametrize(
+    ("category", "kind", "agent"),
+    [
+        ("security", "sql-injection", "injection"),
+        ("security", "hardcoded-secret", "secrets"),
+        ("security", "debug-on", "architecture"),
+        ("security", "config-DS002", "architecture"),
+        ("security", "vulnerable-package", "dependency"),
+        ("optimisation", "query-in-loop", "optimisation"),
+    ],
+)
+def test_each_finding_has_its_agent(category: str, kind: str, agent: str) -> None:
+    assert agent_for(category, kind) == agent
+
+
+def test_what_cannot_be_reached_is_only_worth_a_look(
+    keyed: Settings, member: TestClient, github, scanner: Scanner, db: Session, storage: Storage
+) -> None:
+    say = lambda role, _: "false_alarm" if role == "Exploitability" else "real"  # noqa: E731
+
+    run(member, scanner, db, storage, Script(say))
+
+    found = kinds(db)["command-injection"]
+    assert found.status == "needs_investigation"
+    assert found.details["ai"]["outcome"] == "unreachable"

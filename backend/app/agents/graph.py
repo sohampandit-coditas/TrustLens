@@ -1,4 +1,4 @@
-"""Four agents as one LangGraph graph: plan, work, verify, challenge, decide.
+"""The agents as one LangGraph graph: plan, work, verify, challenge, reach, decide.
 
 The state holds no code. Each step reads the code again from the snapshot, so nothing of it is
 left in a checkpoint after the snapshot is deleted. Each superstep is one request per working
@@ -14,7 +14,19 @@ from langgraph.types import Send
 from app.agents import protocol
 from app.agents.answers import numbered, quoted
 from app.agents.code import Code
-from app.agents.protocol import DEPENDENCY, INJECTION, ORCHESTRATOR, VERIFICATION, Action, Budget
+from app.agents.protocol import (
+    ARCHITECTURE,
+    DEPENDENCY,
+    EXPLOITABILITY,
+    INJECTION,
+    OPTIMISATION,
+    ORCHESTRATOR,
+    SECRETS,
+    SPECIALISTS,
+    VERIFICATION,
+    Action,
+    Budget,
+)
 from app.models.gateway import Gateway, NoAnswer, Source
 
 COMMON = """You are one of several agents checking what code scanners reported about a program.
@@ -34,6 +46,18 @@ ROLES = {
     "cleaned or limited before it is used.",
     DEPENDENCY: "You are the Dependency agent. For each vulnerable package, find out whether the "
     'program imports and uses it. Search for the import. "real" means it is used.',
+    SECRETS: "You are the Secrets and Data agent. Decide whether each value is a live secret or "
+    "a test fixture, an example or a placeholder, and whether private data is written out. "
+    '"real" means a secret that matters is in the code.',
+    ARCHITECTURE: "You are the Architecture agent. Look at routes, access checks, settings and "
+    'trust boundaries. "real" means the weak setting or missing check takes effect.',
+    OPTIMISATION: 'You are the Optimisation agent. "real" means the slow pattern can run many '
+    "times with data that grows, and is worth changing. A loop over a few fixed items is a false "
+    "alarm. Give the change to make in your reason.",
+    EXPLOITABILITY: "You are the Exploitability agent. For each finding, follow the path from "
+    'where someone outside reaches the program to the flagged line. "real" means it can be '
+    'reached; give the route and what must be true in your reason. "false_alarm" means '
+    "nothing outside reaches it.",
     VERIFICATION: "You are the Verification agent. Another agent answered these findings. Try to "
     "prove each answer wrong from the code. Give your own answer and reason.",
 }
@@ -139,7 +163,7 @@ class Agents:
     def plan(self, state: State) -> dict:
         """The orchestrator's part, by rules: who gets which finding."""
         tasks, messages = {}, []
-        for agent in (INJECTION, DEPENDENCY):
+        for agent in SPECIALISTS:
             mine = [key for key, f in state["findings"].items() if f["agent"] == agent]
             if not mine:
                 continue
@@ -271,7 +295,7 @@ class Agents:
     def specialist_answers(tasks: dict) -> dict[str, dict]:
         return {
             key: answer
-            for name in (INJECTION, DEPENDENCY)
+            for name in SPECIALISTS
             if name in tasks
             for key, answer in tasks[name]["answers"].items()
         }
@@ -293,6 +317,8 @@ class Agents:
         if state["stopped"]:
             return {"phase": "done"}
         answers = self.specialist_answers(state["tasks"])
+        if phase == "reach":
+            return {"phase": "done"}
         if phase == "first":
             if not answers:
                 return {"phase": "done"}
@@ -337,7 +363,7 @@ class Agents:
                     )
         disputed = self.disputed(state)
         if not disputed or rounds >= self.budget.challenge_rounds:
-            return {"phase": "done", "messages": messages}
+            return self.reach(state, messages)
 
         if phase == "verify":
             verifier = state["tasks"][VERIFICATION]["answers"]
@@ -363,6 +389,31 @@ class Agents:
         again = dict(state["tasks"][VERIFICATION], status="running")
         return {"tasks": {VERIFICATION: again}, "messages": messages, "phase": "verify"}
 
+    def reach(self, state: State, messages: list[dict]) -> dict:
+        """Last, whether anyone outside can get to what both still think may be there."""
+        theirs = self.specialist_answers(state["tasks"])
+        verifier = state["tasks"].get(VERIFICATION, {}).get("answers", {})
+        open_ = [
+            key
+            for key, answer in verifier.items()
+            if state["findings"][key]["agent"] in (INJECTION, ARCHITECTURE)
+            and "false_alarm" not in (answer["verdict"], theirs.get(key, {}).get("verdict"))
+        ]
+        if not open_:
+            return {"phase": "done", "messages": messages}
+        reacher = task(EXPLOITABILITY, open_)
+        messages.append(
+            protocol.message(
+                ORCHESTRATOR,
+                EXPLOITABILITY,
+                "delegate",
+                f"Can anyone outside reach these {len(open_)}?",
+                findings=open_,
+                granted=reacher["capabilities"],
+            )
+        )
+        return {"tasks": {EXPLOITABILITY: reacher}, "messages": messages, "phase": "reach"}
+
     def decide(self, state: State) -> dict:
         """Our rules give each finding its status. No model does."""
         theirs = self.specialist_answers(state["tasks"])
@@ -370,13 +421,18 @@ class Agents:
         challenged = {
             key for m in state["messages"] if m["kind"] == "challenge" for key in m["finding_ids"]
         }
+        reached = state["tasks"].get(EXPLOITABILITY, {}).get("answers", {})
         outcomes, messages = {}, []
         for key, finding in state["findings"].items():
             one, two = theirs.get(key), verifier.get(key)
             if not one or not two:
                 continue
             outcome, status = rule(one["verdict"], two["verdict"], finding)
+            path = reached.get(key)
+            if path and path["verdict"] == "false_alarm" and status == "validated":
+                outcome, status = "unreachable", "needs_investigation"
             outcomes[key] = {
+                "reach": path["reason"] if path else "",
                 "outcome": outcome,
                 "status": status,
                 "challenged": key in challenged,

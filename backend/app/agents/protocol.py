@@ -14,6 +14,12 @@ ORCHESTRATOR = "orchestrator"
 INJECTION = "injection"
 DEPENDENCY = "dependency"
 VERIFICATION = "verification"
+SECRETS = "secrets"
+ARCHITECTURE = "architecture"
+EXPLOITABILITY = "exploitability"
+OPTIMISATION = "optimisation"
+#: The agents that give the first answer on a finding.
+SPECIALISTS = (INJECTION, SECRETS, DEPENDENCY, ARCHITECTURE, OPTIMISATION)
 
 #: The orchestrator holds whatever it hands out, so a grant can never exceed the giver's own.
 CAPABILITIES: dict[str, frozenset[str]] = {
@@ -31,6 +37,10 @@ CAPABILITIES: dict[str, frozenset[str]] = {
     INJECTION: frozenset({"code.read", "scanner.read", "finding.propose"}),
     DEPENDENCY: frozenset({"dependency.read", "code.read", "finding.propose"}),
     VERIFICATION: frozenset({"code.read", "scanner.read", "finding.decide"}),
+    SECRETS: frozenset({"code.read", "scanner.read", "finding.propose"}),
+    ARCHITECTURE: frozenset({"code.read", "scanner.read", "finding.propose"}),
+    EXPLOITABILITY: frozenset({"code.read", "scanner.read"}),
+    OPTIMISATION: frozenset({"code.read", "scanner.read", "finding.propose"}),
 }
 #: What an action needs.
 NEEDS = {"read_code": "code.read", "search_code": "code.read"}
@@ -41,10 +51,12 @@ class Budget:
     """The compact profile of docs/agents.md, for free hosted models."""
 
     findings: int = 8
-    #: Of those, at most this many vulnerable packages.
+    #: Of those, places kept for speed suggestions; unused ones go to security.
+    faster: int = 2
+    #: And at most this many vulnerable packages.
     packages: int = 2
     steps_per_task: int = 6
-    steps_in_all: int = 20
+    steps_in_all: int = 35
     challenge_rounds: int = 1
     depth: int = 2
     messages_per_agent: int = 3

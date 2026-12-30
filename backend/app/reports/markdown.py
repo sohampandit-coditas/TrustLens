@@ -5,7 +5,7 @@ Everything that came from the analysed code or from an advisory is escaped or fe
 
 import re
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from typing import Any
 
@@ -75,7 +75,35 @@ def groups(entries: Iterable[Entry]) -> dict[str, int]:
     }
 
 
+#: Findings this many lines apart in one file are shown as belonging together.
+NEAR = 10
+
+
+def related(entries: Sequence[Entry]) -> list[Entry]:
+    """Each entry told which other kinds of finding sit next to it."""
+    placed: dict[str, list[tuple[int, Entry]]] = {}
+    for entry in entries:
+        if entry.status != "false_positive" and entry.excerpts and entry.excerpts[0].line:
+            placed.setdefault(entry.excerpts[0].path, []).append((entry.excerpts[0].line, entry))
+    out = []
+    for entry in entries:
+        near: list[str] = []
+        first = entry.excerpts[0] if entry.excerpts else None
+        if first and first.line and entry.status != "false_positive":
+            near = [
+                f"{other.title}, line {line}"
+                for line, other in placed.get(first.path, [])
+                if other.kind != entry.kind and abs(line - first.line) <= NEAR
+            ]
+        if near:
+            linked = list(dict.fromkeys(near))[:3]
+            entry = replace(entry, details=entry.details | {"related": linked})
+        out.append(entry)
+    return out
+
+
 def render(summary: Summary, entries: Sequence[Entry]) -> str:
+    entries = related(entries)
     counts = groups(entries)
     confirmed = [e for e in entries if e.status == "validated"]
     problems = [e for e in confirmed if e.category == "security"]
@@ -207,8 +235,14 @@ def _entry(entry: Entry) -> list[str]:
         f"**Why it matters.** {plain(entry.why)}",
         f"**How to fix it.** {plain(entry.fix)}",
         *_checked(entry),
+        *_goes_with(entry),
         f"Found by {plain(entry.found_by)}.",
     ]
+
+
+def _goes_with(entry: Entry) -> list[str]:
+    near = entry.details.get("related")
+    return [f"**Close by.** {plain('; '.join(near))}."] if near else []
 
 
 SAID = {"real": "it is real", "false_alarm": "it is a false alarm", "unsure": "it cannot tell"}
@@ -219,6 +253,7 @@ ENDED = {
     "doubted": "Both doubt it. The scanner traced it, so it is kept as worth a look.",
     "disputed": "They did not agree, so it is worth a look.",
     "unsure": "They could not settle it.",
+    "unreachable": "No way to reach it from outside was found, so it is worth a look.",
 }
 
 
@@ -230,9 +265,11 @@ def _checked(entry: Entry) -> list[str]:
         f"- {who} check: {SAID[ai[key]['verdict']]}. {plain(ai[key]['reason'])}"
         for who, key in (("First", "first"), ("Second", "second"))
     ]
+    if ai.get("reach"):
+        lines.append(f"- How it is reached: {plain(ai['reach'])}")
     challenged = " The second challenged the first." if ai.get("challenged") else ""
     return [
-        "**Checked by two AI agents.** " + ENDED[ai["outcome"]] + challenged,
+        "**Checked by AI agents.** " + ENDED[ai["outcome"]] + challenged,
         "\n".join(lines),
     ]
 
